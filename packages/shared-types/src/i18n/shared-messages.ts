@@ -139,6 +139,9 @@ const es: SharedMessages = {
     MFA_NOT_ENABLED: 'La verificación en dos pasos no está activa.',
     MFA_NOT_STARTED:
       'Empieza de nuevo: escanea el código QR y escribe el código que muestra la app.',
+    PASSKEY_INVALID:
+      'No pudimos verificar esa llave de acceso. Inténtalo de nuevo o entra con un código.',
+    PASSKEY_LIMIT: 'Ya tienes el máximo de llaves de acceso. Quita una para agregar otra.',
     PASSWORD_PWNED:
       'Esa contraseña aparece en filtraciones de datos conocidas. Elige otra que no uses en ningún sitio más.',
     NAME_LOCKED: 'Tu nombre y apellido no se pueden cambiar. Si hay un error, escribe a soporte.',
@@ -573,6 +576,8 @@ const en: SharedMessages = {
     MFA_ALREADY_ENABLED: 'Two-step verification is already on.',
     MFA_NOT_ENABLED: 'Two-step verification is not on.',
     MFA_NOT_STARTED: 'Start again: scan the QR code and type the code the app shows.',
+    PASSKEY_INVALID: 'We could not verify that passkey. Try again or sign in with a code.',
+    PASSKEY_LIMIT: 'You already have the maximum number of passkeys. Remove one to add another.',
     PASSWORD_PWNED:
       'That password appears in known data breaches. Choose another one you do not use anywhere else.',
     NAME_LOCKED: 'Your name cannot be changed. If it is wrong, contact support.',
@@ -1004,6 +1009,10 @@ const ptBR: SharedMessages = {
     MFA_ALREADY_ENABLED: 'A verificação em duas etapas já está ativa.',
     MFA_NOT_ENABLED: 'A verificação em duas etapas não está ativa.',
     MFA_NOT_STARTED: 'Comece de novo: escaneie o código QR e digite o código que o app mostra.',
+    PASSKEY_INVALID:
+      'Não foi possível verificar essa chave de acesso. Tente de novo ou entre com um código.',
+    PASSKEY_LIMIT:
+      'Você já tem o número máximo de chaves de acesso. Remova uma para adicionar outra.',
     PASSWORD_PWNED:
       'Essa senha aparece em vazamentos de dados conhecidos. Escolha outra que você não use em nenhum outro lugar.',
     NAME_LOCKED: 'Seu nome não pode ser alterado. Se houver um erro, fale com o suporte.',

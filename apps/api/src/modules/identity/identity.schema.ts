@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -158,6 +159,48 @@ export const otpChallenges = pgTable(
     index('otp_challenges_destination_created_idx').on(t.destination, t.createdAt),
     index('otp_challenges_user_idx').on(t.userId),
   ],
+);
+
+/** A passkey (WebAuthn credential) of a person: only its public key is kept (ADR-355). */
+export const passkeys = pgTable(
+  'passkeys',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The authenticator's credential id, base64url. */
+    credentialId: text().notNull(),
+    /** COSE public key, base64url. */
+    publicKey: text().notNull(),
+    /** The authenticator's signature counter; it must only go up (cloned keys show as a drop). */
+    counter: bigint({ mode: 'number' }).notNull().default(0),
+    /** Comma-separated WebAuthn transports (`internal`, `hybrid`, …), as the browser reported them. */
+    transports: text(),
+    name: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('passkeys_credential_id_key').on(t.credentialId),
+    index('passkeys_user_idx').on(t.userId),
+  ],
+);
+
+/** The one-time challenge of a passkey registration or sign-in; consumed on first use. */
+export const passkeyChallenges = pgTable(
+  'passkey_challenges',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** `register` (a signed-in person adds a passkey) or `login`. */
+    purpose: text().notNull(),
+    challenge: text().notNull(),
+    userId: uuid().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    consumedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('passkey_challenges_expires_idx').on(t.expiresAt)],
 );
 
 export type User = typeof users.$inferSelect;

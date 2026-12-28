@@ -29,6 +29,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Llaves de acceso (ADR-355)**: se puede entrar con la huella, la cara o el PIN del teléfono o computador, sin contraseña ni código. Se agregan y quitan en Mi cuenta → Seguridad; el botón «Entrar con huella o llave de acceso» está en la pantalla de entrada. Entrar así cuenta también como verificación en dos pasos.
 - **Un solo campo para entrar con código (ADR-353)**: ya no hay que elegir SMS, WhatsApp o correo antes de escribir; el campo «Correo o teléfono» lo reconoce, y solo para un teléfono ofrece elegir entre SMS y WhatsApp.
 - **Verificación en dos pasos (ADR-352)**: en Mi cuenta → Seguridad se puede activar un código de 6 dígitos de una app de autenticación (con QR y 10 códigos de recuperación). Al entrar, tras la contraseña o el código, se pide ese código. Exige configurar `MFA_ENCRYPTION_KEY`. Las apps móviles aún no la piden.
 - **Seguridad de la cuenta (ADR-350)**: si alguien entra a tu cuenta desde un dispositivo que no habías usado, te llega un correo con cuál fue y qué hacer; y al crear o cambiar una contraseña se rechazan las que aparecen en filtraciones de datos conocidas.

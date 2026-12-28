@@ -31,7 +31,13 @@ export class SessionsService {
     private readonly audit: AuditService,
   ) {}
 
-  async create(userId: string, client: AuthClient, meta: RequestMeta): Promise<AuthTokens> {
+  async create(
+    userId: string,
+    client: AuthClient,
+    meta: RequestMeta,
+    /** The sign-in already was strong enough to count as the second factor (a passkey, ADR-355). */
+    mfaVerified = false,
+  ): Promise<AuthTokens> {
     const issued = this.issueTokens();
     await this.database.db.insert(sessions).values({
       userId,
@@ -42,6 +48,7 @@ export class SessionsService {
       refreshExpiresAt: issued.refreshExpiresAt,
       userAgent: meta.userAgent?.slice(0, 255) ?? null,
       ip: meta.ip ?? null,
+      mfaVerifiedAt: mfaVerified ? new Date() : null,
     });
     return issued.tokens;
   }

@@ -226,3 +226,42 @@ export interface MfaRecoveryCodesResponse {
 export interface MfaCodeRequest {
   code: string;
 }
+
+/** One passkey of the account, as the person sees it (ADR-355). */
+export interface PasskeyView {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** `GET /api/v1/me/passkeys` */
+export interface PasskeysResponse {
+  /** False when the server has no site address configured for passkeys. */
+  available: boolean;
+  passkeys: PasskeyView[];
+}
+
+/**
+ * `POST /api/v1/me/passkeys/options` and `POST /api/v1/auth/passkey/options`: what the browser's
+ * `navigator.credentials` needs (the WebAuthn JSON form), and the id to send back with the answer.
+ */
+export interface PasskeyOptionsResponse {
+  challengeId: string;
+  /** `PublicKeyCredentialCreationOptionsJSON` or `PublicKeyCredentialRequestOptionsJSON`. */
+  options: Record<string, unknown>;
+}
+
+/** `POST /api/v1/me/passkeys`: the browser's answer to the creation options. */
+export interface PasskeyRegisterRequest {
+  challengeId: string;
+  response: Record<string, unknown>;
+  name?: string;
+}
+
+/** `POST /api/v1/auth/passkey/verify`: the browser's answer to the sign-in options. */
+export interface PasskeyLoginRequest {
+  challengeId: string;
+  response: Record<string, unknown>;
+  client: AuthClient;
+}

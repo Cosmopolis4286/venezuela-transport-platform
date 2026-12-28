@@ -349,14 +349,30 @@ export class AuthService {
     };
   }
 
-  private async signIn(user: User, client: AuthClient, meta: RequestMeta): Promise<AuthResponse> {
+  /** Signs in with a passkey: it proves who the person is and that they were there, so the second factor is not asked (ADR-355). */
+  async signInWithPasskey(
+    user: User,
+    client: AuthClient,
+    meta: RequestMeta,
+  ): Promise<AuthResponse> {
+    this.assertActive(user);
+    await this.audit.record({ action: 'auth.login.passkey', actorUserId: user.id, ip: meta.ip });
+    return this.signIn(user, client, meta, true);
+  }
+
+  private async signIn(
+    user: User,
+    client: AuthClient,
+    meta: RequestMeta,
+    mfaVerified = false,
+  ): Promise<AuthResponse> {
     const history = await this.sessions.deviceHistory(user.id, meta.userAgent);
-    const tokens = await this.sessions.create(user.id, client, meta);
+    const tokens = await this.sessions.create(user.id, client, meta, mfaVerified);
     if (history.hasHistory && !history.seen) this.warnNewDevice(user, meta);
     return {
       user: this.users.toProfile(user),
       tokens,
-      ...(user.mfaEnabledAt ? { mfaRequired: true } : {}),
+      ...(user.mfaEnabledAt && !mfaVerified ? { mfaRequired: true } : {}),
     };
   }
 

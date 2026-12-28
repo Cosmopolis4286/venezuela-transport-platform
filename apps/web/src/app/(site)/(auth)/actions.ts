@@ -1,6 +1,6 @@
 'use server';
 
-import type { AuthResponse, OtpChallengeResponse } from '@vtp/shared-types';
+import type { AuthResponse, OtpChallengeResponse, PasskeyOptionsResponse } from '@vtp/shared-types';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
 import { safeNextPath } from '@/lib/form-state';
@@ -178,4 +178,43 @@ export async function verifyMfa(_: FormState, form: FormData): Promise<FormState
 export async function signOutFromMfa(): Promise<void> {
   await endSession();
   redirect('/login');
+}
+
+export type PasskeyStart =
+  | { ok: true; challengeId: string; options: PasskeyOptionsResponse['options'] }
+  | { ok: false; error: string };
+
+/** Passkey sign-in, step 1: the options the browser needs (ADR-355). */
+export async function passkeySignInOptions(): Promise<PasskeyStart> {
+  try {
+    const { challengeId, options } = await apiRequest<PasskeyOptionsResponse>(
+      '/auth/passkey/options',
+      { method: 'POST', auth: false },
+    );
+    return { ok: true, challengeId, options };
+  } catch (error) {
+    return { ok: false, error: failure(error).error ?? 'No pudimos empezar.' };
+  }
+}
+
+/** Step 2: the browser's answer; signs in and goes on to `next`. */
+export async function passkeySignIn(
+  challengeId: string,
+  response: Record<string, unknown>,
+  next: string,
+): Promise<{ error: string }> {
+  let result: AuthResponse;
+  const guest = await guestAccessToken();
+  try {
+    result = await apiRequest<AuthResponse>('/auth/passkey/verify', {
+      method: 'POST',
+      auth: false,
+      body: { challengeId, response, client: 'web' },
+    });
+  } catch (error) {
+    return { error: failure(error).error ?? 'No pudimos verificar la llave de acceso.' };
+  }
+  await claimGuest(guest, result);
+  await startSession(result);
+  redirect(afterSignIn(result, safeNextPath(next)));
 }

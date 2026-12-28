@@ -14,6 +14,8 @@ import { AuthService } from './auth.service.js';
 import { GuestService } from './guest.service.js';
 import { TokenService } from './crypto/token.service.js';
 import { MeController } from './me.controller.js';
+import { PasskeysController } from './passkeys.controller.js';
+import { PasskeysService } from './passkeys.service.js';
 import { MfaController } from './mfa.controller.js';
 import { MfaService } from './mfa.service.js';
 import { ConsoleOtpSender, DisabledOtpSender, OTP_SENDER } from './otp/otp-sender.js';
@@ -34,11 +36,18 @@ import { UsersService } from './users.service.js';
       }),
     }),
   ],
-  controllers: [AuthController, MeController, MfaController, ProfilePhotosController],
+  controllers: [
+    AuthController,
+    MeController,
+    MfaController,
+    PasskeysController,
+    ProfilePhotosController,
+  ],
   providers: [
     AccountDeletionService,
     AuthService,
     MfaService,
+    PasskeysService,
     GuestService,
     UsersService,
     ProfilePhotosService,

@@ -121,6 +121,11 @@ export const envSchema = z
       .regex(/^[A-Za-z0-9+/]{43}=$/, 'Must be 32 bytes in base64')
       .or(z.literal(''))
       .default(''),
+    /** Passkeys: the site's domain (`vtp.example`, no scheme). Empty: `localhost` outside production, off in production. */
+    WEBAUTHN_RP_ID: z.string().max(253).default(''),
+    WEBAUTHN_RP_NAME: z.string().min(1).max(80).default('VTP'),
+    /** Passkeys: the web origins allowed to use them, comma-separated (`https://vtp.example`). */
+    WEBAUTHN_ORIGINS: z.string().max(1000).default(''),
     /** Refuse passwords in known data breaches (k-anonymity range API); fails open if it is down. */
     PWNED_PASSWORDS_CHECK: optionalBoolean(true),
     /** Guest sessions one IP address may open per hour. */

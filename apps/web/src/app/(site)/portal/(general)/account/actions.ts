@@ -3,6 +3,7 @@
 import type {
   MfaRecoveryCodesResponse,
   MfaSetupResponse,
+  PasskeyOptionsResponse,
   NotificationCategory,
   OtpChallengeResponse,
   OtpChannel,
@@ -272,4 +273,52 @@ export async function disableMfa(_: MfaState, form: FormData): Promise<MfaState>
   }
   refresh();
   return { success: 'Desactivamos la verificación en dos pasos.' };
+}
+
+export type PasskeyRegistration =
+  | { ok: true; challengeId: string; options: PasskeyOptionsResponse['options'] }
+  | { ok: false; error: string };
+
+/** Adding a passkey, step 1: the options the browser needs to create it (ADR-355). */
+export async function passkeyRegistrationOptions(): Promise<PasskeyRegistration> {
+  try {
+    const { challengeId, options } = await apiRequest<PasskeyOptionsResponse>(
+      '/me/passkeys/options',
+      { method: 'POST' },
+    );
+    return { ok: true, challengeId, options };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        failure(error, {
+          SERVICE_UNAVAILABLE: 'Las llaves de acceso no están disponibles todavía.',
+        }).error ?? 'No pudimos empezar.',
+    };
+  }
+}
+
+/** Step 2: saves what the browser created. */
+export async function savePasskey(
+  challengeId: string,
+  response: Record<string, unknown>,
+  name: string,
+): Promise<{ error?: string }> {
+  try {
+    await apiRequest('/me/passkeys', { method: 'POST', body: { challengeId, response, name } });
+  } catch (error) {
+    return { error: failure(error).error ?? 'No pudimos guardar la llave de acceso.' };
+  }
+  refresh();
+  return {};
+}
+
+export async function removePasskey(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/me/passkeys/${encodeURIComponent(text(form, 'id'))}`, { method: 'DELETE' });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Quitamos la llave de acceso.' };
 }
