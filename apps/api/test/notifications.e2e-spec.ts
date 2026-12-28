@@ -15,7 +15,7 @@ import {
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
-import { bookings } from '../src/modules/bookings/bookings.schema.js';
+import { bookings, problemReports } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { notifications, pushDevices } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
@@ -376,6 +376,38 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
           .send({ kind: 'overcharged', comment: 'The charged fare was higher than quoted.' })
           .expect(201)
       ).body as { id: string };
+      // The company learns of the report without opening the portal (push and e-mail, ADR-026).
+      await notifier.settled();
+      const ownerLog = async () =>
+        (await logged(owner.user.id)).filter((entry) =>
+          entry.startsWith('problem_report_received'),
+        );
+      expect(await ownerLog()).toEqual(['problem_report_received:email:sent']);
+      // Support reminds the company of the open report: only a role that manages support, and
+      // not before 24 hours have passed since the report or the last reminder.
+      await http()
+        .post(`/api/v1/admin/problem-reports/${report.id}/remind`)
+        .set('Authorization', reviewer.auth)
+        .expect(403);
+      const tooSoon = await http()
+        .post(`/api/v1/admin/problem-reports/${report.id}/remind`)
+        .set('Authorization', admin.auth)
+        .expect(409);
+      expect(tooSoon.body.error.reason).toBe('PROBLEM_REMINDER_TOO_SOON');
+      await db
+        .update(problemReports)
+        .set({ createdAt: sql`now() - interval '2 days'` })
+        .where(eq(problemReports.id, report.id));
+      await http()
+        .post(`/api/v1/admin/problem-reports/${report.id}/remind`)
+        .set('Authorization', admin.auth)
+        .expect(204);
+      await notifier.settled();
+      expect(await ownerLog()).toHaveLength(2);
+      await http()
+        .post(`/api/v1/admin/problem-reports/${report.id}/remind`)
+        .set('Authorization', admin.auth)
+        .expect(409);
       await http()
         .post(`/api/v1/organizations/${organization.id}/problem-reports/${report.id}/resolve`)
         .set('Authorization', owner.auth)

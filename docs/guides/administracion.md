@@ -519,7 +519,7 @@ algo. En los primeros tres días del período una meta no se marca atrasada: tod
 ## Incidencias offline y de pasajeros
 
 - **Incidencias offline** (`/admin/offline-boarding-incidents`): arriba, cuántas hay por revisar y cuánto lleva la más antigua; las pendientes salen primero (la que más espera arriba) y debajo las 20 últimas revisadas. Aceptar o no aceptar un reporte pide confirmar y no se puede deshacer.
-- **Incidencias de pasajeros** (`/admin/problem-reports`): las pendientes salen de la que más espera a la más reciente, con «Espera 5 h» y la marca **Atrasada** pasadas las 48 horas; arriba, cuántas hay, cuánto lleva la más antigua y cuántas están atrasadas. La responde la empresa; esta vista solo supervisa.
+- **Incidencias de pasajeros** (`/admin/problem-reports`): las pendientes salen de la que más espera a la más reciente, con «Espera 5 h» y la marca **Atrasada** pasadas las 48 horas; arriba, cuántas hay, cuánto lleva la más antigua y cuántas están atrasadas. La responde la empresa; esta vista solo supervisa, salvo por **Recordar a la empresa** (roles con permiso de soporte): avisa por notificación y correo a quienes responden las incidencias de esa empresa, pide confirmar y se puede repetir una vez cada 24 horas por incidencia.
 
 ## Escáner del personal (`/admin/scanner`, administradores y soporte)
 
