@@ -20,6 +20,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppLockGate } from '@/components/app-lock-gate';
 import { api } from '@/lib/api';
+import { useT } from '@/i18n/use-t';
 import { hasWork, transportTabs } from '@/lib/bar-tabs';
 import { openNotice } from '@/lib/open-notice';
 import { clearLocalData } from '@/lib/local-data';
@@ -27,6 +28,7 @@ import { useOutbox, useSendPending } from '@/lib/outbox-store';
 import { responseCache } from '@/lib/response-cache';
 
 function RootNavigator() {
+  const { t } = useT();
   const headerOptions = useHeaderOptions();
   const { state } = useAuth();
   const router = useRouter();
@@ -62,7 +64,7 @@ function RootNavigator() {
     signedIn ? '/me/organizations' : null,
   );
   const { unread } = useInbox('transport');
-  const tabs = transportTabs(hasWork(memberships.data), unread);
+  const tabs = transportTabs(hasWork(memberships.data), unread, t.tabs);
   const barVisible = useBarVisible(pathname, tabs);
   if (state.status === 'loading' || state.status === 'unavailable') return <SplashScreen />;
   return (
@@ -70,33 +72,36 @@ function RootNavigator() {
       <View style={{ flex: 1 }}>
         <Stack screenOptions={headerOptions}>
           <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="index" options={{ title: 'VTP Transportistas' }} />
-            <Stack.Screen name="application/index" options={{ title: 'Mi solicitud' }} />
-            <Stack.Screen name="application/edit" options={{ title: 'Datos de la solicitud' }} />
-            <Stack.Screen name="notices" options={{ title: 'Mis avisos' }} />
-            <Stack.Screen name="work" options={{ title: 'Trabajo' }} />
-            <Stack.Screen name="more" options={{ title: 'Más' }} />
-            <Stack.Screen name="scan" options={{ title: 'Validar boletos' }} />
-            <Stack.Screen name="credential" options={{ title: 'Mi credencial' }} />
-            <Stack.Screen name="scanner" options={{ title: 'Escanear QR' }} />
-            <Stack.Screen name="trip/[tripId]" options={{ title: 'Mi viaje' }} />
-            <Stack.Screen name="taxi" options={{ title: 'Taxis y motos' }} />
-            <Stack.Screen name="earnings" options={{ title: 'Mis cobros' }} />
-            <Stack.Screen name="profit" options={{ title: 'Mi ganancia' }} />
-            <Stack.Screen name="account" options={{ title: 'Mi cuenta' }} />
-            <Stack.Screen name="maintenance" options={{ title: 'Mi carro' }} />
-            <Stack.Screen name="operations" options={{ title: 'Operaciones' }} />
-            <Stack.Screen name="finances" options={{ title: 'Cobros' }} />
+            <Stack.Screen name="index" options={{ title: t.screens.home }} />
+            <Stack.Screen name="application/index" options={{ title: t.screens.application }} />
+            <Stack.Screen name="application/edit" options={{ title: t.screens.applicationEdit }} />
+            <Stack.Screen name="notices" options={{ title: t.screens.notices }} />
+            <Stack.Screen name="work" options={{ title: t.screens.work }} />
+            <Stack.Screen name="more" options={{ title: t.screens.more }} />
+            <Stack.Screen name="scan" options={{ title: t.screens.scan }} />
+            <Stack.Screen name="credential" options={{ title: t.screens.credential }} />
+            <Stack.Screen name="scanner" options={{ title: t.screens.scanner }} />
+            <Stack.Screen name="trip/[tripId]" options={{ title: t.screens.trip }} />
+            <Stack.Screen name="taxi" options={{ title: t.screens.taxi }} />
+            <Stack.Screen name="earnings" options={{ title: t.screens.earnings }} />
+            <Stack.Screen name="profit" options={{ title: t.screens.profit }} />
+            <Stack.Screen name="account" options={{ title: t.screens.account }} />
+            <Stack.Screen name="maintenance" options={{ title: t.screens.maintenance }} />
+            <Stack.Screen name="operations" options={{ title: t.screens.operations }} />
+            <Stack.Screen name="finances" options={{ title: t.screens.finances }} />
 
-            <Stack.Screen name="supervision" options={{ title: 'Supervisión' }} />
-            <Stack.Screen name="cash" options={{ title: 'Ventas en efectivo' }} />
-            <Stack.Screen name="photo" options={{ title: 'Mi foto' }} />
-            <Stack.Screen name="depart-now" options={{ title: 'Voy saliendo' }} />
-            <Stack.Screen name="locality" options={{ title: 'Mi localidad no está' }} />
-            <Stack.Screen name="locality-departure" options={{ title: 'Salida a una localidad' }} />
-            <Stack.Screen name="open-departures" options={{ title: 'Salidas libres' }} />
-            <Stack.Screen name="roads" options={{ title: 'Estado de las vías' }} />
-            <Stack.Screen name="help" options={{ title: 'Ayuda y soporte' }} />
+            <Stack.Screen name="supervision" options={{ title: t.screens.supervision }} />
+            <Stack.Screen name="cash" options={{ title: t.screens.cash }} />
+            <Stack.Screen name="photo" options={{ title: t.screens.photo }} />
+            <Stack.Screen name="depart-now" options={{ title: t.screens.departNow }} />
+            <Stack.Screen name="locality" options={{ title: t.screens.locality }} />
+            <Stack.Screen
+              name="locality-departure"
+              options={{ title: t.screens.localityDeparture }}
+            />
+            <Stack.Screen name="open-departures" options={{ title: t.screens.openDepartures }} />
+            <Stack.Screen name="roads" options={{ title: t.screens.roads }} />
+            <Stack.Screen name="help" options={{ title: t.screens.help }} />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="sign-in" options={{ headerShown: false }} />
@@ -109,7 +114,7 @@ function RootNavigator() {
         <BottomBar
           tabs={tabs}
           pathname={pathname}
-          label="Menú principal"
+          label={t.tabs.menu}
           onPress={(tab) => {
             const move = tabMove(pathname, tab);
             if (move === 'home') router.dismissTo('/');
@@ -124,8 +129,8 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    // Staff screens are Spanish only for now (passenger app: es, en, pt-BR).
-    <I18nProvider fixedLocale="es">
+    // Partly translated (ADR-346): it stays in Spanish until the person picks another language.
+    <I18nProvider autoLocale="es">
       {/* Saved screens and profile: the app opens and works without signal (ADR-051). */}
       <AuthProvider api={api} cache={responseCache}>
         <AppLockGate>

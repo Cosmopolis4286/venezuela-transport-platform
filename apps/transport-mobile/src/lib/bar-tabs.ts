@@ -13,11 +13,15 @@ export function hasWork(
  * with an active organization (before that there is nothing to open), and the tools inside it
  * keep the permission each one had. «Más» holds the account, the money and the help.
  */
-export function transportTabs(work: boolean, unreadNotices: number): BarTab[] {
+export function transportTabs(
+  work: boolean,
+  unreadNotices: number,
+  labels: { home: string; work: string; notices: string; more: string },
+): BarTab[] {
   return [
     {
       key: 'home',
-      label: 'Inicio',
+      label: labels.home,
       icon: 'home-outline',
       activeIcon: 'home',
       href: '/',
@@ -27,7 +31,7 @@ export function transportTabs(work: boolean, unreadNotices: number): BarTab[] {
       ? [
           {
             key: 'work',
-            label: 'Trabajo',
+            label: labels.work,
             icon: 'briefcase-outline',
             activeIcon: 'briefcase',
             href: '/work',
@@ -37,7 +41,7 @@ export function transportTabs(work: boolean, unreadNotices: number): BarTab[] {
       : []),
     {
       key: 'notices',
-      label: 'Avisos',
+      label: labels.notices,
       icon: 'notifications-outline',
       activeIcon: 'notifications',
       href: '/notices',
@@ -46,7 +50,7 @@ export function transportTabs(work: boolean, unreadNotices: number): BarTab[] {
     },
     {
       key: 'more',
-      label: 'Más',
+      label: labels.more,
       icon: 'menu-outline',
       activeIcon: 'menu',
       href: '/more',
