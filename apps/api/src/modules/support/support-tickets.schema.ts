@@ -1,6 +1,7 @@
 import { index, pgTable, smallint, text, timestamp, uuid, boolean } from 'drizzle-orm/pg-core';
 import { bookings } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
+import { organizations } from '../organizations/organizations.schema.js';
 
 /** A support request a person sent from the help center (ADR-237). */
 export const supportTickets = pgTable(
@@ -19,6 +20,8 @@ export const supportTickets = pgTable(
     /** `open` | `answered` | `closed`. */
     status: text().notNull().default('open'),
     bookingId: uuid().references(() => bookings.id, { onDelete: 'set null' }),
+    /** The company a request of the `organization` category is about (ADR-343). */
+    organizationId: uuid().references(() => organizations.id, { onDelete: 'set null' }),
     /** When the person last opened the thread: support wrote after it ⇒ unread. */
     userSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     closedAt: timestamp({ withTimezone: true }),

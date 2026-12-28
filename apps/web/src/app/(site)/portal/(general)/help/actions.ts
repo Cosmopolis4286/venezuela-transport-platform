@@ -21,6 +21,7 @@ export async function createSupportTicket(_: FormState, form: FormData): Promise
         subject: text(form, 'subject'),
         body: text(form, 'body'),
         bookingCode: text(form, 'bookingCode') || undefined,
+        organizationId: text(form, 'organizationId') || undefined,
       },
     });
   } catch (error) {

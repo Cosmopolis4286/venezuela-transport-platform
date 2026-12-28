@@ -129,6 +129,7 @@ const es: SharedMessages = {
       'Ya enviaste varios mensajes seguidos. Espera a que soporte te responda.',
     SUPPORT_NOT_YOUR_BOOKING:
       'Ese código de reserva no es de tu cuenta. Revísalo o déjalo en blanco.',
+    SUPPORT_NOT_YOUR_ORGANIZATION: 'Esa empresa no es de tu cuenta.',
     EMAIL_TAKEN: 'Ya existe una cuenta con ese correo. Inicia sesión.',
     CONTACT_TAKEN: 'Ese correo o teléfono ya pertenece a otra cuenta.',
     WRONG_PASSWORD: 'La contraseña actual no es correcta.',
@@ -533,6 +534,7 @@ const en: SharedMessages = {
       'You already sent several messages in a row. Please wait for support to reply.',
     SUPPORT_NOT_YOUR_BOOKING:
       'That booking code is not on your account. Check it or leave it blank.',
+    SUPPORT_NOT_YOUR_ORGANIZATION: 'That company is not on your account.',
     EMAIL_TAKEN: 'An account with that e-mail already exists. Sign in.',
     CONTACT_TAKEN: 'That e-mail or phone already belongs to another account.',
     WRONG_PASSWORD: 'The current password is not correct.',
@@ -934,6 +936,7 @@ const ptBR: SharedMessages = {
       'Você já enviou várias mensagens seguidas. Aguarde o suporte responder.',
     SUPPORT_NOT_YOUR_BOOKING:
       'Esse código de reserva não é da sua conta. Confira ou deixe em branco.',
+    SUPPORT_NOT_YOUR_ORGANIZATION: 'Essa empresa não é da sua conta.',
     EMAIL_TAKEN: 'Já existe uma conta com esse e-mail. Entre.',
     CONTACT_TAKEN: 'Esse e-mail ou telefone já pertence a outra conta.',
     WRONG_PASSWORD: 'A senha atual não está correta.',

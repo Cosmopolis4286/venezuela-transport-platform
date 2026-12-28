@@ -53,6 +53,11 @@ export interface CreateSupportTicketRequest {
   body: string;
   /** The code of one of the person's own bookings (`VTP-7K3QXA`), when it is about one. */
   bookingCode?: string;
+  /**
+   * For a request about the person's company (`organization` category): which one, among those
+   * they belong to. Left out, it is the only one they belong to, if there is only one.
+   */
+  organizationId?: string;
 }
 
 export interface ReplySupportTicketRequest {
@@ -100,6 +105,8 @@ export type AdminSupportCounts = Record<SupportTicketStatus, number>;
 
 export interface AdminSupportTicketSummary extends SupportTicketSummary {
   requester: { id: string; name: string };
+  /** The company the request is about (`organization` category), when known. */
+  organization: { id: string; name: string } | null;
   /** Messages in the thread. */
   messageCount: number;
 }
@@ -108,6 +115,7 @@ export interface AdminSupportTicketSummary extends SupportTicketSummary {
 export interface AdminSupportTicketDetail extends Omit<SupportTicketDetail, 'unread'> {
   requester: { id: string; name: string; email: string | null; phone: string | null };
   bookingId: string | null;
+  organization: { id: string; name: string } | null;
   /** Which app the person writes from, to reach them in the right one. */
   app: 'passenger' | 'transport';
 }

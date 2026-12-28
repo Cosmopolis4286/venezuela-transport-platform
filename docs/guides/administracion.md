@@ -654,10 +654,10 @@ Si llega más dinero del pedido, la reserva se confirma igual y el sobrante apar
 En **Operación → Solicitudes de soporte** (permiso `support.manage`: roles `admin` y `support`) llegan las
 solicitudes que las personas escriben desde **Ayuda**. Se filtran por estado (_Esperando a soporte_,
 _Respondidas_, _Cerradas_; cada pestaña dice cuántas hay) y las que llevan más tiempo esperando salen primero, con «Espera 5 h» y en rojo desde las 24 h. Las cerradas salen de la más reciente a la más antigua. Al abrir una ves quién
-escribe (nombre, correo, teléfono, app y la reserva si la indicó, con enlace a su búsqueda) y la
+escribe (nombre, correo, teléfono, app, la empresa en las solicitudes de «Mi empresa» y la reserva si la indicó, con enlace a su búsqueda) y la
 conversación. **Enviar respuesta** le llega a la persona como aviso (campana, app y correo) y la persona
 solo ve «Soporte VTP», nunca tu nombre. **Cerrar sin responder** cierra la solicitud; si la persona
-escribe de nuevo, se reabre. Verás la valoración cuando la deje.
+escribe de nuevo, se reabre. Verás la valoración cuando la deje. Las cerradas hace más de 2 años se borran solas, con sus mensajes.
 
 ### Novedades
 

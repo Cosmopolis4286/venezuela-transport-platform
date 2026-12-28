@@ -25,12 +25,16 @@ const TIPS: Partial<Record<SupportCategory, string>> = {
 };
 
 /** «Nueva solicitud»: topic, subject and message, with the booking code only where it helps. */
-export function SupportRequestForm() {
+export function SupportRequestForm({ organizationId }: { organizationId?: string }) {
   const [category, setCategory] = useState<SupportCategory>('booking');
   const [length, setLength] = useState(0);
   const asksBooking = category === 'booking' || category === 'payment';
   return (
-    <ActionForm action={createSupportTicket} className="flex flex-col gap-4">
+    <ActionForm
+      action={createSupportTicket}
+      hidden={organizationId ? { organizationId } : undefined}
+      className="flex flex-col gap-4"
+    >
       <Field label="¿Sobre qué es?" htmlFor="support-category">
         <Select
           id="support-category"
