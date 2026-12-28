@@ -11,6 +11,7 @@ import {
   type SeatLayout,
   type VehicleAvailabilityEntry,
   type SharedExpenseRef,
+  type DayClose,
   type SplitRule,
   type VehicleAdvance,
   type VehicleExpense,
@@ -95,6 +96,11 @@ async function Vehicle({
         `${base}/vehicles/${encodeURIComponent(vehicleId)}/driver-advances`,
       )
     : [];
+  // The account as of today comes from today's close, which carries earlier days (ADR-330/331).
+  const closing = splitRule
+    ? await apiFetch<DayClose>(`${base}/reports/day-close?date=${todayInVenezuela()}`)
+    : null;
+  const balance = closing?.units.find((u) => u.vehicleId === vehicleId)?.split ?? null;
   const motorcycles = organization.type === 'moto_line';
   const needsPolicy = organization.type === 'taxi_line' || motorcycles;
   const policy = vehicle.documents.find((d) => d.kind === 'insurance');
@@ -419,6 +425,8 @@ async function Vehicle({
       {canSeeCosts ? (
         <VehicleSplitCard
           rule={splitRule ?? null}
+          balance={balance}
+          closeHref={`/portal/organizations/${organization.id}/day-close`}
           canManage={permissions.includes('finance.manage')}
           hidden={hidden}
         />
