@@ -3,7 +3,7 @@ import type { PublicTaxiRide } from '@vtp/shared-types';
 /** Half the side of the map, in degrees (about 600 m): a few blocks around the driver. */
 const HALF_SPAN = 0.0055;
 
-/** The embedded OpenStreetMap map of a point: a marker in the middle, no script of ours (ADR-307). */
+/** The embedded OpenStreetMap map of a point: a marker in the middle, no script of ours (ADR-337). */
 export function embeddedMapUrl(latitude: number, longitude: number): string {
   const bbox = [
     longitude - HALF_SPAN,
@@ -18,7 +18,7 @@ export function embeddedMapUrl(latitude: number, longitude: number): string {
 
 /**
  * Where the driver is while the ride is open (ADR-041, ADR-043): a small map around their last
- * location, refreshed with the page, and a link to open it in a maps app (ADR-307).
+ * location, refreshed with the page, and a link to open it in a maps app (ADR-337).
  */
 export function DriverMap({ ride, label }: { ride: PublicTaxiRide; label: string }) {
   if (!ride.driverLocation) return null;

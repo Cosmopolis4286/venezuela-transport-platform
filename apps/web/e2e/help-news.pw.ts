@@ -22,7 +22,7 @@ test('an admin schedules a piece of news and previews it for each audience', asy
   const load = page.getByRole('button', { name: 'Cargar contenido base' });
   if (await load.isVisible()) {
     await load.click();
-    // Loading the base content asks first (ADR-282).
+    // Loading the base content asks first (ADR-333).
     await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, cargar' }).click();
   }
 
