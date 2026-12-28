@@ -16,6 +16,7 @@ import {
   type RegisterRequest,
   type UpdateProfileRequest,
   type ClaimGuestRequest,
+  type MfaCodeRequest,
   type GuestRequest,
   type UpgradeGuestRequest,
 } from '@vtp/shared-types';
@@ -229,4 +230,14 @@ export class ClaimGuestDto implements ClaimGuestRequest {
   @IsString()
   @Length(10, 500)
   guestAccessToken!: string;
+}
+
+export class MfaCodeDto implements MfaCodeRequest {
+  @ApiProperty({
+    example: '123456',
+    description: 'The 6-digit code, or a recovery code (xxxxx-xxxxx-xxxxx-xxxxx)',
+  })
+  @IsString()
+  @Length(6, 23)
+  code!: string;
 }

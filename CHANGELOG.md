@@ -29,6 +29,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Verificación en dos pasos (ADR-352)**: en Mi cuenta → Seguridad se puede activar un código de 6 dígitos de una app de autenticación (con QR y 10 códigos de recuperación). Al entrar, tras la contraseña o el código, se pide ese código. Exige configurar `MFA_ENCRYPTION_KEY`. Las apps móviles aún no la piden.
 - **Seguridad de la cuenta (ADR-350)**: si alguien entra a tu cuenta desde un dispositivo que no habías usado, te llega un correo con cuál fue y qué hacer; y al crear o cambiar una contraseña se rechazan las que aparecen en filtraciones de datos conocidas.
 - **Pantalla de entrada más clara (ADR-351)**: tras demasiados intentos se ve cuánto falta con una cuenta regresiva; el código se escribe en seis casillas (se puede pegar o autocompletar); la pantalla explica por qué pide entrar según a dónde ibas; la pestaña, el formulario y el error se animan (se respeta «reducir movimiento»); y el panel de marca ya no depende de una foto externa. En el teléfono la cabecera lleva la marca.
 - **Soporte recibe un aviso cuando alguien escribe (ADR-348)**: al abrirse una solicitud, o cuando la persona vuelve a escribir a una ya respondida o cerrada, los roles de soporte reciben una notificación en la campana y un correo con el código y el asunto, que lleva a la bandeja. Se puede apagar en las preferencias de avisos.
