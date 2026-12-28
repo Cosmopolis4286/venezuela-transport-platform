@@ -4700,3 +4700,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Solo `apps/transport-mobile`. (1) **Hoy (Inicio):** saludo grande; en el primer viaje de la lista, la etiqueta «Próxima salida» y el botón **Ver pasajeros** de 64 pt con ícono (los demás viajes siguen con botón tonal normal). (2) **Trabajo:** título, **Voy saliendo** como botón grande solo y primero; «Mi sector», «Salidas libres» y «Mi foto» como lista agrupada con ícono; por cada empresa, **Solicitudes de taxi/moto** y **Validar boletos** como botones grandes y el resto de herramientas (salidas del día, ventas en efectivo, finanzas, supervisión, escanear QR, mi credencial) como lista; los permisos de cada herramienta no cambian. (3) **Más:** títulos de sección y listas agrupadas con ícono (dinero, en la ruta), «Cerrar sesión» como botón con borde, con el aviso de trabajo sin enviar intacto.
 
 **Consecuencias.** Nadie pierde una función ni cambia de permiso. Sin probar en teléfono: hace falta reconstruir la app o recargar Expo Go. Las pantallas internas (caja, finanzas, escáner, taxi) siguen con el kit nuevo solo en botones y tarjetas; rehacerlas queda para cuando se pruebe esta primera tanda.
+
+## ADR-361 — App de transportistas en 3 idiomas, tercera tanda: «Voy saliendo», «Salidas libres» y «Mi foto»
+
+**Contexto.** Siguen las tandas de ADR-348 y ADR-349.
+
+**Decisión.** Se traducen las tres pantallas de «Mi turno» (publicar salida, tomar una salida libre, foto del conductor). Los textos de fechas de `lib/depart-times.ts` y `lib/open-departure.ts` (hoy, mañana, días de la semana, «en 10 min») salen del diccionario y reciben el idioma (español por defecto, así las pruebas existentes no cambian). Los estados de la foto viven en el diccionario de la app.
+
+**Consecuencias.** Quedan en español: viaje y pasajeros, cobros, ganancia, cuenta, efectivo, operaciones, supervisión, ubicación, solicitud, escáner, mantenimiento, vías y ayuda. Traducciones en/pt-BR sin revisar por un hablante.

@@ -41,3 +41,13 @@ describe('schedule days', () => {
     expect(isClockTime('7:00')).toBe(false);
   });
 });
+
+describe('departure choices in other languages', () => {
+  it('say the day and the wait in the language asked for', () => {
+    const now = Date.UTC(2026, 9, 29, 14, 0);
+    expect(scheduleDays(now, 2, 'en').map((d) => d.label)[0]).toBe('Today');
+    expect(scheduleDays(now, 2, 'pt-BR').map((d) => d.label)[1]).toBe('Amanhã');
+    expect(quickTimes(now, 'en')[1]?.label).toMatch(/^In 10 min \(/);
+    expect(quickTimes(now, 'pt-BR')[0]?.label).toMatch(/^Agora \(/);
+  });
+});

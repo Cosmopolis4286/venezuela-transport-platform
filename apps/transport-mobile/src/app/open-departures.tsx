@@ -14,6 +14,7 @@ import type { DriverTrip, OpenDeparture } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { openDepartureWhen } from '@/lib/open-departure';
 
 const todayInVenezuela = () => new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
@@ -23,6 +24,7 @@ const todayInVenezuela = () => new Date(Date.now() - 4 * 3_600_000).toISOString(
  * independent driver takes one with their own vehicle; if two ask at once, the first wins.
  */
 export default function OpenDeparturesScreen() {
+  const { t, locale } = useT();
   const { api } = useAuth();
   const open = useApi<OpenDeparture[]>('/me/driving/open');
   const [taking, setTaking] = useState<string | null>(null);
@@ -47,17 +49,12 @@ export default function OpenDeparturesScreen() {
 
   return (
     <Screen>
-      <Hero title="Salidas libres" />
-      <Body muted>
-        Salidas de los próximos días que todavía no tienen conductor. Toma la que te sirva: sale con
-        tu vehículo y tus pasajeros ya pueden reservarla.
-      </Body>
+      <Hero title={t.screens.openDepartures} />
+      <Body muted>{t.openDepartures.intro}</Body>
       {open.loading && !open.data ? <ActivityIndicator /> : null}
       {open.error && !open.data ? <Banner tone="error">{open.error.userMessage}</Banner> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {open.data && !open.data.length ? (
-        <Banner tone="info">No hay salidas libres por ahora. Vuelve a mirar más tarde.</Banner>
-      ) : null}
+      {open.data && !open.data.length ? <Banner tone="info">{t.openDepartures.none}</Banner> : null}
       {open.data?.map((departure) => {
         const key = `${departure.scheduleId}:${departure.serviceDate}`;
         return (
@@ -66,15 +63,16 @@ export default function OpenDeparturesScreen() {
               {departure.from.name} → {departure.to.name}
             </Subheading>
             <Body>
-              {openDepartureWhen(departure, today)} · {departure.seats} puestos
+              {openDepartureWhen(departure, today, locale)} ·{' '}
+              {t.openDepartures.seats(departure.seats)}
             </Body>
             <Body muted>
               {departure.vehicle
-                ? `Con tu vehículo ${departure.vehicle.plate}`
-                : 'Necesitas un vehículo tuyo de este tipo para tomarla.'}
+                ? t.openDepartures.withVehicle(departure.vehicle.plate)
+                : t.openDepartures.needVehicle}
             </Body>
             <Button
-              title="Tomar esta salida"
+              title={t.openDepartures.take}
               loading={taking === key}
               disabled={!departure.vehicle || taking !== null}
               onPress={() => void take(departure)}
