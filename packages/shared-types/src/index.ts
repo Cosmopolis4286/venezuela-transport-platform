@@ -13,6 +13,7 @@ export * from './api/organization-documents.js';
 export * from './api/closures.js';
 export * from './api/network.js';
 export * from './api/trip-packs.js';
+export * from './api/proposals.js';
 export * from './api/fleet.js';
 export * from './api/bookings.js';
 export * from './api/passenger-trust.js';

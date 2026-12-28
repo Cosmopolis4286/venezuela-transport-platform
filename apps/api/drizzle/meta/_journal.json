@@ -1324,6 +1324,13 @@
       "when": 1798431866777,
       "tag": "0188_saldo_del_conductor",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1798432134008,
+      "tag": "0189_propuestas_imprimibles",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@
 Material para la reunión con una empresa de transporte (por ejemplo, TransDelta). Tiene dos
 partes: la **hoja de una página** que se le entrega o se le lee al dueño, y la **lista de «qué
 traer»** para dejar la empresa lista. Lo que está entre `[corchetes]` lo llenas tú antes de
-imprimir. Las guías completas son [empresas](empresas.md) y [conductores](conductores.md); el contrato
+imprimir. En el admin, **Propuestas para empresas** (`/admin/proposals`) rellena estos tres documentos con los datos de la empresa y los imprime. Las guías completas son [empresas](empresas.md) y [conductores](conductores.md); el contrato
 va en el [acuerdo de piloto](acuerdo-de-piloto.md).
 
 > Es un **piloto**: se empieza con una o dos rutas. El pago en línea con tarjeta o banco todavía

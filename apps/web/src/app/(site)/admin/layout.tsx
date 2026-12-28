@@ -74,6 +74,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
       ['/admin/low-fares', 'Tarifas bajas', 'finance.manage', 'Tarifas'],
       ['/admin/trip-packs', 'Paquetes de viajes', 'products.manage', 'Promociones'],
       ['/admin/referrals', 'Invitaciones', 'finance.manage', 'Promociones'],
+      ['/admin/proposals', 'Propuestas para empresas', 'proposals.manage', 'Empresas'],
     ],
   },
   {

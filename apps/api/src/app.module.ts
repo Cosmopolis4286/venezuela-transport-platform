@@ -25,6 +25,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
+import { ProposalsModule } from './modules/proposals/proposals.module.js';
 import { ReferralsModule } from './modules/referrals/referrals.module.js';
 import { HelpModule } from './modules/help/help.module.js';
 import { SiteModule } from './modules/site/site.module.js';
@@ -109,6 +110,7 @@ import { StorageModule } from './storage/storage.module.js';
     NetworkModule,
     BookingsModule,
     TripPacksModule,
+    ProposalsModule,
     ReferralsModule,
     SiteModule,
     HelpModule,

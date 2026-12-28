@@ -435,6 +435,27 @@ Arriba en **Liquidaciones**:
   **Llegó: confirmar** (queda registrado en su saldo) o **Rechazar** con el motivo. Si pagó por
   otro medio, regístralo en su fila de la liquidación (**Registrar lo que pagó el conductor**).
 
+## Propuestas para empresas (`/admin/proposals`, solo administradores)
+
+Para la reunión con una empresa de transporte (por ejemplo, TransDelta): guarda sus datos y, desde
+ahí, imprime tres documentos.
+
+1. **Nueva propuesta.** Escribe la razón social, el RIF, el domicilio, el representante y su
+   cédula, las rutas del piloto (una por línea), la fecha de inicio, la duración, la comisión
+   (durante el piloto y, si ya la sabes, después), cada cuánto se liquida, la política de reembolsos,
+   los días de aviso para terminar y la ciudad y los tribunales de la firma. También los datos de VTP
+   (razón social, RIF, domicilio, soporte). **Lo que dejes vacío se imprime como una línea para
+   llenar a mano.** La propuesta nueva arranca con los datos de VTP y las condiciones de la última.
+2. **Imprimir.** Desde la propuesta elige **Acuerdo de piloto**, **Propuesta comercial** u **Hoja
+   «qué traer»** y pulsa **Imprimir o guardar como PDF** (el menú y los botones no salen en el
+   papel). Si cambias un dato, guárdalo antes de imprimir.
+3. **Duplicar para otra empresa** copia todos los datos; **Borrar propuesta** la elimina (lo ya
+   impreso no cambia).
+
+Los documentos son **borradores**: el acuerdo debe revisarlo un abogado antes de firmarse. La
+comisión y las fechas que escribes aquí solo se imprimen; **no cambian la comisión real** de la
+empresa, que se fija en el administrador de la empresa y en Liquidaciones.
+
 ## Paquetes de viajes (`/admin/trip-packs`, solo administradores)
 
 - **Catálogo**: cada paquete es un tramo de una zona activa (dos paradas; sirve en los dos sentidos), un
