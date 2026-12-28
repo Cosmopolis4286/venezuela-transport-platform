@@ -4480,3 +4480,31 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** `GET /me/vehicle-accounts` (solo con sesión; sin permisos de empresa) devuelve, para los vehículos con regla de reparto que la persona manejó en un viaje no cancelado de los últimos 31 días (máximo 5, el más reciente primero), `{ vehicleId, plate, label, organizationName, accumulated, carried, settledThrough, rule }`: dónde está la cuenta tras el reparto y los vales, no las cifras del negocio (ni neto, ni lo que le toca al dueño, ni los gastos). Se calcula con el mismo saldo de un vehículo (ADR-333). La app de transporte lo muestra en «Más → Mi cuenta con la empresa», de solo lectura.
 
 **Consecuencias.** La cuenta es del **vehículo**, no del conductor: si varias personas lo manejan, cada una que lo manejó este mes ve la misma cuenta (el dueño decide cómo reparte la deuda entre ellas). Los vales no llevan al conductor ligado, solo un nombre en texto, así que no se puede mostrar «tus» vales por separado. Sin migración. No hay aviso al conductor ni forma de contestar: queda para cuando las líneas lo pidan.
+
+## ADR-341 — La campana lleva al problema: destino por aviso, bandeja completa y acciones en el aviso
+
+**Contexto.** Un aviso de emergencia (SOS) del personal no abría nada al tocarlo: `noticeHref` solo abría
+viajes de taxi para el pasajero. Los otros avisos «de seguridad» del personal (las cuentas no cuadran, cambió
+dónde se cobra) ni guardaban a dónde ir, y los tres se llamaban igual: «Aviso de seguridad». La campana,
+además, era una lista plana que se refrescaba cada 60 s, sin saber qué hacer con cada aviso.
+
+**Decisión.** (1) _Destino:_ un aviso `safety_alert` con `rideId` abre `/admin/safety`; los avisos sin viaje
+guardan una referencia nueva, `screen` (un id de la lista cerrada `NOTICE_SCREENS`: `reconciliation`,
+`admin-payments`, que la web convierte en ruta, nunca una ruta guardada) u `orgPaymentsId` (la página de pagos
+de la empresa). El cambio de cuentas de cobro ahora son dos avisos, uno al personal y otro a la gente de la
+empresa, porque cada grupo abre su pantalla. (2) _Más claro:_ ícono y color por tipo (rojo lo urgente, ámbar lo
+malo, azul lo demás), títulos que dicen de qué trata el aviso de seguridad, grupos «Hoy / Ayer / Antes» por
+día en Venezuela, hora relativa que se actualiza sola y, para las emergencias, `detail` con placa y ruta
+(la API lo calcula sin filtrar por pasajero: solo llega a quien recibe la alerta). (3) _Bandeja completa:_
+`/portal/notices` y `/admin/notices` con filtro «Sin leer», «Ver más» y «Marcar todo como leído»;
+`GET /me/notices` suma `unread=1` y `hasMore`. (4) _Acciones en el aviso:_ «Tomar la alerta» (busca la alerta
+abierta de ese viaje y la toma con el mismo permiso), «Marcar como leído» y «Ajustar estos avisos» (solo los
+que se pueden apagar). La campana se refresca cada 30 s.
+
+**Alternativas descartadas.** Guardar la ruta en el aviso (un dato viejo apuntaría a una página que cambió).
+Avisos en vivo por SSE: la campana de la web seguiría igual de útil con 30 s y no se agrega un canal más.
+Un título por aviso guardado en la base (`kind` ya lo define; el título extra se deduce de la referencia).
+
+**Consecuencias.** Sin migración. Los avisos antiguos de cambios de cobro (sin referencia) siguen sin destino.
+El aviso de cambio de cuenta de cobro del conductor (app) no tiene página web y queda como estaba. Un aviso
+nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueba.

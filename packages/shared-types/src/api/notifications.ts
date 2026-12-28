@@ -326,7 +326,16 @@ export interface InboxResponse {
   /** Unread notices in total (the list below holds the latest ones). */
   unread: number;
   items: InboxNotice[];
+  /** There are older notices than the ones listed (the screen offers «ver más»). */
+  hasMore?: boolean;
 }
+
+/**
+ * Screens a notice opens that are not a record of its own (ADR-341): the `screen` reference holds
+ * one of these as its id. A closed list, so a notice never carries a path.
+ */
+export const NOTICE_SCREENS = ['reconciliation', 'admin-payments'] as const;
+export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** The headline of each kind of notice, in Spanish (the web panels are Spanish; no personal data). */
 export const NOTICE_TITLES: Record<NotificationKind, string> = {

@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { SAFETY_ESCALATION_MINUTES } from '@vtp/shared-types';
 import type {
+  InboxResponse,
   AuthResponse,
   FleetVehicle,
   PlatformRole,
@@ -242,6 +243,25 @@ describe.runIf(expectDatabase)('Ride sharing and SOS (e2e)', () => {
         .from(notifications)
         .where(eq(notifications.userId, support.user.id));
       expect(alerts.some((n) => n.kind === 'safety_alert' && n.reference === ride.id)).toBe(true);
+
+      // The bell of the team: the alert says which unit and where, and opens the ride (ADR-341);
+      // only unread ones are listed with the filter, and `hasMore` tells there are older ones.
+      const bell = (query: string) =>
+        http().get(`/api/v1/me/notices${query}`).set('Authorization', support.auth).expect(200);
+      const teamInbox = (await bell('')).body as InboxResponse;
+      const teamAlert = teamInbox.items.find((n) => n.kind === 'safety_alert');
+      expect(teamAlert).toMatchObject({ reference: { key: 'rideId', id: ride.id }, read: false });
+      expect(teamAlert?.detail).toContain(vehicle.plate);
+      expect(teamInbox.hasMore).toBe(false);
+      expect(((await bell('?limit=1')).body as InboxResponse).items).toHaveLength(1);
+      await http()
+        .post('/api/v1/me/notices/read')
+        .set('Authorization', support.auth)
+        .send({ ids: [teamAlert!.id] })
+        .expect(204);
+      const unreadOnly = (await bell('?unread=1')).body as InboxResponse;
+      expect(unreadOnly.items.some((n) => n.id === teamAlert!.id)).toBe(false);
+      expect(unreadOnly.items.every((n) => !n.read)).toBe(true);
 
       // The driver has their own button; strangers do not.
       const driverAlert = (

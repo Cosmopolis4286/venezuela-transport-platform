@@ -172,6 +172,15 @@ viajes sin usar o hasta **7 días después de vencer** (si ya venció, los días
 La persona recibe un aviso con la nueva fecha y, si el paquete estaba por vencer, el recordatorio
 de vencimiento vuelve a salir para la fecha nueva.
 
+## La campana y «Mis avisos» (`/admin/notices`, todo el personal)
+
+La campana de arriba muestra los últimos avisos agrupados en **Hoy**, **Ayer** y **Antes**; los urgentes
+(emergencias) van en rojo y los malos en ámbar. Tocar un aviso abre lo que dice: una **emergencia** abre
+Emergencias, «**las cuentas no cuadran**» abre Liquidaciones y «**cambió dónde o cómo se cobra**» abre Pagos.
+Debajo de cada aviso: **Tomar la alerta** (en emergencias, igual que en la pantalla de Emergencias),
+**Marcar como leído** y **Ajustar estos avisos** (para los que se pueden apagar). **Ver todos mis avisos** abre la lista
+completa, con el filtro **Sin leer** y **Ver más avisos**. Se actualiza sola cada 30 segundos.
+
 ## Entrega de avisos (`/admin/notification-delivery`, administradores y soporte)
 
 Las cifras de arriba tocan para filtrar el registro (enviados, fallidos); en rojo cuando hay fallidos, avisos esperando reintento o que se rindieron, y se ve el porcentaje de entrega de las últimas 24 horas. Reintentar un aviso pide confirmar.
