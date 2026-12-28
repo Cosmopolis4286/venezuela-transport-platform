@@ -100,6 +100,12 @@ describe.runIf(expectDatabase)('Stop proposals (e2e)', () => {
         .set('Authorization', driver.auth)
         .send(point('Madrid', { latitude: 40.4, longitude: -3.7 }))
         .expect(400);
+      // Inside the old bounding box but in the Caribbean, off La Guajira: still not a place.
+      await http()
+        .post('/api/v1/me/stop-proposals')
+        .set('Authorization', driver.auth)
+        .send(point('Mar de La Guajira', { latitude: 11.9, longitude: -73.3 }))
+        .expect(400);
 
       const first = (
         await http()
