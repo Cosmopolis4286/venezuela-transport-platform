@@ -1,11 +1,13 @@
 import {
-  DeleteAccount,
-  LanguagePicker,
-  NotificationPreferences,
-  OptionCard,
-  Screen,
   Button,
-  Subheading,
+  DeleteAccount,
+  Heading,
+  LanguagePicker,
+  ListGroup,
+  ListItem,
+  NotificationPreferences,
+  Screen,
+  SectionLabel,
   SupportButton,
   TelegramConnect,
   useAuth,
@@ -25,51 +27,56 @@ export default function More() {
   const { t } = useT();
   return (
     <Screen>
-      <Subheading>{t.more.money}</Subheading>
-      <OptionCard
-        icon="cash"
-        title={t.more.earnings}
-        subtitle={t.more.earningsHint}
-        onPress={() => router.push('/earnings')}
-      />
-      <OptionCard
-        icon="trending-up"
-        tone="brand"
-        title={t.more.profit}
-        subtitle={t.more.profitHint}
-        onPress={() => router.push('/profit')}
-      />
-      <OptionCard
-        icon="wallet"
-        title={t.more.account}
-        subtitle={t.more.accountHint}
-        onPress={() => router.push('/account')}
-      />
-      <OptionCard
-        icon="car"
-        title={t.more.car}
-        subtitle={t.more.carHint}
-        onPress={() => router.push('/maintenance')}
-      />
-      <Subheading>{t.more.onTheRoad}</Subheading>
-      <OptionCard
-        icon="warning"
-        tone="brand"
-        title={t.more.roads}
-        subtitle={t.more.roadsHint}
-        onPress={() => router.push('/roads')}
-      />
-      <OptionCard
-        icon="help-circle"
-        title={t.more.help}
-        subtitle={t.more.helpHint}
-        onPress={() => router.push('/help')}
-      />
-      <Subheading>{t.more.myAccount}</Subheading>
+      <Heading>{t.tabs.more}</Heading>
+      <SectionLabel>{t.more.money}</SectionLabel>
+      <ListGroup>
+        <ListItem
+          icon="cash-outline"
+          title={t.more.earnings}
+          subtitle={t.more.earningsHint}
+          onPress={() => router.push('/earnings')}
+        />
+        <ListItem
+          icon="trending-up-outline"
+          title={t.more.profit}
+          subtitle={t.more.profitHint}
+          onPress={() => router.push('/profit')}
+        />
+        <ListItem
+          icon="wallet-outline"
+          title={t.more.account}
+          subtitle={t.more.accountHint}
+          onPress={() => router.push('/account')}
+        />
+        <ListItem
+          icon="car-outline"
+          title={t.more.car}
+          subtitle={t.more.carHint}
+          onPress={() => router.push('/maintenance')}
+        />
+      </ListGroup>
+      <SectionLabel>{t.more.onTheRoad}</SectionLabel>
+      <ListGroup>
+        <ListItem
+          icon="warning-outline"
+          tone="warning"
+          title={t.more.roads}
+          subtitle={t.more.roadsHint}
+          onPress={() => router.push('/roads')}
+        />
+        <ListItem
+          icon="help-circle-outline"
+          title={t.more.help}
+          subtitle={t.more.helpHint}
+          onPress={() => router.push('/help')}
+        />
+      </ListGroup>
+      <SectionLabel>{t.more.myAccount}</SectionLabel>
       <LanguagePicker />
       <AppLockToggle />
       <Button
-        variant="secondary"
+        variant="outline"
+        icon="log-out-outline"
         title={t.more.signOut}
         onPress={() => {
           const unsent = unsentWork();
