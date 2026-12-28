@@ -353,7 +353,11 @@ export class AuthService {
     const history = await this.sessions.deviceHistory(user.id, meta.userAgent);
     const tokens = await this.sessions.create(user.id, client, meta);
     if (history.hasHistory && !history.seen) this.warnNewDevice(user, meta);
-    return { user: this.users.toProfile(user), tokens };
+    return {
+      user: this.users.toProfile(user),
+      tokens,
+      ...(user.mfaEnabledAt ? { mfaRequired: true } : {}),
+    };
   }
 
   /** E-mails the owner when the account is used from a device it had not signed in from (ADR-350). */
