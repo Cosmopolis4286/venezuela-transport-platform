@@ -17,6 +17,7 @@ import { payments } from '../payments/payments.schema.js';
 import { taxiRides } from '../taxi/taxi.schema.js';
 import { normalizeEmail } from './contact.js';
 import { hashPassword } from './crypto/password-hasher.js';
+import { assertNotPwned } from './crypto/pwned-passwords.js';
 import { users, type User } from './identity.schema.js';
 import { SessionsService, type Authenticated, type RequestMeta } from './sessions.service.js';
 import { UsersService } from './users.service.js';
@@ -89,6 +90,7 @@ export class GuestService {
     if (!email) {
       throw new ApiException('VALIDATION_FAILED', 'Invalid e-mail', HttpStatus.BAD_REQUEST);
     }
+    await assertNotPwned(this.config, input.password);
     let user: User | undefined;
     try {
       [user] = await this.database.db

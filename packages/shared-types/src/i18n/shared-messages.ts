@@ -133,6 +133,8 @@ const es: SharedMessages = {
     EMAIL_TAKEN: 'Ya existe una cuenta con ese correo. Inicia sesión.',
     CONTACT_TAKEN: 'Ese correo o teléfono ya pertenece a otra cuenta.',
     WRONG_PASSWORD: 'La contraseña actual no es correcta.',
+    PASSWORD_PWNED:
+      'Esa contraseña aparece en filtraciones de datos conocidas. Elige otra que no uses en ningún sitio más.',
     NAME_LOCKED: 'Tu nombre y apellido no se pueden cambiar. Si hay un error, escribe a soporte.',
     RELOAD_AND_RETRY: 'Los datos cambiaron mientras tanto. Recarga e inténtalo de nuevo.',
     RIF_TAKEN: 'Ya hay una organización registrada con ese RIF.',
@@ -560,6 +562,8 @@ const en: SharedMessages = {
     EMAIL_TAKEN: 'An account with that e-mail already exists. Sign in.',
     CONTACT_TAKEN: 'That e-mail or phone already belongs to another account.',
     WRONG_PASSWORD: 'The current password is not correct.',
+    PASSWORD_PWNED:
+      'That password appears in known data breaches. Choose another one you do not use anywhere else.',
     NAME_LOCKED: 'Your name cannot be changed. If it is wrong, contact support.',
     RELOAD_AND_RETRY: 'The data changed in the meantime. Reload and try again.',
     RIF_TAKEN: 'An organization with that RIF is already registered.',
@@ -984,6 +988,8 @@ const ptBR: SharedMessages = {
     EMAIL_TAKEN: 'Já existe uma conta com esse e-mail. Entre.',
     CONTACT_TAKEN: 'Esse e-mail ou telefone já pertence a outra conta.',
     WRONG_PASSWORD: 'A senha atual não está correta.',
+    PASSWORD_PWNED:
+      'Essa senha aparece em vazamentos de dados conhecidos. Escolha outra que você não use em nenhum outro lugar.',
     NAME_LOCKED: 'Seu nome não pode ser alterado. Se houver um erro, fale com o suporte.',
     RELOAD_AND_RETRY: 'Os dados mudaram nesse meio-tempo. Recarregue e tente de novo.',
     RIF_TAKEN: 'Já existe uma organização registrada com esse RIF.',

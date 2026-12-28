@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AccountSession, AuthClient, AuthTokens } from '@vtp/shared-types';
-import { and, desc, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -148,6 +148,28 @@ export class SessionsService {
   }
 
   /** The open sessions of an account, most recently used first. */
+  /**
+   * Whether this account has signed in before and, if so, from this same browser or app (same
+   * User-Agent). Used to warn about a device it had not used (ADR-350).
+   */
+  async deviceHistory(
+    userId: string,
+    userAgent: string | null | undefined,
+  ): Promise<{ hasHistory: boolean; seen: boolean }> {
+    const agent = userAgent?.slice(0, 255) ?? null;
+    const [all] = await this.database.db
+      .select({ total: count() })
+      .from(sessions)
+      .where(eq(sessions.userId, userId));
+    if (!all || all.total === 0) return { hasHistory: false, seen: false };
+    if (!agent) return { hasHistory: true, seen: false };
+    const [same] = await this.database.db
+      .select({ total: count() })
+      .from(sessions)
+      .where(and(eq(sessions.userId, userId), eq(sessions.userAgent, agent)));
+    return { hasHistory: true, seen: (same?.total ?? 0) > 0 };
+  }
+
   async listActive(userId: string, currentSessionId: string): Promise<AccountSession[]> {
     const rows = await this.database.db
       .select()
