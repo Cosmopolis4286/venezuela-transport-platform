@@ -1,7 +1,7 @@
 import type { Locale } from '@vtp/shared-types';
 
 /**
- * The texts of the drivers' and operators' app (ADR-346). Spanish is the source; the other
+ * The texts of the drivers' and operators' app (ADR-348). Spanish is the source; the other
  * languages must match its keys, so the code does not compile with a missing translation. The
  * screens are being moved here a batch at a time: until a screen is, it stays in Spanish.
  */

@@ -4,10 +4,12 @@ import {
   TRANSPORT_MODES,
   BOAT_MAX_PASSENGERS,
   VEHICLE_AMENITIES,
+  VEHICLE_BODIES,
   VEHICLE_AVAILABILITIES,
   VEHICLE_FILTERS,
   VEHICLE_IMPORT_MAX_ROWS,
   VEHICLE_YEAR_MIN,
+  type LayoutDriver,
   type LayoutSeat,
   type SeatLayoutInput,
   type SetVehicleAvailabilityRequest,
@@ -18,6 +20,7 @@ import {
   type VehicleImportRequest,
   type VehicleImportRow,
   type VehicleAmenity,
+  type VehicleBody,
   type VehicleInput,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
@@ -65,6 +68,20 @@ export class LayoutSeatDto implements LayoutSeat {
   column!: number;
 }
 
+export class LayoutDriverDto implements LayoutDriver {
+  @ApiProperty({ example: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(SEAT_LAYOUT_LIMITS.maxRows - 1)
+  row!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(SEAT_LAYOUT_LIMITS.maxColumns - 1)
+  column!: number;
+}
+
 /** Shape checks only; `layoutProblem()` validates the layout as a whole. */
 export class SeatLayoutDto implements SeatLayoutInput {
   @ApiProperty({ example: 'Buscama 2-1' })
@@ -97,6 +114,17 @@ export class SeatLayoutDto implements SeatLayoutInput {
   @ValidateNested({ each: true })
   @Type(() => LayoutSeatDto)
   seats!: LayoutSeatDto[];
+
+  @ApiPropertyOptional({ enum: VEHICLE_BODIES, nullable: true })
+  @IsOptional()
+  @IsIn(VEHICLE_BODIES)
+  body?: VehicleBody | null;
+
+  @ApiPropertyOptional({ type: LayoutDriverDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LayoutDriverDto)
+  driver?: LayoutDriverDto | null;
 }
 
 export class UpdateSeatLayoutDto extends PartialType(SeatLayoutDto) {}

@@ -666,7 +666,7 @@ _Respondidas_, _Cerradas_; cada pestaña dice cuántas hay) y las que llevan má
 escribe (nombre, correo, teléfono, app, la empresa en las solicitudes de «Mi empresa» y la reserva si la indicó, con enlace a su búsqueda) y la
 conversación. **Enviar respuesta** le llega a la persona como aviso (campana, app y correo) y la persona
 solo ve «Soporte VTP», nunca tu nombre. **Cerrar sin responder** cierra la solicitud; si la persona
-escribe de nuevo, se reabre. Verás la valoración cuando la deje. Las cerradas hace más de 2 años se borran solas, con sus mensajes.
+escribe de nuevo, se reabre. Arriba de la bandeja ves **cómo va el soporte**: cuántas esperan ahora y desde cuándo, el tiempo mediano de la primera respuesta (y qué parte se respondió en menos de 24 h), las solicitudes de los últimos 30 días con el tema más frecuente y la valoración promedio. Verás la valoración de cada una cuando la deje. Las cerradas hace más de 2 años se borran solas, con sus mensajes.
 
 ### Novedades
 

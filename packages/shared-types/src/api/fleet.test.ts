@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   SEAT_LAYOUT_PRESETS,
+  bodyForCapacity,
+  effectiveBody,
+  effectiveDriver,
   layoutProblem,
   normalizePlate,
   plateProblem,
   presetLayout,
   renumberSeats,
+  seatMapForCapacity,
   vehicleDocumentStatus,
   vehicleName,
   worstDocumentStatus,
@@ -21,9 +25,77 @@ describe('seat layouts', () => {
         return [preset, layout.seats.length];
       }),
     );
-    expect(capacity).toEqual({ coach_2_2: 44, sleeper_2_1: 30, double_decker: 60, car_4: 4 });
+    expect(capacity).toEqual({
+      car_4: 4,
+      suv_6: 6,
+      van_15: 15,
+      coach_2_2: 44,
+      sleeper_2_1: 30,
+      double_decker: 60,
+    });
     // The coach leaves column 2 as the aisle.
     expect(presetLayout('coach_2_2').seats.some((s) => s.column === 2)).toBe(false);
+  });
+
+  it('draws a car with the driver and one passenger in front and a bench of three behind', () => {
+    const car = presetLayout('car_4');
+    expect(car).toMatchObject({ body: 'car', driver: { row: 0, column: 0 }, rows: 2, columns: 3 });
+    expect(car.seats.filter((s) => s.row === 0).map((s) => s.column)).toEqual([2]);
+    expect(car.seats.filter((s) => s.row === 1).map((s) => s.column)).toEqual([0, 1, 2]);
+    // The driver is not a seat: it is not sold.
+    expect(car.seats.some((s) => s.row === 0 && s.column === 0)).toBe(false);
+  });
+
+  it('makes a van with two passengers beside the driver, rows of 2 + 1 and a bench of four', () => {
+    const van = presetLayout('van_15');
+    expect(van.body).toBe('van');
+    expect(van.seats.filter((s) => s.row === 0).map((s) => s.column)).toEqual([1, 2]);
+    expect(van.seats.filter((s) => s.row === van.rows - 1).map((s) => s.column)).toEqual([
+      0, 1, 2, 3,
+    ]);
+    expect(van.seats.filter((s) => s.row === 1).map((s) => s.column)).toEqual([0, 1, 3]);
+  });
+
+  it('builds a valid map for any seat count and keeps the count', () => {
+    for (let capacity = 1; capacity <= 60; capacity++) {
+      const map = seatMapForCapacity(capacity);
+      expect(map.seats).toHaveLength(capacity);
+      expect(new Set(map.seats.map((s) => `${s.row}:${s.column}`)).size).toBe(capacity);
+      if (map.rows <= 20) expect(layoutProblem({ ...map })).toBeNull();
+    }
+    expect(bodyForCapacity(4)).toBe('car');
+    expect(bodyForCapacity(6)).toBe('suv');
+    expect(bodyForCapacity(15)).toBe('van');
+    expect(bodyForCapacity(44)).toBe('bus');
+    expect(seatMapForCapacity(5, 'car').seats).toHaveLength(5);
+  });
+
+  it('guesses the shape and the driver of maps made before shapes existed', () => {
+    const oldCar = {
+      seats: [
+        { number: '1', deck: 0, row: 0, column: 2 },
+        { number: '2', deck: 0, row: 1, column: 0 },
+        { number: '3', deck: 0, row: 1, column: 1 },
+        { number: '4', deck: 0, row: 1, column: 2 },
+      ],
+    };
+    expect(effectiveBody(oldCar)).toBe('car');
+    expect(effectiveDriver(oldCar)).toEqual({ row: 0, column: 0 });
+    const coach = presetLayout('coach_2_2');
+    expect(effectiveDriver(coach)).toBeNull();
+    // A map that says it has no driver cell keeps it that way.
+    expect(effectiveDriver({ ...oldCar, body: 'car', driver: null })).toBeNull();
+    expect(
+      effectiveDriver({ ...oldCar, seats: [{ number: '1', deck: 0, row: 0, column: 0 }] }),
+    ).toBeNull();
+  });
+
+  it('checks the shape and the driver cell', () => {
+    const car = presetLayout('car_4');
+    expect(layoutProblem({ ...car, body: 'spaceship' as never })).toMatch(/forma de vehículo/);
+    expect(layoutProblem({ ...car, driver: { row: 5, column: 0 } })).toMatch(/conductor.*fuera/);
+    expect(layoutProblem({ ...car, driver: { row: 1, column: 0 } })).toMatch(/conductor/);
+    expect(layoutProblem({ ...car, driver: null })).toBeNull();
   });
 
   it('explains invalid layouts in Spanish', () => {

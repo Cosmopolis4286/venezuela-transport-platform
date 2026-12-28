@@ -128,6 +128,47 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
       .body as SeatLayout;
     expect(coach.capacity).toBe(44);
 
+    // The shape of the vehicle and the driver's cell are kept (ADR-346); a bad one is refused.
+    expect(sleeper).toMatchObject({ body: 'bus', driver: null });
+    // In another company, so this company's list below stays as the test expects.
+    const shapes = await organization(owner.auth, 'bus_company');
+    const postShape = (body: object) =>
+      http()
+        .post(`/api/v1/organizations/${shapes.id}/seat-layouts`)
+        .set('Authorization', owner.auth)
+        .send(body);
+    const carMap = (await postShape({ ...presetLayout('car_4'), name: 'Carro 4' }).expect(201))
+      .body as SeatLayout;
+    expect(carMap).toMatchObject({ body: 'car', driver: { row: 0, column: 0 }, capacity: 4 });
+    const van = (await postShape({ ...presetLayout('van_15'), name: 'Van 15' }).expect(201))
+      .body as SeatLayout;
+    expect(van).toMatchObject({ body: 'van', capacity: 15 });
+    expect(
+      (
+        await postShape({
+          ...presetLayout('car_4'),
+          name: 'Mal',
+          driver: { row: 1, column: 0 },
+        }).expect(400)
+      ).body.error.message,
+    ).toMatch(/conductor/);
+    await postShape({ ...presetLayout('car_4'), name: 'Mal 2', body: 'spaceship' }).expect(400);
+    // An older client sends neither: the map is saved without them.
+    const { body: _b, driver: _d, ...withoutShape } = presetLayout('car_4');
+    expect(
+      ((await postShape({ ...withoutShape, name: 'Sin forma' }).expect(201)).body as SeatLayout)
+        .body,
+    ).toBeNull();
+    // Changing the shape keeps the seats.
+    const reshaped = (
+      await http()
+        .patch(`/api/v1/organizations/${shapes.id}/seat-layouts/${carMap.id}`)
+        .set('Authorization', owner.auth)
+        .send({ body: 'suv' })
+        .expect(200)
+    ).body as SeatLayout;
+    expect(reshaped).toMatchObject({ body: 'suv', capacity: 4 });
+
     // Other organizations: 404; drivers read but do not edit; terminals have no layouts.
     const stranger = await signIn();
     await http().get(`${layoutsUrl}/${sleeper.id}`).set('Authorization', stranger.auth).expect(404);

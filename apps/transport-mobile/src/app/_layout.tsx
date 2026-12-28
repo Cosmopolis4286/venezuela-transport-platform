@@ -129,7 +129,7 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    // Partly translated (ADR-346): it stays in Spanish until the person picks another language.
+    // Partly translated (ADR-348): it stays in Spanish until the person picks another language.
     <I18nProvider autoLocale="es">
       {/* Saved screens and profile: the app opens and works without signal (ADR-051). */}
       <AuthProvider api={api} cache={responseCache}>

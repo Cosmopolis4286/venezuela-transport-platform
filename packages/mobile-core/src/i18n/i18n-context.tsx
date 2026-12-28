@@ -50,7 +50,7 @@ export function deviceLocale(): Locale {
  * Provides the app's language: the device's by default, or the one the user chose (remembered on
  * the device). `fixedLocale` pins a language. `autoLocale` is what "automatic" means instead of
  * the device's, for an app that is only partly translated: its default stays Spanish until the
- * person picks another language (ADR-346).
+ * person picks another language (ADR-348).
  */
 export function I18nProvider({
   children,
