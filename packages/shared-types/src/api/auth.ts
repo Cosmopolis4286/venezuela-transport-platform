@@ -33,6 +33,8 @@ export interface UserProfile {
   identityVerified: boolean;
   /** Platform staff role (`admin`, `reviewer`), or null for regular users. */
   platformRole: PlatformRole | null;
+  /** Only on `GET /me`: this session still has to pass two-step verification (ADR-360). */
+  mfaPending?: boolean;
   /** What that role may do now, with the admins' edits (ADR-154); empty for regular users. */
   platformPermissions: PlatformPermission[];
   /** Version of the Terms and Privacy Policy the user accepted (`LEGAL_VERSION`), or null. */
@@ -60,6 +62,7 @@ export interface AuthResponse {
   /**
    * The account has two-step verification and this session has not passed it yet: every route but
    * `/me`, `/me/mfa/*` and sign-out answers 403 `MFA_REQUIRED` until `POST /me/mfa/verify` (ADR-352).
+   * (`/me`, `/me/mfa` status, set-up and sign-out are the exceptions, ADR-360.)
    */
   mfaRequired?: boolean;
 }

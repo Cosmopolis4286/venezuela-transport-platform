@@ -1,4 +1,6 @@
+import type { MfaStatus } from '@vtp/shared-types';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import {
   PLATFORM_ROLE_LABELS,
@@ -12,6 +14,8 @@ import { AdminAlerts, AdminSearch } from '@/components/layout/admin-tools';
 import { UserCard, UserMenu } from '@/components/layout/user-card';
 import { ADMIN_QUEUE_INFO } from '@/lib/admin-queues';
 import { pendingCounts } from '@/lib/server/admin-pending';
+import { Alert } from '@/components/ui/alert';
+import { apiFetch } from '@/lib/server/api';
 import { requirePlatformStaff } from '@/lib/server/session';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
@@ -140,7 +144,10 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
 
 async function StaffShell({ children }: { children: React.ReactNode }) {
   const user = await requirePlatformStaff();
-  const pending = await pendingCounts(user);
+  const [pending, mfa] = await Promise.all([
+    pendingCounts(user),
+    apiFetch<MfaStatus>('/me/mfa').catch(() => null),
+  ]);
   // What waits for a decision, shown where the person would act on it.
   const badges: Record<string, number> = {
     '/admin': Object.values(pending).reduce((n, c) => n + c, 0),
@@ -216,6 +223,15 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
         </>
       }
     >
+      {mfa?.available && !mfa.enabled ? (
+        <Alert className="mb-4">
+          Tu cuenta da acceso a la administración y aún no tiene verificación en dos pasos.{' '}
+          <Link href="/portal/account/security#dos-pasos" className="font-medium underline">
+            Actívala ahora
+          </Link>
+          .
+        </Alert>
+      ) : null}
       <Suspense fallback={<LoadingBlock />}>{children}</Suspense>
     </BrandedDashboardShell>
   );

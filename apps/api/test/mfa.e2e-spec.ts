@@ -19,6 +19,7 @@ describe.runIf(expectDatabase)('Two-step verification (e2e, ADR-352)', () => {
   beforeAll(async () => {
     process.env.AUTH_RATE_LIMIT_MAX = '1000';
     process.env.MFA_ENCRYPTION_KEY = key.toString('base64');
+    process.env.MFA_REQUIRED_FOR_STAFF = 'true';
     const { AppModule } = await import('../src/app.module.js');
     const { configureApp } = await import('../src/app.setup.js');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -179,5 +180,50 @@ describe.runIf(expectDatabase)('Two-step verification (e2e, ADR-352)', () => {
       .send({ code: await liveCode(auth.user.id) })
       .expect(429);
     expect(locked.body.error.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it('tells a reopened session that it still has to pass the code (GET /me, ADR-360)', async () => {
+    const { email, auth } = await newAccount();
+    const setup = (
+      await http().post('/api/v1/me/mfa/setup').set('Authorization', bearer(auth)).expect(200)
+    ).body as MfaSetupResponse;
+    expect(setup.secret).toBeTruthy();
+    await http()
+      .post('/api/v1/me/mfa/enable')
+      .set('Authorization', bearer(auth))
+      .send({ code: await liveCode(auth.user.id) })
+      .expect(200);
+    const me = (a: AuthResponse) => http().get('/api/v1/me').set('Authorization', bearer(a));
+    expect((await me(auth).expect(200)).body.mfaPending).toBeUndefined();
+    const second = await login(email);
+    expect(second.mfaRequired).toBe(true);
+    expect((await me(second).expect(200)).body.mfaPending).toBe(true);
+    await http()
+      .post('/api/v1/me/mfa/verify')
+      .set('Authorization', bearer(second))
+      .send({ code: await liveCode(auth.user.id) })
+      .expect(204);
+    expect((await me(second).expect(200)).body.mfaPending).toBeUndefined();
+  });
+
+  it('keeps platform staff out of everything but the set-up until they turn it on (ADR-360)', async () => {
+    const { auth } = await newAccount();
+    const { db } = app.get(DatabaseService);
+    await db.update(users).set({ platformRole: 'support' }).where(eq(users.id, auth.user.id));
+    const get = (path: string) => http().get(path).set('Authorization', bearer(auth));
+    // Everything else is closed, with a reason the apps can show…
+    const blocked = await get('/api/v1/me/sessions').expect(403);
+    expect(blocked.body.error.reason).toBe('MFA_SETUP_REQUIRED');
+    // …but the profile, the status and the set-up stay open.
+    await get('/api/v1/me').expect(200);
+    await get('/api/v1/me/mfa').expect(200);
+    await http().post('/api/v1/me/mfa/setup').set('Authorization', bearer(auth)).expect(200);
+    await http()
+      .post('/api/v1/me/mfa/enable')
+      .set('Authorization', bearer(auth))
+      .send({ code: await liveCode(auth.user.id) })
+      .expect(200);
+    // Turning it on opens the rest (the session that did it counts as verified).
+    await get('/api/v1/me/sessions').expect(200);
   });
 });
