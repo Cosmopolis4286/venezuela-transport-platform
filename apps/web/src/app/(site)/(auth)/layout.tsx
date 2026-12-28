@@ -114,14 +114,14 @@ async function AuthShell({ children }: { children: React.ReactNode }) {
             <BrandLogo href="/es" light brand={brand} />
             <span className="text-xs text-white/60">{brand.tagline ?? ''}</span>
           </div>
-          <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-teal-50/70 p-6 lg:p-10">
+          <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-teal-50/70 p-6 dark:from-navy-800 dark:via-navy-700 dark:to-navy-800 lg:p-10">
             {/* Soft colour and a faint grid behind the form, so the card floats. */}
             <div aria-hidden className="pointer-events-none absolute inset-0">
-              <div className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-teal-300/25 blur-3xl motion-safe:animate-aurora" />
-              <div className="absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-primary/15 blur-3xl motion-safe:animate-aurora [animation-delay:-7s] [animation-direction:alternate-reverse]" />
-              <div className="absolute inset-0 opacity-60 [background-image:radial-gradient(rgba(15,23,42,0.08)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+              <div className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-teal-300/25 blur-3xl dark:bg-teal-500/15 motion-safe:animate-aurora" />
+              <div className="absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-primary/15 blur-3xl dark:bg-primary/20 motion-safe:animate-aurora [animation-delay:-7s] [animation-direction:alternate-reverse]" />
+              <div className="absolute inset-0 opacity-60 [background-image:radial-gradient(rgba(15,23,42,0.08)_1px,transparent_1px)] dark:[background-image:radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
             </div>
-            <div className="relative w-full max-w-sm [&>*]:border-white/70 [&>*]:bg-white/85 [&>*]:shadow-xl [&>*]:shadow-slate-900/10 [&>*]:backdrop-blur-md">
+            <div className="relative w-full max-w-sm [&>*]:border-white/70 [&>*]:bg-white/85 [&>*]:shadow-xl [&>*]:shadow-slate-900/10 [&>*]:backdrop-blur-md dark:[&>*]:border-white/10 dark:[&>*]:bg-navy-600/80 dark:[&>*]:shadow-black/40">
               {children}
             </div>
           </main>
