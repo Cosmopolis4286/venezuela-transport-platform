@@ -4637,7 +4637,7 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un teléfono escrito con un «@» por error se trata como correo y el API lo rechaza con su mensaje de validación. Se mantienen las dos pestañas (los e2e de Playwright y los hábitos de quien entra con contraseña dependen de ellas).
 
-## ADR-355 — Kit de diseño nuevo de las apps móviles: acción principal única, listas agrupadas y encabezado claro
+## ADR-356 — Kit de diseño nuevo de las apps móviles: acción principal única, listas agrupadas y encabezado claro
 
 **Contexto.** La auditoría de las dos apps mostró una jerarquía plana: pilas de botones y enlaces subrayados, tarjetas con borde duro, una barra navy en cada pantalla y botones de 46 pt. Para quien tiene poca experiencia digital (y para el conductor, que usa la app en movimiento y con sol) no se distinguía lo principal de lo secundario.
 
