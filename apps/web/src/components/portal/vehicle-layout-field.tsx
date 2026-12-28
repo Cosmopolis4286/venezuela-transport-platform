@@ -19,7 +19,7 @@ export const BODIES_FOR_MODE: Partial<Record<TransportMode, readonly VehicleBody
 };
 
 /**
- * «Mapa de puestos» of a vehicle (ADR-344): the maps that fit the unit come first, and the one
+ * «Mapa de puestos» of a vehicle (ADR-345): the maps that fit the unit come first, and the one
  * chosen is drawn right below as it will look to passengers, so nobody attaches a bus map to a car
  * by mistake. The field is named `seatLayoutId`, as the vehicle forms expect.
  */

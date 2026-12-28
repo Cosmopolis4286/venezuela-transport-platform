@@ -12,7 +12,7 @@ const NOSE = {
 } as const;
 
 /**
- * Seat map of a trip drawn as the vehicle it is (ADR-344): a rounded nose with a windshield, wheels
+ * Seat map of a trip drawn as the vehicle it is (ADR-345): a rounded nose with a windshield, wheels
  * at the sides and a steering wheel where the driver sits. Taken seats are disabled, selected ones
  * highlighted. Departures without a map get one made from the seat count (a car for four seats, a
  * van for fifteen…).

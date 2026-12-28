@@ -66,7 +66,7 @@ La lista de **Rutas** tiene pestañas con su cantidad (**Todas**, **Activas**, *
 Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para publicarla»,
 «Borrador: publícala…», «Activa pero sin horarios» o «Marcada sin servicio».
 
-1. **Mapas de puestos**: crea el de cada tipo de bus (hay plantillas).
+1. **Mapas de puestos**: crea el de cada tipo de unidad (hay plantillas de carro de 4 pasajeros, camioneta, van y autobús). Elige la **forma del vehículo** y toca **Marcar al conductor** para poner el volante donde va; los pasajeros ven el dibujo con esa forma. Si una unidad aún no tiene mapa, en su ficha puedes usar una plantilla con un toque, y verás el mapa antes de guardar.
    En la lista, cada mapa muestra un dibujo de su distribución (el piso de abajo si tiene dos),
    cuántos puestos tiene y si está en uso: uno sin usar se puede eliminar.
 2. **Rutas → Nueva ruta**: nombre y paradas en orden, con los minutos desde el origen. Las paradas

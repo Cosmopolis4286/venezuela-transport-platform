@@ -5,6 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { supportTickets } from '../support/support-tickets.schema.js';
 import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -65,6 +66,8 @@ export const RETENTION = {
   pickupDays: 30,
   /** What a passenger wrote in a problem report (ADR-059); the report itself stays for the counts. */
   problemCommentsYears: 2,
+  /** A support request closed this long ago goes with its messages (ADR-344). */
+  supportTicketsYears: 2,
   /** Access codes already used, expired or revoked (ADR-061): they hold a driver's name. */
   accessCodesDays: 90,
   /** Photos of a vehicle inspection (ADR-104); the inspection record itself stays. */
@@ -87,6 +90,7 @@ export interface RetentionResult {
   whatsappChats: number;
   pickups: number;
   problemComments: number;
+  supportTickets: number;
   accessCodes: number;
   positions: number;
   inspectionPhotos: number;
@@ -245,6 +249,17 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       )
       .returning({ id: problemReports.id });
 
+    // Support requests closed for two years go with their messages (they cascade), ADR-344.
+    const closedTickets = await db
+      .delete(supportTickets)
+      .where(
+        and(
+          eq(supportTickets.status, 'closed'),
+          lt(supportTickets.closedAt, yearsAgo(RETENTION.supportTicketsYears)),
+        ),
+      )
+      .returning({ id: supportTickets.id });
+
     // Access codes that are no longer usable go after 90 days (ADR-061).
     const spentCodes = await db
       .delete(accessCodes)
@@ -341,6 +356,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       whatsappChats: chats.length,
       pickups: pickups.length,
       problemComments: problems.length,
+      supportTickets: closedTickets.length,
       accessCodes: spentCodes.length,
       positions: positions.length,
       inspectionPhotos: oldPhotos.length,

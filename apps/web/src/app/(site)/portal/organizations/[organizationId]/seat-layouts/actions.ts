@@ -24,7 +24,7 @@ function layoutBody(form: FormData): SeatLayoutInput | null {
       rows,
       columns,
       seats: seats.map(({ number, deck, row, column }) => ({ number, deck, row, column })),
-      // The shape and the driver's cell (ADR-344); null clears them.
+      // The shape and the driver's cell (ADR-345); null clears them.
       body: body ?? null,
       driver: driver ? { row: driver.row, column: driver.column } : null,
     };

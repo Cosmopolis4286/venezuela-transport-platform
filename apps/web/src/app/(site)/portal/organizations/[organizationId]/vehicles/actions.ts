@@ -94,7 +94,7 @@ export async function updateVehicle(_: FormState, form: FormData): Promise<FormS
 }
 
 /**
- * «Usar la plantilla…» on a vehicle (ADR-344): takes the company's map made from that template, or
+ * «Usar la plantilla…» on a vehicle (ADR-345): takes the company's map made from that template, or
  * makes it first, and attaches it to the unit in one step. A second tap reuses the same map.
  */
 export async function attachSeatTemplate(_: FormState, form: FormData): Promise<FormState> {

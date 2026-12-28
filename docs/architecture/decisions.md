@@ -4532,3 +4532,19 @@ Un título por aviso guardado en la base (`kind` ya lo define; el título extra 
 **Consecuencias.** Sin migración. Los avisos antiguos de cambios de cobro (sin referencia) siguen sin destino.
 El aviso de cambio de cuenta de cobro del conductor (app) no tiene página web y queda como estaba. Un aviso
 nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueba.
+
+## ADR-344 — Soporte sabe de qué empresa escribe un operador, y los pedidos no se acumulan sin fin
+
+**Contexto.** Una solicitud de la categoría «Mi empresa, línea o terminal» (ADR-237) guardaba solo a la persona: soporte veía un nombre y un correo sin saber a qué empresa pertenecía. Además, escribir de nuevo a una solicitud cerrada la reabría sin contar contra el máximo de 5 abiertas, y las solicitudes cerradas se guardaban para siempre con el texto libre de la gente.
+
+**Decisión.** Migración 0193: `support_tickets.organization_id` (opcional, `on delete set null`). En la categoría `organization`, la solicitud guarda la empresa que la persona elige entre las suyas (`organizationId`; el portal de la empresa lo manda solo) o, si no elige, la única a la que pertenece; una que no es suya da `SUPPORT_NOT_YOUR_ORGANIZATION` (409), y con varias sin elegir queda sin empresa. Otras categorías la ignoran. Soporte la ve en la bandeja y en la ficha. Reabrir una solicitud cerrada respeta el máximo de 5 abiertas (`SUPPORT_TOO_MANY_OPEN`). La retención diaria borra las solicitudes cerradas hace más de 2 años, con sus mensajes (cascada).
+
+**Consecuencias.** Las solicitudes viejas no tienen empresa. Los demás miembros de la empresa siguen sin ver la solicitud (es de quien la escribió). Las apps móviles aún no mandan `organizationId`: sirven la empresa única o ninguna.
+
+## ADR-345 — El mapa de asientos tiene la forma del vehículo, no la de un rectángulo
+
+**Contexto.** El pasajero veía los asientos en un rectángulo con cuatro por fila, también en un carro de cinco plazas (el conductor y cuatro pasajeros) o en una van: no coincidía con la realidad. Las salidas sin mapa propio caían en esa cuadrícula, y el editor de mapas de las empresas no dejaba decir dónde va el conductor ni qué vehículo es.
+
+**Decisión.** Migración 0194: `seat_layouts.body` (`car`, `suv`, `van` o `bus`) y `seat_layouts.driver` (`{row, column}`, la casilla del conductor, que no se vende). Los dos son opcionales: un mapa viejo sin forma se dibuja adivinándola por su tamaño (`effectiveBody`/`effectiveDriver` en `@vtp/shared-types`: hasta 4 puestos carro, hasta 6 camioneta, hasta 19 van, más autobús; en un carro, camioneta o van el conductor va en la esquina delantera izquierda si está libre). Una salida sin mapa recibe uno hecho con su capacidad (`seatMapForCapacity`): 4 puestos son un carro (conductor y acompañante delante, tres atrás). La web (`VehicleSeatMap`) y la app del pasajero dibujan el contorno con parabrisas, ruedas y volante; en el autobús, la cabina. El editor gana la forma, «Marcar al conductor» y plantillas (carro de 4, camioneta de 6, van de 15, autobuses); la ficha de la unidad muestra el mapa elegido antes de guardar, recomienda los de la forma que le toca y crea el mapa desde una plantilla con un toque (`attachSeatTemplate`).
+
+**Consecuencias.** No se toca ninguna reserva: los números de asiento no cambian. Los mapas viejos se ven distintos (con contorno) sin que la empresa haga nada, y pueden corregirse en el editor. Las motos y las lanchas no usan mapa. La app necesita una nueva compilación (EAS) para mostrar el dibujo.

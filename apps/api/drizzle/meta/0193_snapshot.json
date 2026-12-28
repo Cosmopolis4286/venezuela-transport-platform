@@ -1,5 +1,5 @@
 {
-  "id": "00e65610-7ac8-47ca-98d2-1d02c30d9f61",
+  "id": "4d3e19dc-9985-4883-96fd-e64b11eb04e0",
   "prevId": "88654b6d-44bb-4a75-91a9-4fcc0ffe673a",
   "version": "7",
   "dialect": "postgresql",
@@ -2637,18 +2637,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "driver": {
-          "name": "driver",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "capacity": {
           "name": "capacity",
@@ -19397,6 +19385,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "user_seen_at": {
           "name": "user_seen_at",
           "type": "timestamp with time zone",
@@ -19501,6 +19495,19 @@
           "tableTo": "bookings",
           "columnsFrom": [
             "booking_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "support_tickets_organization_id_organizations_id_fk": {
+          "name": "support_tickets_organization_id_organizations_id_fk",
+          "tableFrom": "support_tickets",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
           ],
           "columnsTo": [
             "id"

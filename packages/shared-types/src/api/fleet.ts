@@ -18,7 +18,7 @@ export const SEAT_LAYOUT_LIMITS = {
 } as const;
 
 /**
- * The shape drawn around a seat map (ADR-344): a car, a pickup-style SUV, a van or minibus, a
+ * The shape drawn around a seat map (ADR-345): a car, a pickup-style SUV, a van or minibus, a
  * coach. Only the drawing changes (outline, wheels, where the steering wheel is); the seats are
  * what the grid says. Old maps have none: `effectiveBody` guesses it from their size.
  */
@@ -57,7 +57,7 @@ export interface SeatLayout {
   rows: number;
   columns: number;
   seats: LayoutSeat[];
-  /** The vehicle drawn around the seats; null on maps made before it existed (ADR-344). */
+  /** The vehicle drawn around the seats; null on maps made before it existed (ADR-345). */
   body?: VehicleBody | null;
   /** The driver's cell; null when the map has none (a coach draws the cab in front instead). */
   driver?: LayoutDriver | null;
@@ -318,7 +318,7 @@ export function layoutProblem(layout: Omit<SeatLayoutInput, 'name'>): string | n
     return `Usa entre 1 y ${limits.maxRows} filas.`;
   if (!Number.isInteger(columns) || columns < limits.minColumns || columns > limits.maxColumns)
     return `Usa entre ${limits.minColumns} y ${limits.maxColumns} columnas.`;
-  if (layout.body != null && !(VEHICLE_BODIES as readonly string[]).includes(layout.body))
+  if (layout.body && !(VEHICLE_BODIES as readonly string[]).includes(layout.body))
     return 'Elige una forma de vehículo válida.';
   if (seats.length < 1) return 'Agrega al menos un puesto.';
   if (seats.length > limits.maxSeats)

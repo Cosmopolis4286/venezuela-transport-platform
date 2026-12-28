@@ -128,7 +128,7 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
       .body as SeatLayout;
     expect(coach.capacity).toBe(44);
 
-    // The shape of the vehicle and the driver's cell are kept (ADR-344); a bad one is refused.
+    // The shape of the vehicle and the driver's cell are kept (ADR-345); a bad one is refused.
     expect(sleeper).toMatchObject({ body: 'bus', driver: null });
     // In another company, so this company's list below stays as the test expects.
     const shapes = await organization(owner.auth, 'bus_company');

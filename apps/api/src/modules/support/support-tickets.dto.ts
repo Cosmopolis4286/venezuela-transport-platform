@@ -8,7 +8,17 @@ import {
   type ReplySupportTicketRequest,
   type SupportCategory,
 } from '@vtp/shared-types';
-import { IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsUUID,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class CreateSupportTicketDto implements CreateSupportTicketRequest {
   @ApiProperty({ enum: SUPPORT_CATEGORIES })
@@ -30,6 +40,11 @@ export class CreateSupportTicketDto implements CreateSupportTicketRequest {
   @IsString()
   @MaxLength(20)
   bookingCode?: string;
+
+  @ApiPropertyOptional({ description: 'Which of your companies, for the organization category' })
+  @IsOptional()
+  @IsUUID()
+  organizationId?: string;
 }
 
 export class ReplySupportTicketDto implements ReplySupportTicketRequest {
