@@ -12,7 +12,7 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  PageTitle,
   Row,
   Screen,
   Subheading,
@@ -66,7 +66,7 @@ export default function Finances() {
   if (access !== 'ok') {
     return (
       <Screen>
-        <Hero title="Cobros" subtitle={name} />
+        <PageTitle title="Cobros" subtitle={name} />
         <Body muted>
           {access === 'checking'
             ? 'Confirmando…'
@@ -85,7 +85,7 @@ export default function Finances() {
         <RefreshControl refreshing={settlement.loading} onRefresh={() => void reloadAll()} />
       }
     >
-      <Hero title="Cobros" subtitle={name} />
+      <PageTitle title="Cobros" subtitle={name} />
       {settlement.savedAt ? <SavedAt savedAt={settlement.savedAt} /> : null}
       {settlement.error && !settlement.data ? (
         <Banner tone="error">{settlement.error.userMessage}</Banner>

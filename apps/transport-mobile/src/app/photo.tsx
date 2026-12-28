@@ -6,7 +6,7 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  PageTitle,
   Row,
   Screen,
   useApi,
@@ -66,7 +66,7 @@ export default function PhotoScreen() {
 
   return (
     <Screen>
-      <Hero title={t.screens.photo} />
+      <PageTitle title={t.screens.photo} />
       <Body muted>{t.photo.intro}</Body>
       {photo.error && !photo.data ? <Banner tone="error">{photo.error.userMessage}</Banner> : null}
       {shown ? (

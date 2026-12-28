@@ -10,6 +10,7 @@ import {
   useAuth,
   useColors,
   usePolling,
+  useShadow,
   userMessage,
 } from '@vtp/mobile-core';
 import {
@@ -207,6 +208,7 @@ function PaymentOptions({
   onCancel?: () => void;
 }) {
   const colors = useColors();
+  const shadow = useShadow();
   const { t, shared, locale } = useT();
   if (loadingError) return <Banner tone="error">{loadingError}</Banner>;
   if (!options) return <ActivityIndicator color={colors.text} />;
@@ -222,11 +224,11 @@ function PaymentOptions({
           disabled={busy !== null}
           onPress={() => onChoose(option.method)}
           style={({ pressed }) => ({
-            borderWidth: 1,
-            borderColor: colors.border,
+            ...shadow,
             backgroundColor: colors.card,
-            borderRadius: 12,
-            padding: 14,
+            borderRadius: 18,
+            paddingHorizontal: 16,
+            minHeight: 64,
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',

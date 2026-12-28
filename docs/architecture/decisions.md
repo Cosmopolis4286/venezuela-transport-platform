@@ -4724,3 +4724,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Solo la app de pasajeros. (1) `SeatMap`: leyenda (Libre, Elegido, Ocupado) bajo el vehículo, puestos de 44 pt con 12 de radio y número en negrita. (2) Elegir asientos: «¿Cuántos viajan?» y «Sentarnos juntos» van dentro de una tarjeta. (3) Detalle de la reserva: la fecha y la hora del viaje pasan a subtítulo del resumen. Sin cambios en el pago ni en los permisos.
 
 **Consecuencias.** Sin probar en teléfono. El pago (`PaymentPanel`), el recibo y el cierre de la reserva se rehacen en otro paso.
+
+## ADR-363 — Resto de pantallas de las apps con el kit nuevo: títulos sin bloque navy y métodos de pago como filas
+
+**Contexto.** Tras el kit (ADR-356) y las pantallas principales (ADR-358, 360, 361, 362) quedaban 25 pantallas internas con el bloque navy de título (`Hero`) y, en el pago, las opciones de método dibujadas como cajas con borde duro.
+
+**Decisión.** (1) `PageTitle` reemplaza a `Hero` en todas las pantallas internas de pasajeros (taxi, paquetes de viajes) y de transportistas (caja, cobros, finanzas, escáner, validar boletos, salidas del día, supervisión, taxi, credencial, foto, mi carro, mi ganancia, mi cuenta, vías, ayuda, localidad). `Hero` queda en el kit sin uso para pantallas de inicio que lo pidan. (2) El pago: cada método es una fila de 64 pt con sombra suave y el monto en teal. (3) `useShadow` se exporta de `@vtp/mobile-core`.
+
+**Consecuencias.** Solo cambia el aspecto: ninguna ruta, permiso ni texto. Sin probar en teléfono. Las pantallas de transportistas no se rehicieron por dentro (listas y botones grandes): se hace por pantalla cuando se pruebe esta tanda.

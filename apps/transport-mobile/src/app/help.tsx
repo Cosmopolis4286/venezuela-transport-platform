@@ -1,4 +1,4 @@
-import { Body, Button, Card, Hero, Screen, Subheading, useApi } from '@vtp/mobile-core';
+import { Body, Button, Card, PageTitle, Screen, Subheading, useApi } from '@vtp/mobile-core';
 import {
   HELP_SUGGESTION_MESSAGE,
   helpSteps,
@@ -33,7 +33,7 @@ export default function HelpScreen() {
   const open = (text: string) => void Linking.openURL(whatsappLink(number!, text));
   return (
     <Screen>
-      <Hero title="Ayuda y soporte" subtitle="Preguntas, guías y cómo hablar con nosotros" />
+      <PageTitle title="Ayuda y soporte" subtitle="Preguntas, guías y cómo hablar con nosotros" />
       {number ? (
         <Card>
           <Button

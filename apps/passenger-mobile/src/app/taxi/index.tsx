@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  Hero,
+  PageTitle,
   Screen,
   Segmented,
   Subheading,
@@ -52,7 +52,7 @@ function RequestWithoutSession() {
   const params = useLocalSearchParams<{ kind?: string }>();
   return (
     <Screen>
-      <Hero title={t.ride.guestTitle} subtitle={t.ride.guestIntro} />
+      <PageTitle title={t.ride.guestTitle} subtitle={t.ride.guestIntro} />
       <Card>
         <StartWithoutAccount
           onStarted={() =>
@@ -148,7 +148,7 @@ function RequestTaxi() {
 
   return (
     <Screen>
-      <Hero
+      <PageTitle
         title={stretch ? t.ride.heading : t.taxi.heading}
         subtitle={stretch ? t.ride.intro : t.taxi.intro}
       />

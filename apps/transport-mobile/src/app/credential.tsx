@@ -5,7 +5,7 @@ import {
   Button,
   Card,
   Heading,
-  Hero,
+  PageTitle,
   Row,
   Screen,
   useApi,
@@ -98,7 +98,7 @@ export default function CredentialScreen() {
 
   return (
     <Screen>
-      <Hero title="Mi credencial" />
+      <PageTitle title="Mi credencial" />
       {name ? <Body muted>{name}</Body> : null}
       <Body muted>
         Es un código para que tu empresa, un supervisor o un inspector comprueben que trabajas aquí.

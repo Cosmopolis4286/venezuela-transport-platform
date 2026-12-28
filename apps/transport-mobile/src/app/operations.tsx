@@ -17,7 +17,7 @@ import {
   Button,
   Card,
   Field,
-  Hero,
+  PageTitle,
   Notice,
   Row,
   Screen,
@@ -526,7 +526,7 @@ export default function Operations() {
     <Screen
       refreshControl={<RefreshControl refreshing={board.loading} onRefresh={() => void reload()} />}
     >
-      <Hero title="Salidas del día" subtitle={name} />
+      <PageTitle title="Salidas del día" subtitle={name} />
       <Segmented
         options={[
           { value: 'today', label: 'Hoy' },
