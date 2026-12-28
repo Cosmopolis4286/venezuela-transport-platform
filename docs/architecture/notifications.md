@@ -106,6 +106,13 @@ de transportistas), `tripId`, `organizationId` e `invitationId` como antes. Cada
 título y se marca como leído al tocarlo. **Un aviso nuevo con referencia debe traer su destino aquí**; la prueba
 `notice-links.test.ts` cubre el mapa. Las páginas nuevas son de solo lectura: pedir o cancelar un taxi sigue en la app.
 
+**Destino de los avisos del personal (ADR-343).** Una emergencia (`safety_alert` + `rideId`) abre
+`/admin/safety`; «las cuentas no cuadran» y «cambió dónde se cobra» guardan `screen` (`reconciliation`,
+`admin-payments`; lista cerrada `NOTICE_SCREENS`, la web pone la ruta) u `orgPaymentsId` (pagos de la empresa).
+La campana suma ícono y color por tipo, grupos Hoy/Ayer/Antes, «Tomar la alerta» en las emergencias,
+«Marcar como leído», «Ajustar estos avisos» y «Ver todos mis avisos» (`/portal/notices`, `/admin/notices`, con
+filtro «Sin leer» y «Ver más»: `GET /me/notices?unread=1&limit=` devuelve `hasMore`). Se refresca cada 30 s.
+
 ## Todavía no
 
 Códigos por SMS o WhatsApp, y los recibos de entrega de

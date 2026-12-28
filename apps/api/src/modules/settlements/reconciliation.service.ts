@@ -166,6 +166,7 @@ export class ReconciliationService implements OnApplicationBootstrap, OnApplicat
       ).map((u) => u.id),
       app: 'transport',
       email: true,
+      reference: { key: 'screen', id: 'reconciliation' },
       text: (m) => m.reconciliationMismatch(lines),
     }));
     return true;

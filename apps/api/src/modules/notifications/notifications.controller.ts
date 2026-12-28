@@ -98,6 +98,7 @@ export class InboxController {
     @Query('app') app?: string,
     @Query('limit') limit?: string,
     @Query('group') group?: string,
+    @Query('unread') unread?: string,
   ): Promise<InboxResponse> {
     const parsed = Number.parseInt(limit ?? '', 10);
     return this.notifications.inbox(
@@ -105,6 +106,7 @@ export class InboxController {
       Number.isFinite(parsed) ? parsed : 30,
       app && (PUSH_APPS as readonly string[]).includes(app) ? (app as PushApp) : undefined,
       group === '1',
+      unread === '1',
     );
   }
 
