@@ -12,6 +12,10 @@ cambia en **Idioma**, en el inicio o en **Mi cuenta**.
 
 En la app, una barra fija lleva a lo principal en un toque. Con sesión: **Inicio**, **Mis viajes**, **Avisos** (con el número de los que no leíste) y **Cuenta**. Sin sesión: **Inicio**, **Mi reserva** (consultar una reserva con su código), **Ayuda** y **Entrar**. La barra se esconde dentro de una reserva, un pago o un formulario, y mientras escribes.
 
+## Si también trabajas con una empresa
+
+Tu cuenta es una sola. Si eres conductor o trabajas con una empresa de transporte, puedes entrar a esta app con esa misma cuenta y comprar y viajar como cualquier pasajero. En **Mi cuenta** verás con qué empresa trabajas y un recordatorio: para atender viajes usa la app **VTP Transportistas**.
+
 ## Tu cuenta en el sitio público
 
 Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana de avisos** (con cuántos no leíste) y un menú con tu nombre: **Mi panel**, **Mis viajes**, **Mi cuenta**, **Administración** (solo si trabajas en la plataforma) y **Salir**. En el teléfono están dentro del menú de las tres rayas. Sin sesión, el botón dice **Iniciar sesión**.

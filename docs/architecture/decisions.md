@@ -4629,6 +4629,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** (1) Las apps móviles todavía no piden el código: una cuenta con segundo factor recibe 403 `MFA_REQUIRED` en la app hasta que se agregue esa pantalla, así que por ahora solo se ofrece en la web. (2) No es obligatorio para el personal de la plataforma; hacerlo exigible (y un aviso en administración) queda para después. (3) No se impide reutilizar un código de la app dentro de su ventana de 30 s. (4) Perder el teléfono sin códigos de recuperación exige que alguien de la plataforma desactive el segundo factor en la base de datos; no hay pantalla para eso.
 
+## ADR-354 — Captcha (Cloudflare Turnstile) tras varias contraseñas erradas
+
+**Contexto.** El bloqueo por correo (ADR-206, 280) frena los ataques de adivinar claves, pero permite que cualquiera bloquee la cuenta de otra persona fallando a propósito, y un bot paciente puede seguir intentando hasta el límite.
+
+**Decisión.** Sin migración. Con `TURNSTILE_SECRET_KEY`, cuando un correo acumula `LOGIN_CAPTCHA_AFTER_FAILURES` (3) fallos dentro de la ventana, el siguiente intento de contraseña debe traer `captchaToken` válido; si no, el API responde 403 `CAPTCHA_REQUIRED` **antes de mirar la contraseña** (ese intento no cuenta como adivinanza y no acerca el bloqueo). La web muestra entonces el widget (script de Cloudflare solo en ese momento, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`) y lo vuelve a dibujar tras cada intento, porque cada respuesta sirve una vez. Entrar con código no cambia. Si Cloudflare no responde se deja pasar (la persona no queda fuera por una caída ajena; el límite de intentos sigue). Apagado mientras la clave secreta esté vacía.
+
+**Consecuencias.** La CSP actual no restringe scripts, así que no hace falta tocarla; si algún día se restringe, habrá que permitir `challenges.cloudflare.com`. Las apps móviles aún no muestran el captcha: una app con una cuenta que ya falló 3 veces recibe 403 y debe entrar con código. No se probó contra Cloudflare real.
+
 ## ADR-353 — Un solo campo «correo o teléfono» para pedir el código
 
 **Contexto.** Para entrar con un código había que elegir primero el canal (SMS, WhatsApp, correo) en una lista y después escribir el dato, aunque el dato ya dice cuál es.
@@ -4637,7 +4645,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un teléfono escrito con un «@» por error se trata como correo y el API lo rechaza con su mensaje de validación. Se mantienen las dos pestañas (los e2e de Playwright y los hábitos de quien entra con contraseña dependen de ellas).
 
-## ADR-355 — Llaves de acceso (passkeys / WebAuthn)
+## ADR-355 — Una cuenta es de la persona: el conductor entra también a la app de pasajeros
+
+**Contexto.** Se preguntó si un conductor (o el dueño de una empresa) debe poder iniciar sesión en la app de pasajeros. Una persona tiene una sola cuenta; su papel sale de sus membresías en las empresas (`/me/organizations`), y solo la app de transportistas las usa.
+
+**Decisión.** No se bloquea ni se separa: un conductor también viaja, y obligarlo a abrir una segunda cuenta rompería la simplicidad para usuarios con poca experiencia digital. Para evitar confusión, la pantalla «Mi cuenta» de la app de pasajeros muestra, solo a quien trabaja con alguna empresa, con cuáles y que para atender viajes use la app VTP Transportistas con la misma cuenta. Se revisó además que el bloqueo de una cuenta (ADR-078) es por usuario: corta el inicio de sesión, el refresco y las sesiones en las dos apps, y que ningún rol de empresa da descuentos ni comisiones al comprar un boleto.
+
+**Consecuencias.** Un invitado no hace la consulta. Si la consulta falla, la tarjeta simplemente no aparece. Si algún día un empleado tuviera tarifa o comisión propia, el cobro tendría que distinguir a quien compra de quien opera.
+
+## ADR-356 — Llaves de acceso (passkeys / WebAuthn)
 
 **Contexto.** Entrar con SMS cuesta dinero y es el canal más fácil de atacar (SIM duplicada), y las contraseñas se filtran o se repiten. Los teléfonos y computadores ya guardan llaves que se desbloquean con huella, cara o PIN.
 

@@ -161,7 +161,7 @@ export const otpChallenges = pgTable(
   ],
 );
 
-/** A passkey (WebAuthn credential) of a person: only its public key is kept (ADR-355). */
+/** A passkey (WebAuthn credential) of a person: only its public key is kept (ADR-356). */
 export const passkeys = pgTable(
   'passkeys',
   {

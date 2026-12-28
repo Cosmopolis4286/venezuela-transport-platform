@@ -120,7 +120,7 @@ class FakeAuthenticator {
   }
 }
 
-describe.runIf(expectDatabase)('Passkeys (e2e, ADR-355)', () => {
+describe.runIf(expectDatabase)('Passkeys (e2e, ADR-356)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());
 

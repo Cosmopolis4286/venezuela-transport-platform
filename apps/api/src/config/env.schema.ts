@@ -115,6 +115,9 @@ export const envSchema = z
     /** Wrong passwords per e-mail before sign-in waits, whatever the IP, within the lock window. */
     LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).max(100).default(10),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    /** Cloudflare Turnstile secret: after `LOGIN_CAPTCHA_AFTER_FAILURES` wrong passwords the sign-in asks for it. Empty: off. */
+    TURNSTILE_SECRET_KEY: z.string().max(200).default(''),
+    LOGIN_CAPTCHA_AFTER_FAILURES: z.coerce.number().int().min(1).max(50).default(3),
     /** 32 random bytes in base64 (`openssl rand -base64 32`) that encrypt two-step secrets; empty: off. */
     MFA_ENCRYPTION_KEY: z
       .string()

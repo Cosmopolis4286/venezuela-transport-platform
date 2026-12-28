@@ -35,7 +35,7 @@ export class SessionsService {
     userId: string,
     client: AuthClient,
     meta: RequestMeta,
-    /** The sign-in already was strong enough to count as the second factor (a passkey, ADR-355). */
+    /** The sign-in already was strong enough to count as the second factor (a passkey, ADR-356). */
     mfaVerified = false,
   ): Promise<AuthTokens> {
     const issued = this.issueTokens();
