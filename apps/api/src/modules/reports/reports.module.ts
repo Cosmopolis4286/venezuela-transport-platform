@@ -7,6 +7,7 @@ import {
   AdminOverviewController,
   OrganizationReportsController,
 } from './reports.controller.js';
+import { DriverBalanceDigestService } from './driver-balance-digest.service.js';
 import { ProfitabilityDigestService } from './profitability-digest.service.js';
 import { ReportsService } from './reports.service.js';
 
@@ -14,7 +15,12 @@ import { ReportsService } from './reports.service.js';
 @Module({
   imports: [IdentityModule, OrganizationsModule],
   controllers: [OrganizationReportsController, AdminMetricsController, AdminOverviewController],
-  providers: [ReportsService, ProfitabilityDigestService, AdminOverviewService],
+  providers: [
+    ReportsService,
+    ProfitabilityDigestService,
+    DriverBalanceDigestService,
+    AdminOverviewService,
+  ],
   exports: [ReportsService],
 })
 export class ReportsModule {}
