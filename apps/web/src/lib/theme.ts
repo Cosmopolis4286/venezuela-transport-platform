@@ -1,4 +1,4 @@
-/** The portal's colour theme: a choice the person makes, kept in this browser (ADR-344). */
+/** The portal's colour theme: a choice the person makes, kept in this browser (ADR-345). */
 export const THEMES = ['light', 'dark', 'system'] as const;
 export type Theme = (typeof THEMES)[number];
 

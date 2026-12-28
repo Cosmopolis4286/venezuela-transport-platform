@@ -37,7 +37,7 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /**
- * Cycles the portal's theme: light, dark, or following the system (ADR-344). The choice is kept
+ * Cycles the portal's theme: light, dark, or following the system (ADR-345). The choice is kept
  * in this browser; a script in the page head applies it before the first paint.
  */
 export function ThemeToggle() {
