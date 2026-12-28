@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  detectContact,
   formatCountdown,
   onlyDigits,
   loginProblemMessage,
@@ -64,5 +65,15 @@ describe('onlyDigits', () => {
     expect(onlyDigits('123 456')).toBe('123456');
     expect(onlyDigits('12-34-56-78')).toBe('123456');
     expect(onlyDigits('abc')).toBe('');
+  });
+});
+
+describe('detectContact', () => {
+  it('tells an e-mail from a phone number', () => {
+    expect(detectContact('ana@gmail.com')).toBe('email');
+    expect(detectContact(' 0412-1234567 ')).toBe('phone');
+    expect(detectContact('+58 412 1234567')).toBe('phone');
+    expect(detectContact('ana@')).toBe('email');
+    expect(detectContact('   ')).toBe('empty');
   });
 });

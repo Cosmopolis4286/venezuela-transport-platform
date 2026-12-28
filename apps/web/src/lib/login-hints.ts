@@ -96,3 +96,13 @@ export function formatCountdown(seconds: number): string {
 export function onlyDigits(value: string, length = 6): string {
   return value.replace(/\D/g, '').slice(0, length);
 }
+
+/** What someone typed in the single «correo o teléfono» box (ADR-353). */
+export type ContactKind = 'email' | 'phone' | 'empty';
+
+/** An «@» means e-mail; anything else is taken as a phone number. */
+export function detectContact(value: string): ContactKind {
+  const text = value.trim();
+  if (!text) return 'empty';
+  return text.includes('@') ? 'email' : 'phone';
+}
