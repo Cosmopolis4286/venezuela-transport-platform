@@ -4645,6 +4645,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un teléfono escrito con un «@» por error se trata como correo y el API lo rechaza con su mensaje de validación. Se mantienen las dos pestañas (los e2e de Playwright y los hábitos de quien entra con contraseña dependen de ellas).
 
+## ADR-355 — Una cuenta es de la persona: el conductor entra también a la app de pasajeros
+
+**Contexto.** Se preguntó si un conductor (o el dueño de una empresa) debe poder iniciar sesión en la app de pasajeros. Una persona tiene una sola cuenta; su papel sale de sus membresías en las empresas (`/me/organizations`), y solo la app de transportistas las usa.
+
+**Decisión.** No se bloquea ni se separa: un conductor también viaja, y obligarlo a abrir una segunda cuenta rompería la simplicidad para usuarios con poca experiencia digital. Para evitar confusión, la pantalla «Mi cuenta» de la app de pasajeros muestra, solo a quien trabaja con alguna empresa, con cuáles y que para atender viajes use la app VTP Transportistas con la misma cuenta. Se revisó además que el bloqueo de una cuenta (ADR-078) es por usuario: corta el inicio de sesión, el refresco y las sesiones en las dos apps, y que ningún rol de empresa da descuentos ni comisiones al comprar un boleto.
+
+**Consecuencias.** Un invitado no hace la consulta. Si la consulta falla, la tarjeta simplemente no aparece. Si algún día un empleado tuviera tarifa o comisión propia, el cobro tendría que distinguir a quien compra de quien opera.
+
 ## ADR-356 — Kit de diseño nuevo de las apps móviles: acción principal única, listas agrupadas y encabezado claro
 
 **Contexto.** La auditoría de las dos apps mostró una jerarquía plana: pilas de botones y enlaces subrayados, tarjetas con borde duro, una barra navy en cada pantalla y botones de 46 pt. Para quien tiene poca experiencia digital (y para el conductor, que usa la app en movimiento y con sol) no se distinguía lo principal de lo secundario.
