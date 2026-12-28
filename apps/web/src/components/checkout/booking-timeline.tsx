@@ -1,4 +1,4 @@
-import { longDate, localTime, type Booking, type Locale } from '@vtp/shared-types';
+import { longDate, localTime, toNetworkIso, type Booking, type Locale } from '@vtp/shared-types';
 import { CheckCircle2, Circle, Clock3, Flag, MapPin } from 'lucide-react';
 
 const copy: Record<
@@ -68,7 +68,9 @@ const copy: Record<
   },
 };
 
-function format(iso: string, locale: Locale) {
+/** Event instants come in UTC (`…Z`); the page shows Venezuelan time, like the departure. */
+function format(instant: string, locale: Locale) {
+  const iso = toNetworkIso(instant);
   return `${longDate(iso, locale)} · ${localTime(iso)}`;
 }
 

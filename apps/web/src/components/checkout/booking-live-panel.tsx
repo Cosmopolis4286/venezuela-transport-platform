@@ -1,4 +1,4 @@
-import { localTime, type BookingLive, type Locale } from '@vtp/shared-types';
+import { networkClock, type BookingLive, type Locale } from '@vtp/shared-types';
 
 const copy: Record<
   Locale,
@@ -73,7 +73,7 @@ export function BookingLivePanel({ live, locale }: { live: BookingLive; locale: 
       {live.position ? (
         <>
           <p className="mt-2 text-sm text-muted-foreground">
-            {t.updated(localTime(live.position.updatedAt))}
+            {t.updated(networkClock(live.position.updatedAt))}
           </p>
           <a
             className="mt-3 inline-flex text-sm font-medium text-primary underline underline-offset-4"
@@ -87,7 +87,7 @@ export function BookingLivePanel({ live, locale }: { live: BookingLive; locale: 
       ) : null}
       {live.eta ? (
         <p className="mt-2 text-sm font-medium">
-          {t.eta(localTime(live.eta.earliestAt), localTime(live.eta.latestAt))}
+          {t.eta(networkClock(live.eta.earliestAt), networkClock(live.eta.latestAt))}
         </p>
       ) : null}
     </section>

@@ -1,4 +1,4 @@
-import { localTime, normalizeParcelCode, type ParcelTracking } from '@vtp/shared-types';
+import { networkClock, normalizeParcelCode, type ParcelTracking } from '@vtp/shared-types';
 import { Package } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -120,8 +120,8 @@ async function Tracking({
                 {parcel.live.eta ? (
                   <p className="text-sm">
                     {c.liveEta(
-                      localTime(parcel.live.eta.earliestAt),
-                      localTime(parcel.live.eta.latestAt),
+                      networkClock(parcel.live.eta.earliestAt),
+                      networkClock(parcel.live.eta.latestAt),
                     )}
                   </p>
                 ) : null}

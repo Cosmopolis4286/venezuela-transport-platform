@@ -3,8 +3,9 @@ import {
   TAXI_RIDE_STATUS_LABELS,
   TRANSPORT_MODE_LABELS,
   formatMoney,
-  localTime,
   longDate,
+  networkClock,
+  toNetworkIso,
 } from '@vtp/shared-types';
 import type { TaxiRide } from '@vtp/shared-types';
 import { ArrowLeft } from 'lucide-react';
@@ -57,7 +58,7 @@ export async function TaxiRideView({
   const where = ride.terminal?.name ?? ride.from?.name ?? ride.address;
   const to = ride.to?.name ?? null;
   const when = ride.scheduledFor
-    ? `${longDate(ride.scheduledFor, 'es')}, ${localTime(ride.scheduledFor)}`
+    ? `${longDate(toNetworkIso(ride.scheduledFor), 'es')}, ${networkClock(ride.scheduledFor)}`
     : null;
   const driver = ride.driver
     ? [ride.driver.firstName, ride.driver.lastName].filter(Boolean).join(' ')
@@ -137,7 +138,7 @@ export async function TaxiRideView({
           </SubmitButton>
           {ride.freeCancellationUntil ? (
             <p className="text-xs text-muted-foreground">
-              Cancelar es gratis hasta las {localTime(ride.freeCancellationUntil)}.
+              Cancelar es gratis hasta las {networkClock(ride.freeCancellationUntil)}.
             </p>
           ) : null}
         </ActionForm>
