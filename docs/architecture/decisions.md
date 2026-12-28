@@ -4636,3 +4636,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Sin migración. Con `TURNSTILE_SECRET_KEY`, cuando un correo acumula `LOGIN_CAPTCHA_AFTER_FAILURES` (3) fallos dentro de la ventana, el siguiente intento de contraseña debe traer `captchaToken` válido; si no, el API responde 403 `CAPTCHA_REQUIRED` **antes de mirar la contraseña** (ese intento no cuenta como adivinanza y no acerca el bloqueo). La web muestra entonces el widget (script de Cloudflare solo en ese momento, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`) y lo vuelve a dibujar tras cada intento, porque cada respuesta sirve una vez. Entrar con código no cambia. Si Cloudflare no responde se deja pasar (la persona no queda fuera por una caída ajena; el límite de intentos sigue). Apagado mientras la clave secreta esté vacía.
 
 **Consecuencias.** La CSP actual no restringe scripts, así que no hace falta tocarla; si algún día se restringe, habrá que permitir `challenges.cloudflare.com`. Las apps móviles aún no muestran el captcha: una app con una cuenta que ya falló 3 veces recibe 403 y debe entrar con código. No se probó contra Cloudflare real.
+
+## ADR-353 — Un solo campo «correo o teléfono» para pedir el código
+
+**Contexto.** Para entrar con un código había que elegir primero el canal (SMS, WhatsApp, correo) en una lista y después escribir el dato, aunque el dato ya dice cuál es.
+
+**Decisión.** Solo web. La pestaña «Con código» tiene un único campo «Correo o teléfono»: un «@» es un correo (el canal pasa a correo sin preguntar) y cualquier otra cosa es un teléfono, y solo entonces aparece un selector corto SMS | WhatsApp (el último elegido se recuerda en el dispositivo). El selector de tres canales desaparece. No se consulta al API si la cuenta tiene contraseña para decidir la pestaña inicial: eso revelaría qué correos existen; la pestaña abierta sigue siendo la última que la persona eligió en ese dispositivo.
+
+**Consecuencias.** Un teléfono escrito con un «@» por error se trata como correo y el API lo rechaza con su mensaje de validación. Se mantienen las dos pestañas (los e2e de Playwright y los hábitos de quien entra con contraseña dependen de ellas).

@@ -30,6 +30,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 ### Agregado
 
 - **Captcha tras varias contraseñas erradas (ADR-354)**: con Cloudflare Turnstile configurado, después de 3 contraseñas erradas de un correo el inicio de sesión pide confirmar que eres una persona. Apagado si no hay clave.
+- **Un solo campo para entrar con código (ADR-353)**: ya no hay que elegir SMS, WhatsApp o correo antes de escribir; el campo «Correo o teléfono» lo reconoce, y solo para un teléfono ofrece elegir entre SMS y WhatsApp.
 - **Verificación en dos pasos (ADR-352)**: en Mi cuenta → Seguridad se puede activar un código de 6 dígitos de una app de autenticación (con QR y 10 códigos de recuperación). Al entrar, tras la contraseña o el código, se pide ese código. Exige configurar `MFA_ENCRYPTION_KEY`. Las apps móviles aún no la piden.
 - **Seguridad de la cuenta (ADR-350)**: si alguien entra a tu cuenta desde un dispositivo que no habías usado, te llega un correo con cuál fue y qué hacer; y al crear o cambiar una contraseña se rechazan las que aparecen en filtraciones de datos conocidas.
 - **Pantalla de entrada más clara (ADR-351)**: tras demasiados intentos se ve cuánto falta con una cuenta regresiva; el código se escribe en seis casillas (se puede pegar o autocompletar); la pantalla explica por qué pide entrar según a dónde ibas; la pestaña, el formulario y el error se animan (se respeta «reducir movimiento»); y el panel de marca ya no depende de una foto externa. En el teléfono la cabecera lleva la marca.
