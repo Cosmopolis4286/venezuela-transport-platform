@@ -29,6 +29,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Pantalla de entrada más clara (ADR-351)**: tras demasiados intentos se ve cuánto falta con una cuenta regresiva; el código se escribe en seis casillas (se puede pegar o autocompletar); la pantalla explica por qué pide entrar según a dónde ibas; la pestaña, el formulario y el error se animan (se respeta «reducir movimiento»); y el panel de marca ya no depende de una foto externa. En el teléfono la cabecera lleva la marca.
 - **Soporte recibe un aviso cuando alguien escribe (ADR-348)**: al abrirse una solicitud, o cuando la persona vuelve a escribir a una ya respondida o cerrada, los roles de soporte reciben una notificación en la campana y un correo con el código y el asunto, que lleva a la bandeja. Se puede apagar en las preferencias de avisos.
 - **Soporte: cómo va el soporte, en la bandeja (ADR-347)**: arriba de las solicitudes se ven las que esperan ahora (con la más antigua y cuántas pasan de 24 y 72 horas), el tiempo mediano de la primera respuesta, las solicitudes de los últimos 30 días con el tema más frecuente y la valoración promedio.
 - **Incidencias: el pasajero puede contestar la respuesta de la empresa (ADR-345)**: si la respuesta no resolvió el problema, en su reserva (web y app) puede escribirle de nuevo a la empresa, hasta 3 veces y dentro de los 7 días de su respuesta. La incidencia vuelve a quedar pendiente, la empresa recibe un aviso y ve la conversación en su bandeja de Incidencias.

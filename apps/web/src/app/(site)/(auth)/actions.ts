@@ -21,6 +21,8 @@ function failure(error: unknown): FormState {
 export interface PasswordState extends FormState {
   /** The failure suggests signing in with a code instead (a lockout or few attempts left). */
   suggestCode?: boolean;
+  /** The sign-in is locked: seconds until the next try (the form counts them down). */
+  lockedForSeconds?: number;
 }
 
 export async function loginWithPassword(_: FormState, form: FormData): Promise<PasswordState> {
@@ -45,6 +47,7 @@ export async function loginWithPassword(_: FormState, form: FormData): Promise<P
         ...base,
         error: error_,
         suggestCode: error_ !== base.error,
+        lockedForSeconds: error.status === 429 ? error.retryAfterSeconds : undefined,
       };
     }
     return failure(error);

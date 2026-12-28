@@ -71,11 +71,11 @@ class StepError extends Error {
 }
 
 /** Runs a command in the repo, showing its output. Returns true when it exits with 0. */
-function run(command, args, { cwd = ROOT, quiet = false, env } = {}) {
+function run(command, args, { cwd = ROOT, quiet = false, env, shell = WINDOWS } = {}) {
   const result = spawnSync(command, args, {
     cwd,
     stdio: quiet ? 'pipe' : 'inherit',
-    shell: WINDOWS,
+    shell,
     env: { ...process.env, ...env },
     encoding: 'utf8',
   });
@@ -88,10 +88,10 @@ function run(command, args, { cwd = ROOT, quiet = false, env } = {}) {
 }
 
 /** Output of a command, or null when it fails, does not exist or takes longer than `timeout`. */
-function output(command, args, { timeout = 30_000 } = {}) {
+function output(command, args, { timeout = 30_000, shell = WINDOWS } = {}) {
   const result = spawnSync(command, args, {
     cwd: ROOT,
-    shell: WINDOWS,
+    shell,
     encoding: 'utf8',
     timeout,
   });
@@ -1018,7 +1018,11 @@ const firewallRuleName = (port) => `VTP phone ${port}`;
 /** PowerShell output, or null (not Windows, or PowerShell failed). */
 function powershell(command) {
   if (!WINDOWS) return null;
-  return output('powershell', ['-NoProfile', '-NonInteractive', '-Command', command]);
+  // Without cmd.exe in between: it would read the `|` of a PowerShell pipeline as its own and the
+  // query would fail (the menu then believed PowerShell was unusable and skipped the firewall).
+  return output('powershell', ['-NoProfile', '-NonInteractive', '-Command', command], {
+    shell: false,
+  });
 }
 
 /**
@@ -1065,11 +1069,15 @@ function phoneNetworkState() {
  */
 function runElevated(script) {
   const encoded = Buffer.from(script, 'utf16le').toString('base64');
-  return run('powershell', [
-    '-NoProfile',
-    '-Command',
-    `Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','${encoded}'`,
-  ]);
+  return run(
+    'powershell',
+    [
+      '-NoProfile',
+      '-Command',
+      `Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','${encoded}'`,
+    ],
+    { shell: false },
+  );
 }
 
 /** Turns the given firewall rules off (reversible: they stay listed, disabled) through one admin prompt. */
@@ -1097,6 +1105,11 @@ function createFirewallRules(ports) {
  */
 async function phoneNetworkCheck(address) {
   const state = phoneNetworkState();
+  if (WINDOWS && state === null) {
+    warn(
+      'No pude consultar el firewall de Windows (PowerShell no respondió): no sé si el teléfono llegará. Revisa a mano o con `pnpm menu network check`.',
+    );
+  }
   if (state?.missing.length) {
     warn(
       'Windows Firewall puede impedir que el teléfono llegue a: ' +
