@@ -115,3 +115,26 @@ test('backupsToDelete: keeps the newest N of each kind and never touches other f
   assert.deepEqual(backupsToDelete(names, 10), []);
   assert.deepEqual(backupsToDelete(names, 0).length, 3, 'keeps at least one of each kind');
 });
+
+test('phoneReachable: only known blockers count, and an unknown state is not guessed', async () => {
+  const { phoneReachable } = await import('./menu-lib.mjs');
+  assert.equal(phoneReachable(null), true);
+  assert.equal(phoneReachable({ missing: [], blocking: [], publicNetwork: false }), true);
+  assert.equal(
+    phoneReachable({ missing: [[8081, 'Metro']], blocking: [], publicNetwork: false }),
+    false,
+  );
+  assert.equal(
+    phoneReachable({ missing: [], blocking: [{ name: 'x' }], publicNetwork: false }),
+    false,
+  );
+  assert.equal(phoneReachable({ missing: [], blocking: [], publicNetwork: true }), false);
+});
+
+test('tunnelFailedToStart: an early failure is a failed tunnel, a late one or Ctrl+C is not', async () => {
+  const { tunnelFailedToStart } = await import('./menu-lib.mjs');
+  assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 5_000 }), true);
+  assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 600_000 }), false);
+  assert.equal(tunnelFailedToStart({ code: 0, signal: null, elapsedMs: 5_000 }), false);
+  assert.equal(tunnelFailedToStart({ code: null, signal: 'SIGINT', elapsedMs: 5_000 }), false);
+});

@@ -72,6 +72,22 @@ Prueba rápida desde el navegador del teléfono: `http://<IP-de-la-PC>:8082` deb
 `packager-status:running`, y `http://<IP-de-la-PC>:4000/api/v1/health` debe devolver el estado de
 la API. Si el navegador no abre, el problema es la red o el firewall, no la app.
 
+## «Todo junto» elige solo entre Wi-Fi y túnel
+
+Al arrancar, **Todo junto** revisa si un teléfono de tu red podría llegar a Metro y a la API (reglas
+del firewall, reglas que bloquean `node.exe`, red marcada como «Pública»):
+
+1. **Todo en orden**: usa Wi-Fi, con la IP de la PC en el QR (como siempre).
+2. **Algo lo impide** (o la PC no tiene IP privada): abre las dos apps móviles por el **túnel de
+   Expo** (`pnpm dev:all:tunnel`). Pide la cuenta gratis de Expo y ofrece iniciar sesión; sin ella
+   sigue por Wi-Fi y lo dice.
+3. **El túnel no arranca** (cuenta, ngrok o sin Internet): vuelve solo a Wi-Fi.
+
+Las opciones de una sola app con túnel hacen lo mismo: sin cuenta o con el túnel caído siguen por
+Wi-Fi. **El túnel solo publica Metro**; la API sigue en la red local (o `10.0.2.2` en el emulador).
+La línea `…/_expo/loading` que Expo imprime con `--go` es su página de aterrizaje (Expo Go o cliente
+de desarrollo), no un error.
+
 ## Conectar un teléfono físico
 
 Para iniciar solo la API escuchando en la red local, ejecuta `pnpm dev:api:lan`. El comando

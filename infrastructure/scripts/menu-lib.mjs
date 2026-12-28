@@ -83,3 +83,18 @@ export function backupsToDelete(names, keep) {
   // The date is sortable text: newest first.
   return [...groups.values()].flatMap((group) => group.sort().reverse().slice(limit));
 }
+
+/**
+ * True when nothing known stops a phone on the same network from reaching Metro and the API: no
+ * missing firewall rule, no blocking rule and no «Public» network. `null` (not Windows, or
+ * PowerShell unusable) is not guessed at: it counts as reachable.
+ */
+export const phoneReachable = (state) =>
+  !state || (!state.missing.length && !state.blocking.length && !state.publicNetwork);
+
+/** An Expo tunnel that dies sooner than this after starting never worked (login, ngrok, network). */
+export const TUNNEL_STARTUP_MS = 90_000;
+
+/** Whether Metro's exit counts as «the tunnel did not start»: it failed, on its own, too early. */
+export const tunnelFailedToStart = ({ code, signal, elapsedMs }) =>
+  code !== 0 && (!signal || signal === 'SIGTERM') && elapsedMs < TUNNEL_STARTUP_MS;
