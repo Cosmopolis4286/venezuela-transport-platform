@@ -5,7 +5,7 @@ documentos, ver tus viajes, validar boletos y tomar taxis.
 
 ## La barra de abajo
 
-La app tiene una barra con lo principal, siempre a un toque: **Inicio** (tus viajes, tus empresas, tu solicitud y tu nivel), **Trabajo** (solo si trabajas con una empresa o línea activa: Voy saliendo, Salidas libres, Mi foto y, por cada empresa, las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi carro, Estado de las vías, Ayuda y tu cuenta: bloqueo con huella, avisos, Telegram y cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
+La app tiene una barra con lo principal, siempre a un toque: **Inicio** (tu próxima salida destacada con el botón grande **Ver pasajeros**, tus viajes, tus empresas, tu solicitud y tu nivel), **Trabajo** (solo si trabajas con una empresa o línea activa: el botón grande **Voy saliendo**, Salidas libres, Mi foto y, por cada empresa, los botones grandes de **Solicitudes de taxi** y **Validar boletos** y una lista con el resto de las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi carro, Estado de las vías, Ayuda y tu cuenta: bloqueo con huella, avisos, Telegram y cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
 
 ## 1. Entrar
 

@@ -13,7 +13,7 @@ import {
   Button,
   Card,
   formatDate,
-  Hero,
+  Heading,
   Notice,
   Row,
   Screen,
@@ -111,7 +111,7 @@ export default function Home() {
     <Screen
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reloadAll()} />}
     >
-      <Hero title={t.home.greeting(user.firstName ?? null)} />
+      <Heading>{t.home.greeting(user.firstName ?? null)}</Heading>
       <ProfilePhotoCard />
       <TermsPrompt />
       {offline ? <Banner tone="warning">{t.home.offline}</Banner> : null}
@@ -188,8 +188,9 @@ export default function Home() {
           {driving.error && !driving.data ? (
             <Banner tone="error">{driving.error.userMessage}</Banner>
           ) : driving.data?.length ? (
-            driving.data.map((trip) => (
+            driving.data.map((trip, index) => (
               <Card key={trip.id}>
+                {index === 0 ? <Badge label={t.home.nextTrip} tone="success" /> : null}
                 <Row>
                   <InitialTile name={trip.route.name} />
                   <Body>{tripDay(trip, locale)}</Body>
@@ -206,7 +207,9 @@ export default function Home() {
                   <Banner tone="info">{tripFill(trip, locale)}</Banner>
                 ) : null}
                 <Button
-                  variant="secondary"
+                  variant={index === 0 ? 'primary' : 'secondary'}
+                  size={index === 0 ? 'large' : 'default'}
+                  icon="people"
                   title={t.home.seePassengers}
                   onPress={() =>
                     router.push({ pathname: '/trip/[tripId]', params: { tripId: trip.id } })

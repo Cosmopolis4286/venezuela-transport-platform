@@ -1,5 +1,17 @@
 import { type OpenDeparture, type OrganizationMembershipSummary } from '@vtp/shared-types';
-import { Banner, Body, Card, OptionCard, Row, Screen, Subheading, useApi } from '@vtp/mobile-core';
+import {
+  Banner,
+  Body,
+  Button,
+  Card,
+  Heading,
+  ListGroup,
+  ListItem,
+  Row,
+  Screen,
+  SectionLabel,
+  useApi,
+} from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { RefreshControl } from 'react-native';
@@ -35,36 +47,40 @@ export default function Work() {
       {organizations.error && !organizations.data ? (
         <Banner tone="error">{organizations.error.userMessage}</Banner>
       ) : null}
+      <Heading>{t.tabs.work}</Heading>
       {drives ? (
         <>
-          <Subheading>{t.work.myShift}</Subheading>
-          <OptionCard
-            icon="navigate"
+          {/* The one thing a driver does every trip: big, first and alone. */}
+          <Button
             title={t.work.leaving}
-            subtitle={t.work.leavingHint}
+            icon="navigate"
+            size="large"
             onPress={() => router.push('/depart-now')}
           />
-          <OptionCard
-            icon="map"
-            title={t.work.locality}
-            subtitle={t.work.localityHint}
-            onPress={() => router.push('/locality')}
-          />
-          {openDepartures.data?.length ? (
-            <OptionCard
-              icon="calendar"
-              title={t.work.openDepartures}
-              subtitle={t.work.openDeparturesHint(openDepartures.data.length)}
-              onPress={() => router.push('/open-departures')}
+          <Body muted>{t.work.leavingHint}</Body>
+          <SectionLabel>{t.work.myShift}</SectionLabel>
+          <ListGroup>
+            <ListItem
+              icon="map-outline"
+              title={t.work.locality}
+              subtitle={t.work.localityHint}
+              onPress={() => router.push('/locality')}
             />
-          ) : null}
-          <OptionCard
-            icon="camera"
-            tone="brand"
-            title={t.work.photo}
-            subtitle={t.work.photoHint}
-            onPress={() => router.push('/photo')}
-          />
+            {openDepartures.data?.length ? (
+              <ListItem
+                icon="calendar-outline"
+                title={t.work.openDepartures}
+                subtitle={t.work.openDeparturesHint(openDepartures.data.length)}
+                onPress={() => router.push('/open-departures')}
+              />
+            ) : null}
+            <ListItem
+              icon="camera-outline"
+              title={t.work.photo}
+              subtitle={t.work.photoHint}
+              onPress={() => router.push('/photo')}
+            />
+          </ListGroup>
         </>
       ) : null}
       {active.map((membership) => {
