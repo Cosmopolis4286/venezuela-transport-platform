@@ -347,6 +347,20 @@ export async function replySupportRequest(_: FormState, form: FormData): Promise
   return { success: 'Enviamos la respuesta. La persona recibe un aviso.' };
 }
 
+/** "Recordar a la empresa" on a passenger report still open: push and e-mail to whoever answers. */
+export async function remindProblemReport(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(
+      `/admin/problem-reports/${encodeURIComponent(text(form, 'reportId'))}/remind`,
+      { method: 'POST' },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Le avisamos a la empresa.' };
+}
+
 export async function closeSupportRequest(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(`/admin/support/tickets/${encodeURIComponent(text(form, 'ticketId'))}/close`, {

@@ -239,6 +239,8 @@ const es: SharedMessages = {
     PROBLEM_ALREADY_REPORTED: 'Ya reportaste un problema en esta reserva.',
     PROBLEM_TOO_EARLY: 'Podrás reportar un problema cuando salga el viaje.',
     PROBLEM_WINDOW_CLOSED: 'Ya pasó el plazo para reportar un problema en esta reserva.',
+    PROBLEM_REMINDER_TOO_SOON:
+      'A la empresa ya se le avisó hace poco. Vuelve a recordárselo pasadas 24 horas.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'El código de acceso es solo para conductores: elige un conductor de esta empresa.',
     LIVE_MAP_OFF: 'Esta ruta no tiene mapa en tiempo real: la empresa lo activa en su portal.',
@@ -660,6 +662,8 @@ const en: SharedMessages = {
     PROBLEM_ALREADY_REPORTED: 'You already reported a problem on this booking.',
     PROBLEM_TOO_EARLY: 'You can report a problem once the trip departs.',
     PROBLEM_WINDOW_CLOSED: 'The time to report a problem on this booking has passed.',
+    PROBLEM_REMINDER_TOO_SOON:
+      'The company was notified recently. Remind them again after 24 hours.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'An access code is only for drivers: choose a driver of this company.',
     LIVE_MAP_OFF: 'This route has no live map: the company turns it on in its portal.',
@@ -1075,6 +1079,8 @@ const ptBR: SharedMessages = {
     PROBLEM_ALREADY_REPORTED: 'Você já relatou um problema nesta reserva.',
     PROBLEM_TOO_EARLY: 'Você poderá relatar um problema quando a viagem sair.',
     PROBLEM_WINDOW_CLOSED: 'O prazo para relatar um problema nesta reserva já passou.',
+    PROBLEM_REMINDER_TOO_SOON:
+      'A empresa foi avisada há pouco. Lembre-a de novo depois de 24 horas.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'O código de acesso é só para motoristas: escolha um motorista desta empresa.',
     LIVE_MAP_OFF: 'Esta rota não tem mapa em tempo real: a empresa o ativa no portal.',

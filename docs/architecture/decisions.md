@@ -4489,10 +4489,18 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** La cuenta sigue siendo del vehículo (ADR-340): `myAdvances` solo muestra lo que se le dio a esa persona, no reparte la deuda. Un vale anotado antes de esta migración sigue sin dueño. Quien no es conductor reciente no se puede elegir.
 
-## ADR-342 — Los mensajes de la revisión de solicitudes salen en español
+## ADR-343 — Los mensajes de la revisión de solicitudes salen en español
 
 **Contexto.** En la pantalla donde la administración revisa una solicitud, errores como «Accept every required document before approving» aparecían en inglés: el portal es en español y la API devuelve su texto en inglés cuando un 400 no trae un motivo (`reason`) con texto traducido.
 
 **Decisión.** Las validaciones del servicio de onboarding (documentos que faltan, vencidos o rechazados, documento no exigido o ajeno, renovación sin fecha, notas obligatorias, cédula, mayoría de edad, placa, archivo) llevan un `reason` estable (`ACCEPT_ALL_DOCUMENTS`, `REVIEW_NEEDS_NOTES`, `DOCUMENT_EXPIRED`, etc.) con su texto en es/en/pt-BR en `SHARED_MESSAGES`; el cliente ya lo prefiere al texto de la API. `badRequest(message, reason)` acepta el motivo.
 
 **Consecuencias.** Es solo el flujo de onboarding. Otras validaciones del API siguen devolviendo su texto en inglés cuando no tienen `reason` (hay muchas, en todos los módulos): se van cubriendo por pantalla cuando se vean. Los clientes no deben depender del `message`.
+
+## ADR-342 — La empresa se entera de una incidencia sin abrir el portal, y soporte puede recordársela
+
+**Contexto.** Al reportar un problema (ADR-059) el pasajero esperaba la respuesta de una empresa que solo se enteraba si abría su bandeja de Incidencias; y la cola de plataforma (que ya marca «Atrasada» a las 48 horas) era solo de lectura: soporte veía el atraso pero no podía hacer nada.
+
+**Decisión.** Migración 0192: tipo de aviso `problem_report_received`. Al guardar el reporte se avisa (push de la app de transporte y correo, después de guardar y fuera de la transacción, ADR-026) al dueño y a los roles con `operations.dispatch`, que son quienes pueden responder. Soporte (`support.manage`) tiene `POST /admin/problem-reports/:id/remind` y el botón «Recordar a la empresa» (con confirmación) en cada incidencia pendiente: envía el mismo aviso con texto de recordatorio. Solo se puede una vez cada 24 horas contadas desde el reporte o el último recordatorio (`PROBLEM_REMINDER_TOO_SOON`, 409); el límite se calcula con la auditoría (`problem_report.reminded`), sin columna nueva. Un reporte ya respondido responde `RELOAD_AND_RETRY`.
+
+**Consecuencias.** La vista de plataforma deja de ser solo de lectura, pero soporte sigue sin responder ni cerrar por la empresa. No hay recordatorios automáticos: los manda una persona. Si la empresa no tiene a nadie con esos roles, el aviso no llega a nadie (el reporte sigue visible en la cola).

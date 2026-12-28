@@ -29,6 +29,9 @@ export const PROBLEM_TEXT_MAX = 500;
 /** A passenger can report from the departure until this many days after the trip ends. */
 export const PROBLEM_WINDOW_DAYS = 7;
 
+/** Platform support can remind the company of an unanswered report once per this many hours. */
+export const PROBLEM_REMINDER_GAP_HOURS = 24;
+
 /** `POST /me/bookings/:bookingId/problem-report` */
 export interface CreateProblemReportRequest {
   kind: ProblemKind;

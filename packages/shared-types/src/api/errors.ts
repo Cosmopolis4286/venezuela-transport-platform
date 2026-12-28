@@ -126,6 +126,7 @@ export const API_ERROR_REASONS = [
   'PROBLEM_ALREADY_REPORTED',
   'PROBLEM_TOO_EARLY',
   'PROBLEM_WINDOW_CLOSED',
+  'PROBLEM_REMINDER_TOO_SOON',
   'ACCESS_CODE_NOT_FOR_DRIVER',
   'LIVE_MAP_OFF',
   'ROUTE_PUBLISHED',
@@ -228,7 +229,7 @@ export const API_ERROR_REASONS = [
   'INVOICE_NUMBER_TAKEN',
   'PURCHASE_TAKEN',
   'INVOICE_ALREADY_ISSUED',
-  // Reviewing applications (the screens are in Spanish, ADR-342)
+  // Reviewing applications (the screens are in Spanish, ADR-343)
   'DOCUMENT_NOT_REQUIRED',
   'DOCUMENT_EXPIRED',
   'DOCUMENTS_MISSING',

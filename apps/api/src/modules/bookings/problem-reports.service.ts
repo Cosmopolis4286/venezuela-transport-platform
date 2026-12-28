@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  PROBLEM_REMINDER_GAP_HOURS,
   PROBLEM_TEXT_MAX,
   PROBLEM_WINDOW_DAYS,
   type CreateProblemReportRequest,
@@ -8,6 +9,8 @@ import {
   type PlatformProblemReport,
   type ProblemReportHistoryEntry,
   type ProblemStatus,
+  rolesWith,
+  ORGANIZATION_ROLES,
   type ResolveProblemReportRequest,
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
@@ -20,7 +23,7 @@ import { users } from '../identity/identity.schema.js';
 import { drivers } from './bookings.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
-import { organizations } from '../organizations/organizations.schema.js';
+import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import {
@@ -34,6 +37,12 @@ import {
 import { summarizeRouteDeviations } from './route-deviation-summary.js';
 
 const DAY_MS = 24 * 3_600_000;
+const HOUR_MS = 3_600_000;
+
+/** Who answers reports in a company: its owner and every role that dispatches. */
+const RESPONDER_ROLES = [
+  ...new Set(['owner' as const, ...rolesWith('operations.dispatch')]),
+].filter((role) => (ORGANIZATION_ROLES as readonly string[]).includes(role));
 
 const notFound = () => new ApiException('NOT_FOUND', 'Report not found', HttpStatus.NOT_FOUND);
 const invalid = (message: string) =>
@@ -140,8 +149,80 @@ export class ProblemReportsService {
       ip: meta.ip,
       metadata: { organizationId: booking.organizationId, kind: input.kind },
     });
+    // After the report is saved, never inside its transaction (ADR-026): the company must learn
+    // of it without opening the portal.
+    this.notifyCompany(booking.organizationId, bookingId, booking.booking.code, false);
     const history = await this.historyByBooking([bookingId]);
     return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
+  }
+
+  /** Push and e-mail to the people who answer reports at the company. */
+  private notifyCompany(
+    organizationId: string,
+    bookingId: string,
+    bookingCode: string,
+    reminder: boolean,
+  ): void {
+    this.notifications.later(async () => ({
+      kind: 'problem_report_received',
+      userIds: (
+        await this.database.db
+          .select({ userId: memberships.userId })
+          .from(memberships)
+          .where(
+            and(
+              eq(memberships.organizationId, organizationId),
+              inArray(memberships.role, RESPONDER_ROLES),
+            ),
+          )
+      ).map((member) => member.userId),
+      app: 'transport',
+      email: true,
+      text: (messages) => messages.problemReportReceived(bookingCode, reminder),
+      reference: { key: 'organizationId', id: organizationId },
+    }));
+  }
+
+  /**
+   * Platform support reminds the company of a report still open. At most once per
+   * `PROBLEM_REMINDER_GAP_HOURS` after the report or the last reminder, so the company is never
+   * flooded; each reminder is in the audit trail.
+   */
+  async remind(reportId: string, actor: Authenticated, meta: RequestMeta, now = new Date()) {
+    const [row] = await this.database.db
+      .select({ report: problemReports, bookingCode: bookings.code })
+      .from(problemReports)
+      .innerJoin(bookings, eq(bookings.id, problemReports.bookingId))
+      .where(eq(problemReports.id, reportId));
+    if (!row) throw notFound();
+    if (row.report.status !== 'open') {
+      throw ApiException.conflict('This report was already answered', 'RELOAD_AND_RETRY');
+    }
+    const [last] = await this.database.db
+      .select({ createdAt: auditEvents.createdAt })
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.targetType, 'booking'),
+          eq(auditEvents.targetId, row.report.bookingId),
+          eq(auditEvents.action, 'problem_report.reminded'),
+        ),
+      )
+      .orderBy(desc(auditEvents.createdAt))
+      .limit(1);
+    const since = last?.createdAt ?? row.report.createdAt;
+    if (+now - +since < PROBLEM_REMINDER_GAP_HOURS * HOUR_MS) {
+      throw ApiException.conflict('The company was reminded recently', 'PROBLEM_REMINDER_TOO_SOON');
+    }
+    await this.audit.record({
+      action: 'problem_report.reminded',
+      actorUserId: actor.user.id,
+      targetType: 'booking',
+      targetId: row.report.bookingId,
+      ip: meta.ip,
+      metadata: { organizationId: row.report.organizationId },
+    });
+    this.notifyCompany(row.report.organizationId, row.report.bookingId, row.bookingCode, true);
   }
 
   /** Read the append-only audit trail for the report's booking. */
