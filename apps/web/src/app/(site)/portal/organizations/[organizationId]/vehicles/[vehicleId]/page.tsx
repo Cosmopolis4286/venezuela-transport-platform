@@ -12,6 +12,7 @@ import {
   type VehicleAvailabilityEntry,
   type SharedExpenseRef,
   type SplitRule,
+  type VehicleAdvance,
   type VehicleExpense,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -43,6 +44,7 @@ import {
   vehicleSpec,
 } from '../vehicle-bits';
 import { VehicleExpensesCard } from '../vehicle-expenses';
+import { VehicleAdvancesCard } from '../vehicle-advances';
 import { VehicleSplitCard } from '../vehicle-split';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
@@ -88,6 +90,11 @@ async function Vehicle({
         `${base}/vehicles/${encodeURIComponent(vehicleId)}/split-rule`,
       )
     : null;
+  const advances = canSeeCosts
+    ? await apiFetch<VehicleAdvance[]>(
+        `${base}/vehicles/${encodeURIComponent(vehicleId)}/driver-advances`,
+      )
+    : [];
   const motorcycles = organization.type === 'moto_line';
   const needsPolicy = organization.type === 'taxi_line' || motorcycles;
   const policy = vehicle.documents.find((d) => d.kind === 'insurance');
@@ -412,6 +419,13 @@ async function Vehicle({
       {canSeeCosts ? (
         <VehicleSplitCard
           rule={splitRule ?? null}
+          canManage={permissions.includes('finance.manage')}
+          hidden={hidden}
+        />
+      ) : null}
+      {canSeeCosts ? (
+        <VehicleAdvancesCard
+          advances={advances}
           canManage={permissions.includes('finance.manage')}
           hidden={hidden}
         />

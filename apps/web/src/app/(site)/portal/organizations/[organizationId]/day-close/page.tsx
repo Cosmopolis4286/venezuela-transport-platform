@@ -227,6 +227,9 @@ function UnitCard({ unit, base }: { unit: DayCloseUnit; base: string }) {
           <Line label="Gastos de la empresa" rows={unit.companyCosts} />
           <Line label="Gastos compartidos por el conductor" rows={unit.sharedCosts} />
           <Line label="Neto del día" rows={unit.net} strong />
+          {unit.advances.length ? (
+            <Line label="Vales al conductor" rows={unit.advances} note="no restan del neto" />
+          ) : null}
           {unit.split ? (
             <>
               <Line label="Para el dueño" rows={unit.split.owner} strong />
@@ -240,6 +243,18 @@ function UnitCard({ unit, base }: { unit: DayCloseUnit; base: string }) {
                     : undefined
                 }
               />
+              {unit.advances.length ? (
+                <Line
+                  label="Le queda al conductor tras los vales"
+                  rows={unit.split.driverBalance}
+                  strong
+                  note={
+                    unit.split.driverBalance.some((r) => Number(r.amount) < 0)
+                      ? 'debe la diferencia'
+                      : undefined
+                  }
+                />
+              ) : null}
               <p className="pt-1 text-xs text-muted-foreground">{describeRule(unit.split.rule)}.</p>
             </>
           ) : unit.vehicleId ? (
