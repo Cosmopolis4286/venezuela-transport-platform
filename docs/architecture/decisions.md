@@ -4589,6 +4589,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Los roles con permisos de soporte editados a mano (no por rol) no reciben el aviso, igual que los demás avisos de plataforma. No hay recordatorio si nadie atiende: para eso sigue la marca de atraso de la bandeja.
 
+## ADR-349 — App de transportistas en 3 idiomas, segunda tanda: Inicio y Trabajo
+
+**Contexto.** La primera tanda (ADR-348) puso el selector de idioma y tradujo títulos, barra inferior y «Más». Faltan las pantallas.
+
+**Decisión.** Se traducen `Inicio` (saludo, avisos sin señal, invitaciones, mis viajes, organizaciones, solicitud de conductor independiente), `Trabajo` y los botones de herramientas por organización. Los nombres de roles y de estados de organización y de solicitud (que en `shared-types` solo existen en español) viven en el diccionario de la app. Las funciones de `lib/driver-trip.ts` reciben el idioma (por defecto español, así la pantalla de viaje no cambia hasta su tanda). Los tipos de organización usan el diccionario compartido.
+
+**Consecuencias.** Quedan en español las demás pantallas (viaje y pasajeros, cobros, ganancia, cuenta, ventas en efectivo, operaciones, supervisión, solicitud, ayuda…). Traducciones en/pt-BR sin revisar por un hablante.
+
 ## ADR-350 — Aviso de inicio de sesión desde un dispositivo nuevo y contraseñas filtradas
 
 **Contexto.** Quien se apropia de una cuenta (contraseña filtrada, SIM duplicada) no dejaba ningún rastro visible para su dueño, y se aceptaba cualquier contraseña de 8 o más caracteres, incluidas las que ya circulan en filtraciones.

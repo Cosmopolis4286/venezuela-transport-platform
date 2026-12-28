@@ -1,8 +1,4 @@
 import {
-  APPLICATION_STATUS_LABELS,
-  ORGANIZATION_ROLE_LABELS,
-  ORGANIZATION_STATUS_LABELS,
-  ORGANIZATION_TYPE_LABELS,
   daysBetween,
   localTime,
   type DriverTrip,
@@ -32,6 +28,7 @@ import {
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { AdvanceCard } from '@/components/advance-card';
 import { DriverLevelCard } from '@/components/driver-level-card';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
@@ -58,6 +55,7 @@ function KeepTicketsOffline({ organizationId }: { organizationId: string }) {
 }
 
 export default function Home() {
+  const { t, shared, locale } = useT();
   const user = useCurrentUser();
   const { api, state } = useAuth();
   const outbox = useOutbox();
@@ -94,8 +92,8 @@ export default function Home() {
         tone: 'success',
         text:
           answer === 'accept'
-            ? `Ahora eres ${ORGANIZATION_ROLE_LABELS[invitation.role].toLowerCase()} en ${name}.`
-            : `Rechazaste la invitación de ${name}.`,
+            ? t.home.nowRole(t.roles[invitation.role].toLowerCase(), name)
+            : t.home.declined(name),
       });
       await Promise.all([reloadOrganizations(), reloadInvitations()]);
     } catch (error) {
@@ -113,32 +111,23 @@ export default function Home() {
     <Screen
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reloadAll()} />}
     >
-      <Hero title={user.firstName ? `Hola, ${user.firstName}` : 'Hola'} />
+      <Hero title={t.home.greeting(user.firstName ?? null)} />
       <ProfilePhotoCard />
       <TermsPrompt />
-      {offline ? (
-        <Banner tone="warning">
-          Sin señal. Puedes validar boletos, marcar salida y llegada y anotar ventas en efectivo con
-          lo guardado en el teléfono; se envía solo cuando vuelva la señal.
-        </Banner>
-      ) : null}
+      {offline ? <Banner tone="warning">{t.home.offline}</Banner> : null}
       {outbox.pending.length ? (
-        <Banner tone="info">
-          {outbox.pending.length === 1
-            ? '1 registro hecho sin señal espera para enviarse.'
-            : `${outbox.pending.length} registros hechos sin señal esperan para enviarse.`}
-        </Banner>
+        <Banner tone="info">{t.home.pending(outbox.pending.length)}</Banner>
       ) : null}
       {outbox.failed.length ? (
         <Card>
-          <Subheading>No se pudo registrar</Subheading>
+          <Subheading>{t.home.failedTitle}</Subheading>
           {outbox.failed.map(({ item, message: why }) => (
             <Body key={item.id}>
               {item.label}: {why}
             </Body>
           ))}
-          <Body muted>Avísale a tu despachador si hace falta corregirlo.</Body>
-          <Button variant="secondary" title="Entendido" onPress={dismissFailed} />
+          <Body muted>{t.home.failedHint}</Body>
+          <Button variant="secondary" title={t.home.understood} onPress={dismissFailed} />
         </Card>
       ) : null}
       {organizations.data
@@ -158,27 +147,31 @@ export default function Home() {
 
       {invitations.data?.length ? (
         <>
-          <Subheading>Invitaciones</Subheading>
+          <Subheading>{t.home.invitations}</Subheading>
           {invitations.data.map((invitation) => (
             <Card key={invitation.id}>
               <Body>
-                {invitation.organization.tradeName ?? invitation.organization.legalName} te invita
-                como {ORGANIZATION_ROLE_LABELS[invitation.role].toLowerCase()}.
+                {t.home.invitesYou(
+                  invitation.organization.tradeName ?? invitation.organization.legalName,
+                  t.roles[invitation.role].toLowerCase(),
+                )}
               </Body>
               <Body muted>
-                {ORGANIZATION_TYPE_LABELS[invitation.organization.type]} · vence el{' '}
-                {formatDate(invitation.expiresAt)}
+                {t.home.expires(
+                  shared.organizationType[invitation.organization.type],
+                  formatDate(invitation.expiresAt, locale),
+                )}
               </Body>
               <Row>
                 <Button
-                  title="Aceptar"
+                  title={t.home.accept}
                   loading={busyId === invitation.id}
                   disabled={busyId !== null}
                   onPress={() => void respond(invitation, 'accept')}
                 />
                 <Button
                   variant="secondary"
-                  title="Rechazar"
+                  title={t.home.decline}
                   disabled={busyId !== null}
                   onPress={() => void respond(invitation, 'decline')}
                 />
@@ -191,7 +184,7 @@ export default function Home() {
       {drives ? (
         <>
           <DriverSummaryCard />
-          <Subheading>Mis viajes</Subheading>
+          <Subheading>{t.home.myTrips}</Subheading>
           {driving.error && !driving.data ? (
             <Banner tone="error">{driving.error.userMessage}</Banner>
           ) : driving.data?.length ? (
@@ -199,7 +192,7 @@ export default function Home() {
               <Card key={trip.id}>
                 <Row>
                   <InitialTile name={trip.route.name} />
-                  <Body>{tripDay(trip)}</Body>
+                  <Body>{tripDay(trip, locale)}</Body>
                 </Row>
                 <TripTimeline
                   departs={localTime(trip.departsAt)}
@@ -208,11 +201,13 @@ export default function Home() {
                   to={trip.to.name}
                   extraDays={daysBetween(trip.departsAt, trip.arrivesAt)}
                 />
-                <Body muted>{tripLoad(trip)}</Body>
-                {tripFill(trip) ? <Banner tone="info">{tripFill(trip)}</Banner> : null}
+                <Body muted>{tripLoad(trip, locale)}</Body>
+                {tripFill(trip, locale) ? (
+                  <Banner tone="info">{tripFill(trip, locale)}</Banner>
+                ) : null}
                 <Button
                   variant="secondary"
-                  title="Ver pasajeros"
+                  title={t.home.seePassengers}
                   onPress={() =>
                     router.push({ pathname: '/trip/[tripId]', params: { tripId: trip.id } })
                   }
@@ -220,14 +215,12 @@ export default function Home() {
               </Card>
             ))
           ) : driving.data ? (
-            <Body muted>
-              No tienes viajes asignados. Tu despachador te los asigna en el portal.
-            </Body>
+            <Body muted>{t.home.noTrips}</Body>
           ) : null}
         </>
       ) : null}
 
-      <Subheading>Mis organizaciones</Subheading>
+      <Subheading>{t.home.myOrganizations}</Subheading>
       {organizations.error && !organizations.data ? (
         <Banner tone="error">{organizations.error.userMessage}</Banner>
       ) : organizations.data?.length ? (
@@ -240,9 +233,7 @@ export default function Home() {
                   <InitialTile name="VTP" />
                   <Body>VTP</Body>
                 </Row>
-                <Body muted>
-                  Conductor independiente · {organization.type === 'moto_line' ? 'Moto' : 'Carro'}
-                </Body>
+                <Body muted>{t.independentDriver(organization.type === 'moto_line')}</Body>
               </>
             ) : (
               <>
@@ -250,11 +241,11 @@ export default function Home() {
                   <InitialTile name={organization.tradeName ?? organization.legalName} />
                   <Body>{organization.tradeName ?? organization.legalName}</Body>
                 </Row>
-                <Body muted>{ORGANIZATION_TYPE_LABELS[organization.type]}</Body>
+                <Body muted>{shared.organizationType[organization.type]}</Body>
                 <Row>
-                  <Badge label={ORGANIZATION_ROLE_LABELS[role]} />
+                  <Badge label={t.roles[role]} />
                   <Badge
-                    label={ORGANIZATION_STATUS_LABELS[organization.status]}
+                    label={t.organizationStatus[organization.status]}
                     tone={statusTone(organization.status)}
                   />
                 </Row>
@@ -262,7 +253,7 @@ export default function Home() {
             )}
             {organization.status === 'active' ? (
               <Button
-                title="Abrir herramientas de trabajo"
+                title={t.home.openTools}
                 variant="secondary"
                 onPress={() => router.push('/work')}
               />
@@ -270,45 +261,40 @@ export default function Home() {
           </Card>
         ))
       ) : organizations.data ? (
-        <Body muted>
-          Aún no trabajas con nadie. Si tu línea o empresa te invitó, la invitación aparece arriba;
-          si quieres conducir por tu cuenta, envía tu solicitud.
-        </Body>
+        <Body muted>{t.home.noOrganizations}</Body>
       ) : null}
 
       <DriverLevelCard />
       <AdvanceCard />
 
-      <Subheading>Conduce con VTP</Subheading>
+      <Subheading>{t.home.driveWithVtp}</Subheading>
       {application.data ? (
         <Card>
           <Row>
-            <Body>Mi solicitud</Body>
+            <Body>{t.home.myApplication}</Body>
             <Badge
-              label={APPLICATION_STATUS_LABELS[application.data.status]}
+              label={t.applicationStatus[application.data.status]}
               tone={statusTone(application.data.status)}
             />
           </Row>
           {application.data.expiring.length ? (
             <Banner tone={application.data.expiring.some((e) => e.expired) ? 'error' : 'warning'}>
-              {application.data.expiring.some((e) => e.expired)
-                ? 'Tienes documentos vencidos: renuévalos para volver a recibir viajes.'
-                : 'Tienes documentos por vencer: renuévalos con tiempo.'}
+              {application.data.expiring.some((e) => e.expired) ? t.home.expired : t.home.expiring}
             </Banner>
           ) : null}
           <Button
             variant="secondary"
-            title="Ver mi solicitud"
+            title={t.home.viewApplication}
             onPress={() => router.push('/application')}
           />
         </Card>
       ) : noApplication ? (
         <Card>
-          <Body>
-            ¿Quieres conducir por tu cuenta con VTP, con tu carro o tu moto? Envía tus datos y
-            documentos: los revisamos y, al aprobarlos, empiezas a recibir viajes.
-          </Body>
-          <Button title="Empezar solicitud" onPress={() => router.push('/application/edit')} />
+          <Body>{t.home.wantToDrive}</Body>
+          <Button
+            title={t.home.startApplication}
+            onPress={() => router.push('/application/edit')}
+          />
         </Card>
       ) : application.error && !application.data && !offline ? (
         <Banner tone="error">{application.error.userMessage}</Banner>
