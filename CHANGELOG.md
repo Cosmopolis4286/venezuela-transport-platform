@@ -29,6 +29,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Pantallas de entrada más atractivas (ADR-359)**: panel con una ruta animada, garantías en tarjetas de vidrio y titular con degradado; fondo suave detrás del formulario, tarjetas flotantes y un pie nuevo con la marca y los enlaces legales. Con «reducir movimiento» activado, todo queda quieto.
 - **Llaves de acceso (ADR-357)**: se puede entrar con la huella, la cara o el PIN del teléfono o computador, sin contraseña ni código. Se agregan y quitan en Mi cuenta → Seguridad; el botón «Entrar con huella o llave de acceso» está en la pantalla de entrada. Entrar así cuenta también como verificación en dos pasos.
 - **Captcha tras varias contraseñas erradas (ADR-354)**: con Cloudflare Turnstile configurado, después de 3 contraseñas erradas de un correo el inicio de sesión pide confirmar que eres una persona. Apagado si no hay clave.
 - **Un solo campo para entrar con código (ADR-353)**: ya no hay que elegir SMS, WhatsApp o correo antes de escribir; el campo «Correo o teléfono» lo reconoce, y solo para un teléfono ofrece elegir entre SMS y WhatsApp.
