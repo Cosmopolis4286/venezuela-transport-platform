@@ -107,6 +107,19 @@ export function Heading({ children }: { children: ReactNode }) {
   );
 }
 
+/** Big title with a muted line under it: the top of an inner screen (the header already has the back arrow). */
+export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+  const colors = useColors();
+  return (
+    <View style={{ gap: 2 }}>
+      <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
+        {title}
+      </Text>
+      {subtitle ? <Text style={[styles.body, { color: colors.muted }]}>{subtitle}</Text> : null}
+    </View>
+  );
+}
+
 /** Navy block at the top of a home screen (VenRuta look): title and a short line under it. */
 export function Hero({ title, subtitle }: { title: string; subtitle?: string }) {
   const colors = useColors();

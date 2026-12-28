@@ -4,8 +4,8 @@ import {
   Body,
   Button,
   Card,
-  Hero,
   ListScreen,
+  PageTitle,
   Row,
   Segmented,
   spacing,
@@ -58,6 +58,7 @@ export default function Results() {
   const [slot, setSlot] = useState<DaySlot | 'all'>('all');
   const [serviceClass, setServiceClass] = useState<ServiceClass | 'all'>('all');
   const [sort, setSort] = useState<Sort>('early');
+  const [showFilters, setShowFilters] = useState(false);
   const query =
     from && to
       ? `/search/departures?${new URLSearchParams({ from: from.id, to: to.id, date })}`
@@ -125,7 +126,7 @@ export default function Results() {
       footer={
         journeys.data && journeys.data.length > 0 ? (
           <>
-            <Hero title={t.results.journeysTitle} />
+            <PageTitle title={t.results.journeysTitle} />
             <Banner tone="warning">{t.results.journeysNotice}</Banner>
             {journeys.data.map((journey) => (
               <JourneyCard key={journey.id} journey={journey} />
@@ -141,7 +142,7 @@ export default function Results() {
       }
       header={
         <>
-          <Hero
+          <PageTitle
             title={`${from.city} → ${to.city}`}
             subtitle={`${longDate(date, locale)} · ${t.results.venezuelanTime}`}
           />
@@ -164,47 +165,61 @@ export default function Results() {
               onPress={() => setScope(otherScope)}
             />
           ) : null}
-          {present.length > 1 ? (
-            <Segmented
-              label={t.results.modes}
-              options={modeOptions}
-              value={selected}
-              onChange={setMode}
+          {ofScope && ofScope.length > 0 ? (
+            <Button
+              variant="outline"
+              icon={showFilters ? 'chevron-up' : 'options-outline'}
+              title={t.results.filters}
+              onPress={() => setShowFilters((value) => !value)}
             />
           ) : null}
-          {ofScope && ofScope.length > 0 ? (
-            <>
-              <Segmented
-                label={t.results.timeOfDay}
-                options={[
-                  { value: 'all' as const, label: t.results.slotAll },
-                  ...DAY_SLOTS.map((value) => ({ value, label: slotLabels[value] })),
-                ]}
-                value={slot}
-                onChange={setSlot}
-              />
-              {classesPresent.length > 1 ? (
+          {showFilters ? (
+            <Card>
+              {present.length > 1 ? (
                 <Segmented
-                  label={t.results.serviceType}
-                  options={[
-                    { value: 'all' as const, label: t.results.slotAll },
-                    ...classesPresent.map((value) => ({
-                      value,
-                      label: shared.serviceClass[value],
-                    })),
-                  ]}
-                  value={classSelected}
-                  onChange={setServiceClass}
+                  label={t.results.modes}
+                  options={modeOptions}
+                  value={selected}
+                  onChange={setMode}
                 />
               ) : null}
-              <Segmented
-                label={t.results.sortBy}
-                options={SORTS.map((value) => ({ value, label: sortLabels[value] }))}
-                value={sort}
-                onChange={setSort}
-              />
-              <Body muted>{t.results.found(shown?.length ?? 0)}</Body>
-            </>
+              {ofScope && ofScope.length > 0 ? (
+                <>
+                  <Segmented
+                    label={t.results.timeOfDay}
+                    options={[
+                      { value: 'all' as const, label: t.results.slotAll },
+                      ...DAY_SLOTS.map((value) => ({ value, label: slotLabels[value] })),
+                    ]}
+                    value={slot}
+                    onChange={setSlot}
+                  />
+                  {classesPresent.length > 1 ? (
+                    <Segmented
+                      label={t.results.serviceType}
+                      options={[
+                        { value: 'all' as const, label: t.results.slotAll },
+                        ...classesPresent.map((value) => ({
+                          value,
+                          label: shared.serviceClass[value],
+                        })),
+                      ]}
+                      value={classSelected}
+                      onChange={setServiceClass}
+                    />
+                  ) : null}
+                  <Segmented
+                    label={t.results.sortBy}
+                    options={SORTS.map((value) => ({ value, label: sortLabels[value] }))}
+                    value={sort}
+                    onChange={setSort}
+                  />
+                </>
+              ) : null}
+            </Card>
+          ) : null}
+          {ofScope && ofScope.length > 0 ? (
+            <Body muted>{t.results.found(shown?.length ?? 0)}</Body>
           ) : null}
           {shown?.length === 0 && ofScope && ofScope.length > 0 ? (
             <Banner tone="info">{t.results.noMatch}</Banner>

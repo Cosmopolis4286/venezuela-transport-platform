@@ -4,7 +4,7 @@ import {
   Body,
   Button,
   Heading,
-  Hero,
+  PageTitle,
   Screen,
   Segmented,
   Subheading,
@@ -248,7 +248,7 @@ export default function TripScreen() {
 
   return (
     <Screen>
-      <Hero
+      <PageTitle
         title={`${localTime(data.departsAt)} → ${localTime(data.arrivesAt)}${extraDays ? t.dayOffset(extraDays) : ''}`}
         subtitle={`${data.operator.tradeName ?? data.operator.legalName} · ${shared.serviceClass[data.serviceClass]} · ${longDate(data.departsAt, locale)}`}
       />

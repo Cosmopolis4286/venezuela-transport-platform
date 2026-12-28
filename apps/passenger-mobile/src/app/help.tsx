@@ -2,7 +2,7 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  PageTitle,
   Screen,
   Subheading,
   SupportButton,
@@ -41,7 +41,7 @@ export default function HelpScreen() {
   return (
     <Screen>
       <SavedAt savedAt={help.savedAt} />
-      <Hero title={t.nav.help} subtitle={t.home.help} />
+      <PageTitle title={t.nav.help} subtitle={t.home.help} />
       <SupportButton />
       {number ? (
         <Button
