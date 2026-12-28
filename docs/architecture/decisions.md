@@ -4423,7 +4423,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Migración 0186: cambia el valor por defecto de los minutos gratis y mueve los valores de la política general solo si nadie los había cambiado (las políticas propias de cada empresa no se tocan). Las empresas que cobran con sus propias cuentas reembolsan el pago entero y deben menos comisión a la plataforma. Es un cambio material de los textos legales: sube `LEGAL_VERSION` y los usuarios deben aceptar de nuevo; los borradores siguen pendientes de revisión de un abogado. Los paquetes de viajes no cambian en este ADR (la extensión de vigencia por causa justificada se hará aparte).
 
-## ADR-329 — El saldo del conductor se arrastra de un día al siguiente
+## ADR-330 — El saldo del conductor se arrastra de un día al siguiente
 
 **Contexto.** El saldo del conductor del cierre del día (ADR-327/328) era de un solo día: si recibió más vales de lo que le tocaba, la deuda desaparecía al día siguiente.
 

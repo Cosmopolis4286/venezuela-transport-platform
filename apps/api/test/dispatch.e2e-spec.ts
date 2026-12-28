@@ -655,7 +655,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .delete(`${advancesUrl}/${advance.id}`)
         .set('Authorization', owner.auth)
         .expect(404);
-      // --- The account carries to the next day until it is squared up (ADR-329).
+      // --- The account carries to the next day until it is squared up (ADR-330).
       const settleUrl = `${org}/vehicles/${bus.id}/balance-settlements`;
       const nextDay = (await dayClose(addDaysIso(date, 1)).expect(200)).body as DayClose;
       // Today (no trips: the company's 20.00 cost falls on the driver) and the trip day (-27.50) carry.

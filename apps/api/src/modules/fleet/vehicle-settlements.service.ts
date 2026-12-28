@@ -12,7 +12,7 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 import { vehicles } from './fleet.schema.js';
 import { vehicleBalanceSettlements } from './vehicle-settlements.schema.js';
 
-/** Squaring up the account between a vehicle's owner and its driver (ADR-329). */
+/** Squaring up the account between a vehicle's owner and its driver (ADR-330). */
 @Injectable()
 export class VehicleSettlementsService {
   constructor(

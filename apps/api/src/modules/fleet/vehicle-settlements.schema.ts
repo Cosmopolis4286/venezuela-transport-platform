@@ -4,7 +4,7 @@ import { organizations } from '../organizations/organizations.schema.js';
 import { vehicles } from './fleet.schema.js';
 
 /**
- * Owner and driver squared up a vehicle's account through a day (ADR-329): the day close carries
+ * Owner and driver squared up a vehicle's account through a day (ADR-330): the day close carries
  * the driver's balance only from the day after the latest one of these.
  */
 export const vehicleBalanceSettlements = pgTable(
