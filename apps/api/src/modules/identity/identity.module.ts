@@ -15,6 +15,8 @@ import { CaptchaService } from './captcha.service.js';
 import { GuestService } from './guest.service.js';
 import { TokenService } from './crypto/token.service.js';
 import { MeController } from './me.controller.js';
+import { MfaController } from './mfa.controller.js';
+import { MfaService } from './mfa.service.js';
 import { ConsoleOtpSender, DisabledOtpSender, OTP_SENDER } from './otp/otp-sender.js';
 import { EmailOtpSender } from './otp/email-otp-sender.js';
 import { OtpService } from './otp/otp.service.js';
@@ -33,11 +35,12 @@ import { UsersService } from './users.service.js';
       }),
     }),
   ],
-  controllers: [AuthController, MeController, ProfilePhotosController],
+  controllers: [AuthController, MeController, MfaController, ProfilePhotosController],
   providers: [
     AccountDeletionService,
     AuthService,
     CaptchaService,
+    MfaService,
     GuestService,
     UsersService,
     ProfilePhotosService,

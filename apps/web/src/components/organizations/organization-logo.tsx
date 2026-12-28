@@ -5,9 +5,18 @@ import { cn } from '@/lib/utils';
 import { publicEnv } from '@/lib/env';
 
 const DEFAULT_MARK = {
-  bus_company: { Icon: Bus, style: 'bg-blue-50 text-blue-800' },
-  taxi_line: { Icon: CarFront, style: 'bg-amber-50 text-amber-800' },
-  moto_line: { Icon: Bike, style: 'bg-emerald-50 text-emerald-800' },
+  bus_company: {
+    Icon: Bus,
+    style: 'bg-blue-50 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300',
+  },
+  taxi_line: {
+    Icon: CarFront,
+    style: 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300',
+  },
+  moto_line: {
+    Icon: Bike,
+    style: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
+  },
   terminal: { Icon: Bus, style: 'bg-slate-100 text-slate-700' },
   tourism_operator: { Icon: Palmtree, style: 'bg-teal-50 text-teal-800' },
 } satisfies Record<OrganizationType, { Icon: LucideIcon; style: string }>;

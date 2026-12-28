@@ -20,7 +20,7 @@ import {
 } from '@vtp/shared-types';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AuditService } from '../audit/audit.service.js';
-import { AuthThrottle, CurrentAuth, ReqMeta } from './auth.decorators.js';
+import { AllowMfaPending, AuthThrottle, CurrentAuth, ReqMeta } from './auth.decorators.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { AuthService } from './auth.service.js';
 import { GuestService } from './guest.service.js';
@@ -108,6 +108,7 @@ export class MeController {
     return this.deletion.delete(auth, meta);
   }
 
+  @AllowMfaPending()
   @Get()
   me(@CurrentAuth() auth: Authenticated): UserProfile {
     return this.users.toProfile(auth.user);

@@ -4597,6 +4597,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Quedan en español las demás pantallas (viaje y pasajeros, cobros, ganancia, cuenta, ventas en efectivo, operaciones, supervisión, solicitud, ayuda…). Traducciones en/pt-BR sin revisar por un hablante.
 
+## ADR-352 — Tema oscuro del portal: avisos de color y nada de cajas claras
+
+**Contexto.** El botón de tema (ADR-345) activa la clase `dark`, pero los avisos con colores fijos para fondo claro (`bg-amber-50`, `bg-emerald-50`…) se veían como cajas claras brillantes en medio de la pantalla oscura.
+
+**Decisión.** Los avisos y marcas de color del portal y la administración llevan su variante `dark:` (fondo translúcido del mismo color y texto más claro). Se dejan blancos a propósito los documentos para imprimir, los boletos, las pegatinas, los códigos QR y los logos de organización, y la cabecera azul marino de la organización, que ya es oscura.
+
+**Consecuencias.** Al agregar un aviso de color, incluir `dark:bg-<color>-500/15` y `dark:text-<color>-300`. Revisado por código, no en un navegador: si alguna pantalla se ve mal en oscuro, se ajusta.
+
 ## ADR-351 — Pantalla de entrada: cuenta regresiva, casillas de código y panel sin foto de terceros
 
 **Contexto.** La pantalla de inicio de sesión funcionaba pero se sentía plana: tras un bloqueo solo decía «unos minutos», el código era un campo con espaciado, no explicaba por qué pedía entrar y el panel de marca dependía de una foto de Pexels (un tercero que además no carga en entornos con red restringida).
@@ -4612,6 +4620,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) Al iniciar sesión, si la cuenta ya tenía sesiones y ninguna con el mismo `User-Agent`, se envía un correo (sin migración, por el `Mailer`) con el dispositivo («Chrome en Windows»), la fecha y hora de Venezuela y qué hacer: cerrar las demás sesiones y cambiar la contraseña, que ya existen en Mi cuenta. El primer inicio de una cuenta no avisa, ni las cuentas sin correo. (2) Al registrarse, restablecer, cambiar la contraseña o convertir un invitado en cuenta, se consulta la API de rangos de Have I Been Pwned: sale solo el prefijo de 5 caracteres del SHA-1 (k-anonimato), con relleno de respuestas; si aparece, 409 `PASSWORD_PWNED` con su texto en español, inglés y portugués. Falla abierto (2 s de espera; si no responde se acepta) para no depender de un tercero. `PWNED_PASSWORDS_CHECK=false` la apaga y no se consulta con `NODE_ENV=test`.
 
 **Consecuencias.** El `User-Agent` no es una huella firme: un navegador que se actualiza de versión cuenta como dispositivo nuevo y puede dar un aviso de más; es preferible a uno de menos. Solo avisa por correo (no por push) porque quien entra desde un aparato nuevo no tiene aún dispositivos registrados. La consulta a un tercero con un prefijo de hash debe mencionarse en la política de privacidad (pendiente de revisión legal; no se tocó `docs/legal`).
+
+## ADR-352 — Verificación en dos pasos (TOTP) en el inicio de sesión
+
+**Contexto.** El esquema ya tenía `users.mfa_secret_encrypted`, `mfa_enabled_at`, `sessions.mfa_verified_at`, `mfa_recovery_codes` y las funciones TOTP (`mfa-crypto.ts`), pero ninguna ruta ni pantalla las usaba: ni siquiera administración y finanzas, que mueven dinero, tenían segundo factor.
+
+**Decisión.** Sin migración. `MFA_ENCRYPTION_KEY` (32 bytes en base64) cifra el secreto; sin ella la función está apagada (`available: false`, 503 al activar). Rutas `GET/POST /me/mfa/{setup,enable,verify,recovery-codes,disable}`: se genera un secreto, se confirma con un primer código (RFC 6238, ±1 paso), se entregan 10 códigos de recuperación (una sola vez; solo se guarda su hash) y la sesión que lo activó queda desbloqueada. **El inicio de sesión no cambia de contrato:** el API sigue entregando tokens pero marca `mfaRequired: true`, y mientras `sessions.mfa_verified_at` esté vacío el `AuthGuard` responde 403 `MFA_REQUIRED` en todo salvo `GET /me`, `POST /auth/logout` y `/me/mfa/*` (decorador `@AllowMfaPending`). Desactivar y renovar códigos piden un código vigente. Cinco códigos errados en 15 minutos por cuenta bloquean la verificación (429 con `retryAfterSeconds`). La web lleva a `/login/mfa` tras la contraseña o el código (y ante cualquier 403 `MFA_REQUIRED`), con seis casillas y la opción del código de recuperación; el alta, los códigos y la baja están en Mi cuenta → Seguridad con el QR dibujado en el servidor.
+
+**Consecuencias.** (1) Las apps móviles todavía no piden el código: una cuenta con segundo factor recibe 403 `MFA_REQUIRED` en la app hasta que se agregue esa pantalla, así que por ahora solo se ofrece en la web. (2) No es obligatorio para el personal de la plataforma; hacerlo exigible (y un aviso en administración) queda para después. (3) No se impide reutilizar un código de la app dentro de su ventana de 30 s. (4) Perder el teléfono sin códigos de recuperación exige que alguien de la plataforma desactive el segundo factor en la base de datos; no hay pantalla para eso.
 
 ## ADR-354 — Captcha (Cloudflare Turnstile) tras varias contraseñas erradas
 

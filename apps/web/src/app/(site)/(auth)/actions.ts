@@ -6,7 +6,7 @@ import type { FormState } from '@/lib/form-state';
 import { safeNextPath } from '@/lib/form-state';
 import { ApiError, apiRequest } from '@/lib/server/api';
 import { loginProblemMessage } from '@/lib/login-hints';
-import { claimGuest, guestAccessToken, startSession } from '@/lib/server/session';
+import { claimGuest, endSession, guestAccessToken, startSession } from '@/lib/server/session';
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
 
@@ -16,6 +16,11 @@ function failure(error: unknown): FormState {
     return { error: error.userMessage, fieldErrors };
   }
   return { error: 'No pudimos conectar con el servidor. Inténtalo de nuevo.' };
+}
+
+/** Where a fresh session goes: straight on, or first to the second-factor code (ADR-352). */
+function afterSignIn(response: AuthResponse, next: string): string {
+  return response.mfaRequired ? `/login/mfa?next=${encodeURIComponent(next)}` : next;
 }
 
 export interface PasswordState extends FormState {
@@ -58,7 +63,7 @@ export async function loginWithPassword(_: FormState, form: FormData): Promise<P
   }
   await claimGuest(guest, response);
   await startSession(response);
-  redirect(safeNextPath(form.get('next')));
+  redirect(afterSignIn(response, safeNextPath(form.get('next'))));
 }
 
 export async function register(_: FormState, form: FormData): Promise<FormState> {
@@ -82,7 +87,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   }
   await claimGuest(guest, response);
   await startSession(response);
-  redirect('/portal');
+  redirect(afterSignIn(response, '/portal'));
 }
 
 export interface CodeState extends FormState {
@@ -120,7 +125,7 @@ export async function signInWithCode(state: CodeState, form: FormData): Promise<
   }
   await claimGuest(guest, response);
   await startSession(response);
-  redirect(safeNextPath(form.get('next')));
+  redirect(afterSignIn(response, safeNextPath(form.get('next'))));
 }
 
 export interface ResetState extends FormState {
@@ -160,5 +165,21 @@ export async function resetPassword(state: ResetState, form: FormData): Promise<
     return { ...failure(error), challenge: state.challenge };
   }
   await startSession(response);
-  redirect('/portal');
+  redirect(afterSignIn(response, '/portal'));
+}
+
+/** The second step of sign-in: unlocks this session with a code from the app or a recovery code. */
+export async function verifyMfa(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest('/me/mfa/verify', { method: 'POST', body: { code: text(form, 'code') } });
+  } catch (error) {
+    return failure(error);
+  }
+  redirect(safeNextPath(form.get('next')));
+}
+
+/** Gives up on the second step: closes the half-open session. */
+export async function signOutFromMfa(): Promise<void> {
+  await endSession();
+  redirect('/login');
 }

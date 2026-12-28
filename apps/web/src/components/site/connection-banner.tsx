@@ -34,7 +34,7 @@ export function ConnectionBanner() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-50 flex items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-center text-sm text-amber-950 print:hidden"
+      className="sticky top-0 z-50 flex items-center justify-center gap-2 bg-amber-100 dark:bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-950 dark:text-amber-300 print:hidden"
     >
       <WifiOff aria-hidden className="size-4 shrink-0" />
       <span>{text.offline}</span>

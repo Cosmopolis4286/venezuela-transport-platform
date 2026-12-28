@@ -1,4 +1,4 @@
-import type { AccountSessionsResponse } from '@vtp/shared-types';
+import type { AccountSessionsResponse, MfaStatus } from '@vtp/shared-types';
 import { Monitor, ShieldCheck, Smartphone } from 'lucide-react';
 import { Suspense } from 'react';
 import { CrumbLabel } from '@/components/layout/crumb';
@@ -11,6 +11,7 @@ import { describeDevice, lastSeenText } from '@/lib/devices';
 import { apiFetch } from '@/lib/server/api';
 import { getCurrentUser } from '@/lib/server/session';
 import { closeOtherSessions, closeSession } from '../actions';
+import { MfaCard } from './mfa-card';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function SecurityPage() {
@@ -23,9 +24,10 @@ export default function SecurityPage() {
 }
 
 async function Security() {
-  const [{ hasPassword, sessions }, user] = await Promise.all([
+  const [{ hasPassword, sessions }, user, mfa] = await Promise.all([
     apiFetch<AccountSessionsResponse>('/me/sessions'),
     getCurrentUser(),
+    apiFetch<MfaStatus>('/me/mfa'),
   ]);
   const checks: HeroCheck[] = [
     {
@@ -39,6 +41,12 @@ async function Security() {
       label: 'Correo verificado',
       hint: 'Para recuperar la cuenta si olvidas la contraseña.',
       href: '/portal/account#contacto',
+    },
+    {
+      done: mfa.enabled,
+      label: 'Verificación en dos pasos',
+      hint: 'Un código extra de tu app de autenticación al entrar.',
+      href: '#dos-pasos',
     },
     {
       done: user.phoneVerified,
@@ -62,12 +70,13 @@ async function Security() {
         status={
           score === checks.length
             ? { label: 'Protección alta', tone: 'success' }
-            : score === 2
+            : score >= 3
               ? { label: 'Protección media', tone: 'warning' }
               : { label: 'Protección básica', tone: 'warning' }
         }
         checks={checks}
       />
+      <MfaCard status={mfa} />
       <Card id="contrasena" className="scroll-mt-20">
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
