@@ -111,5 +111,31 @@ export function splitNet(
   for (const { currency, amount } of advances) {
     balance.set(currency, (balance.get(currency) ?? 0n) - toCents(amount));
   }
-  return { rule, owner: list(owner), driver: list(driver), driverBalance: list(balance) };
+  const driverBalance = list(balance);
+  return {
+    rule,
+    owner: list(owner),
+    driver: list(driver),
+    driverBalance,
+    carried: [],
+    accumulated: driverBalance,
+    settledThrough: null,
+    settlementId: null,
+  };
+}
+
+/** Adds the balances carried from earlier days to the day's: `carried` and `accumulated`. */
+export function withCarry(
+  split: DayCloseSplit,
+  carried: Amounts,
+  settled: { id: string; throughDay: string } | null,
+): DayCloseSplit {
+  const nonZero = (rows: Amounts) => rows.filter((r) => Number(r.amount) !== 0);
+  return {
+    ...split,
+    carried: nonZero(mergeAmounts(carried)),
+    accumulated: nonZero(mergeAmounts(carried, split.driverBalance)),
+    settledThrough: settled?.throughDay ?? null,
+    settlementId: settled?.id ?? null,
+  };
 }

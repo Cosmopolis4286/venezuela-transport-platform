@@ -1317,6 +1317,13 @@
       "when": 1798428479688,
       "tag": "0187_paquetes_extender_vigencia",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1798431866777,
+      "tag": "0188_saldo_del_conductor",
+      "breakpoints": true
     }
   ]
 }

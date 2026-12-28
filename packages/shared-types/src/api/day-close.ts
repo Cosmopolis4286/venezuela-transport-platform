@@ -55,6 +55,33 @@ export interface DayCloseSplit {
   driver: CashAmount[];
   /** The driver's share minus the advances given that day: negative, the driver owes the difference. */
   driverBalance: CashAmount[];
+  /** What the driver owed (negative) or was owed from the earlier days not yet settled (ADR-331). */
+  carried: CashAmount[];
+  /** `carried` plus `driverBalance`: where the account stands at the end of this day. */
+  accumulated: CashAmount[];
+  /** The last day the owner and driver squared up; days before it are not carried. */
+  settledThrough: string | null;
+  /** The settlement that marks `settledThrough`, to undo it. */
+  settlementId: string | null;
+}
+
+/** Days before the one asked that the carried balance looks back at most (ADR-331). */
+export const CARRY_DAYS_LIMIT = 31;
+
+/** `POST /organizations/:id/vehicles/:vehicleId/balance-settlements` (`finance.manage`). */
+export interface CreateBalanceSettlementRequest {
+  /** Every day up to and including this one counts as squared up. */
+  throughDay: string;
+  note?: string;
+}
+
+/** Owner and driver squared up the account of a vehicle through a day (ADR-331). */
+export interface BalanceSettlement {
+  id: string;
+  vehicleId: string;
+  throughDay: string;
+  note: string | null;
+  createdAt: string;
 }
 
 /**

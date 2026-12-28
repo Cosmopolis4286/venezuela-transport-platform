@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { LoadingBlock } from '@/components/ui/loading-block';
 import { apiFetch } from '@/lib/server/api';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { settleBalance, undoSettlement } from '../vehicles/actions';
 import { describeRule } from '../vehicles/vehicle-split';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { shiftDate } from '@/lib/trips';
@@ -71,7 +73,10 @@ async function DayCloseView({
 }) {
   const { organizationId } = await params;
   const { date: rawDate } = await searchParams;
-  const { organization } = await requireOrganizationPermission(organizationId, 'finance.view');
+  const { organization, permissions } = await requireOrganizationPermission(
+    organizationId,
+    'finance.view',
+  );
   const today = todayInVenezuela();
   const date = isCalendarDate(rawDate) ? rawDate : today;
   const base = `/portal/organizations/${organization.id}`;
@@ -161,7 +166,14 @@ async function DayCloseView({
             />
           </PortalStats>
           {report.units.map((unit) => (
-            <UnitCard key={unit.vehicleId ?? 'none'} unit={unit} base={base} />
+            <UnitCard
+              key={unit.vehicleId ?? 'none'}
+              unit={unit}
+              base={base}
+              organizationId={organization.id}
+              date={date}
+              canManage={permissions.includes('finance.manage')}
+            />
           ))}
         </>
       )}
@@ -169,7 +181,19 @@ async function DayCloseView({
   );
 }
 
-function UnitCard({ unit, base }: { unit: DayCloseUnit; base: string }) {
+function UnitCard({
+  unit,
+  base,
+  organizationId,
+  date,
+  canManage,
+}: {
+  unit: DayCloseUnit;
+  base: string;
+  organizationId: string;
+  date: string;
+  canManage: boolean;
+}) {
   const title = unit.vehicleId
     ? `${unit.plate ?? '—'}${unit.label ? ` · ${unit.label}` : ''}`
     : 'Salidas sin vehículo asignado';
@@ -255,7 +279,71 @@ function UnitCard({ unit, base }: { unit: DayCloseUnit; base: string }) {
                   }
                 />
               ) : null}
+              {unit.split.carried.length ? (
+                <Line
+                  label="Saldo que trae de días anteriores"
+                  rows={unit.split.carried}
+                  note={
+                    unit.split.carried.some((r) => Number(r.amount) < 0) ? 'debe' : 'a su favor'
+                  }
+                />
+              ) : null}
+              {unit.split.carried.length || unit.split.accumulated.length ? (
+                <Line
+                  label="Saldo del conductor al cierre"
+                  rows={unit.split.accumulated}
+                  strong
+                  note={
+                    unit.split.accumulated.some((r) => Number(r.amount) < 0)
+                      ? 'debe la diferencia'
+                      : undefined
+                  }
+                />
+              ) : null}
               <p className="pt-1 text-xs text-muted-foreground">{describeRule(unit.split.rule)}.</p>
+              {unit.split.settledThrough ? (
+                <p className="text-xs text-muted-foreground">
+                  Cuentas saldadas hasta el {unit.split.settledThrough}.
+                </p>
+              ) : null}
+              {canManage && unit.vehicleId ? (
+                <div className="flex flex-wrap gap-2 pt-2 print:hidden">
+                  <ActionForm
+                    action={settleBalance}
+                    hidden={{ organizationId, vehicleId: unit.vehicleId, throughDay: date }}
+                  >
+                    <SubmitButton
+                      confirm="El saldo del conductor hasta este día deja de arrastrarse a los días siguientes."
+                      confirmTitle="¿Saldar las cuentas?"
+                      confirmLabel="Sí, saldar"
+                      size="sm"
+                      variant="outline"
+                    >
+                      Saldar cuentas hasta este día
+                    </SubmitButton>
+                  </ActionForm>
+                  {unit.split.settlementId ? (
+                    <ActionForm
+                      action={undoSettlement}
+                      hidden={{
+                        organizationId,
+                        vehicleId: unit.vehicleId,
+                        settlementId: unit.split.settlementId,
+                      }}
+                    >
+                      <SubmitButton
+                        confirm="El saldo vuelve a arrastrarse desde los días anteriores."
+                        confirmTitle="¿Reabrir el saldo?"
+                        confirmLabel="Sí, reabrir"
+                        size="sm"
+                        variant="ghost"
+                      >
+                        Deshacer el saldo
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </div>
+              ) : null}
             </>
           ) : unit.vehicleId ? (
             <p className="pt-2 text-xs text-muted-foreground print:hidden">

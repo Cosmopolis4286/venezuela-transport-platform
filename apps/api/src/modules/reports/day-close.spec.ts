@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SplitRule } from '@vtp/shared-types';
-import { buildUnit, splitNet, type TripFigures } from './day-close.js';
+import { buildUnit, splitNet, withCarry, type TripFigures } from './day-close.js';
 
 const trip = (over: Partial<TripFigures['trip']> = {}): TripFigures['trip'] => ({
   tripId: 't',
@@ -183,5 +183,32 @@ describe('advances in the day close', () => {
     expect(
       buildUnit(who, withTrip, [], [], percent('60'), net('1000.00', 'VES')).split?.driverBalance,
     ).toEqual([...net('40.00'), ...net('-1000.00', 'VES')]);
+  });
+});
+
+describe('withCarry', () => {
+  const split = buildUnit(
+    who,
+    [{ ...none, trip: trip(), appSales: net('100.00') }],
+    [],
+    [],
+    percent('60'),
+    net('55.00'),
+  ).split!;
+
+  it('adds the earlier balance to the day and drops what comes to zero', () => {
+    // Today the driver is left with 40.00 - 55.00 = -15.00; owing 20.00 from before.
+    expect(withCarry(split, net('-20.00'), null)).toMatchObject({
+      driverBalance: net('-15.00'),
+      carried: net('-20.00'),
+      accumulated: net('-35.00'),
+      settledThrough: null,
+    });
+    expect(withCarry(split, net('15.00'), { id: 's', throughDay: '2026-12-20' })).toMatchObject({
+      accumulated: [],
+      settledThrough: '2026-12-20',
+      settlementId: 's',
+    });
+    expect(withCarry(split, [], null).carried).toEqual([]);
   });
 });
