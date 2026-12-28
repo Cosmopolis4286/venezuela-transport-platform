@@ -4652,3 +4652,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** No se bloquea ni se separa: un conductor también viaja, y obligarlo a abrir una segunda cuenta rompería la simplicidad para usuarios con poca experiencia digital. Para evitar confusión, la pantalla «Mi cuenta» de la app de pasajeros muestra, solo a quien trabaja con alguna empresa, con cuáles y que para atender viajes use la app VTP Transportistas con la misma cuenta. Se revisó además que el bloqueo de una cuenta (ADR-078) es por usuario: corta el inicio de sesión, el refresco y las sesiones en las dos apps, y que ningún rol de empresa da descuentos ni comisiones al comprar un boleto.
 
 **Consecuencias.** Un invitado no hace la consulta. Si la consulta falla, la tarjeta simplemente no aparece. Si algún día un empleado tuviera tarifa o comisión propia, el cobro tendría que distinguir a quien compra de quien opera.
+
+## ADR-356 — Barras de desplazamiento con identidad y que siguen el tema
+
+**Contexto.** Las barras de desplazamiento eran las del navegador: gruesas, grises y claras aun con el tema oscuro (ADR-345), porque la página no declaraba su `color-scheme`.
+
+**Decisión.** `globals.css` declara `color-scheme: light` / `dark` según el tema (los controles nativos también lo siguen) y da a todas las barras un diseño propio: delgadas, sin pista, con el verde azulado de la marca (más claro en oscuro). Se usan las propiedades estándar (`scrollbar-width`, `scrollbar-color`) y, para navegadores sin ellas, los pseudoelementos de WebKit con el mismo aspecto.
+
+**Consecuencias.** Se aplica a toda la web (también al sitio público, que no tiene tema oscuro). El color del pulgar sale de `--scroll-thumb`; para cambiarlo, se cambia ahí. Al pasar el cursor solo cambia de color en el fallback de WebKit. Revisado por código, no en un navegador.
