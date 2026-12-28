@@ -1,5 +1,5 @@
 import { Badge, Banner, Body, Button, Card, Heading, Row, Screen } from '@vtp/mobile-core';
-import { localTime, longDate } from '@vtp/shared-types';
+import { localTime, longDate, toNetworkIso } from '@vtp/shared-types';
 import { View } from 'react-native';
 import { TicketQr } from '@/components/ticket-qr';
 import { TicketLockGate } from '@/components/ticket-lock-gate';
@@ -20,7 +20,10 @@ export function SavedTicketsView({ onBack }: { onBack?: () => void }) {
       <Body muted>{t.saved.intro}</Body>
       {saved.savedAt ? (
         <Body muted>
-          {t.saved.savedAt(longDate(saved.savedAt, locale), localTime(saved.savedAt))}
+          {t.saved.savedAt(
+            longDate(toNetworkIso(saved.savedAt), locale),
+            localTime(toNetworkIso(saved.savedAt)),
+          )}
         </Body>
       ) : null}
       {saved.bookings.length === 0 ? <Banner tone="info">{t.saved.none}</Banner> : null}

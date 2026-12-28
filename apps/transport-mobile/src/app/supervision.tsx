@@ -1,7 +1,7 @@
 import {
   BOARDING_ISSUE_LABELS,
   PROBLEM_KIND_LABELS,
-  localTime,
+  networkClock,
   todayInVenezuela,
   type BoardingIssue,
   type ProblemReport,
@@ -63,7 +63,7 @@ function TripCard({ trip, organizationId }: { trip: TripSummary; organizationId:
         {trip.vehicle ? trip.vehicle.plate : 'Sin vehículo'} ·{' '}
         {trip.driver ? driverName(trip.driver) : 'Sin conductor'}
       </Body>
-      {trip.departedAt ? <Body muted>Salió a las {localTime(trip.departedAt)}</Body> : null}
+      {trip.departedAt ? <Body muted>Salió a las {networkClock(trip.departedAt)}</Body> : null}
       {trip.cancellation ? <Body muted>{trip.cancellation.reason}</Body> : null}
       {open ? (
         <Boarding organizationId={organizationId} tripId={trip.id} />

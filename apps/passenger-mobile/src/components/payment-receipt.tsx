@@ -1,4 +1,4 @@
-import { formatPaymentAmount, localTime, type Locale, type Payment } from '@vtp/shared-types';
+import { formatPaymentAmount, networkClock, type Locale, type Payment } from '@vtp/shared-types';
 import { Body, Card, Subheading } from '@vtp/mobile-core';
 
 const copy: Record<
@@ -102,7 +102,7 @@ export function PaymentReceipt({ payment, locale }: { payment: Payment; locale: 
       ) : null}
       {payment.confirmedAt ? (
         <Body>
-          {t.confirmedAt}: {localTime(payment.confirmedAt)}
+          {t.confirmedAt}: {networkClock(payment.confirmedAt)}
         </Body>
       ) : null}
       {hasRefund && payment.refundAmount ? (
@@ -112,7 +112,7 @@ export function PaymentReceipt({ payment, locale }: { payment: Payment; locale: 
       ) : null}
       {payment.refundedAt ? (
         <Body>
-          {t.refundDate}: {localTime(payment.refundedAt)}
+          {t.refundDate}: {networkClock(payment.refundedAt)}
         </Body>
       ) : null}
       {payment.refundReference ? (
@@ -130,7 +130,7 @@ export function PaymentReceipt({ payment, locale }: { payment: Payment; locale: 
           ) : null}
           {payment.excessRefundedAt ? (
             <Body>
-              {t.excessDate}: {localTime(payment.excessRefundedAt)}
+              {t.excessDate}: {networkClock(payment.excessRefundedAt)}
             </Body>
           ) : null}
           {payment.excessRefundReference ? (
