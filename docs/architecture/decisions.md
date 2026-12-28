@@ -4653,6 +4653,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un invitado no hace la consulta. Si la consulta falla, la tarjeta simplemente no aparece. Si algún día un empleado tuviera tarifa o comisión propia, el cobro tendría que distinguir a quien compra de quien opera.
 
+## ADR-357 — Barras de desplazamiento con identidad y que siguen el tema
+
+**Contexto.** Las barras de desplazamiento eran las del navegador: gruesas, grises y claras aun con el tema oscuro (ADR-345), porque la página no declaraba su `color-scheme`.
+
+**Decisión.** `globals.css` declara `color-scheme: light` / `dark` según el tema (los controles nativos también lo siguen) y da a todas las barras un diseño propio: delgadas, sin pista, con el verde azulado de la marca (más claro en oscuro). Se usan las propiedades estándar (`scrollbar-width`, `scrollbar-color`) y, para navegadores sin ellas, los pseudoelementos de WebKit con el mismo aspecto.
+
+**Consecuencias.** Se aplica a toda la web (también al sitio público, que no tiene tema oscuro). El color del pulgar sale de `--scroll-thumb`; para cambiarlo, se cambia ahí. Al pasar el cursor solo cambia de color en el fallback de WebKit. Revisado por código, no en un navegador.
+
 ## ADR-356 — Kit de diseño nuevo de las apps móviles: acción principal única, listas agrupadas y encabezado claro
 
 **Contexto.** La auditoría de las dos apps mostró una jerarquía plana: pilas de botones y enlaces subrayados, tarjetas con borde duro, una barra navy en cada pantalla y botones de 46 pt. Para quien tiene poca experiencia digital (y para el conductor, que usa la app en movimiento y con sol) no se distinguía lo principal de lo secundario.
