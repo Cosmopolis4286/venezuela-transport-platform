@@ -28,7 +28,14 @@ const STATUS_STYLE = { open: 'warning', answered: 'success', closed: 'secondary'
  * their answers (so the person always knows where theirs stands), WhatsApp as the quick way, and
  * the news. The platform edits the content in the admin panel.
  */
-export async function HelpCenter({ audience }: { audience: HelpAudience }) {
+export async function HelpCenter({
+  audience,
+  organizationId,
+}: {
+  audience: HelpAudience;
+  /** The company whose portal this is: requests about «Mi empresa» name it. */
+  organizationId?: string;
+}) {
   const number = (await getSupport()).whatsapp;
   const [entries, tickets] = await Promise.all([
     apiRequest<HelpEntry[]>(`/help?audience=${audience}&locale=es`, { auth: false }),
@@ -147,7 +154,7 @@ export async function HelpCenter({ audience }: { audience: HelpAudience }) {
               {SUPPORT_RESPONSE_HINT}
             </CardDescription>
           </div>
-          <SupportRequestForm />
+          <SupportRequestForm organizationId={organizationId} />
           {number ? (
             <p className="text-sm text-muted-foreground">
               ¿Es urgente?{' '}

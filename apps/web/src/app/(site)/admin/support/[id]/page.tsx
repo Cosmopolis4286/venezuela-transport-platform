@@ -74,6 +74,11 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
             {' · '}Escribe desde la app{' '}
             {ticket.app === 'transport' ? 'de transporte' : 'de pasajeros / web'}
           </p>
+          {ticket.organization ? (
+            <p>
+              Empresa: <span className="font-medium">{ticket.organization.name}</span>
+            </p>
+          ) : null}
           {ticket.bookingCode ? (
             <p>
               Reserva:{' '}

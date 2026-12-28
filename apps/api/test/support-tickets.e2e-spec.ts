@@ -10,10 +10,12 @@ import type {
   SupportTicketDetail,
   SupportTicketSummary,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { RetentionService } from '../src/modules/retention/retention.service.js';
+import { supportTickets } from '../src/modules/support/support-tickets.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -231,6 +233,19 @@ describe.runIf(expectDatabase)('Support tickets (e2e)', () => {
       .expect(429);
     expect(tooMany.body.error.reason).toBe('SUPPORT_TOO_MANY_OPEN');
 
+    // Reopening counts like opening: close one, open another, and the closed one stays closed.
+    await http()
+      .post(`/api/v1/me/support/tickets/${first.id}/close`)
+      .set('Authorization', me.auth)
+      .expect(201);
+    await open(me.auth);
+    const reopen = await http()
+      .post(`/api/v1/me/support/tickets/${first.id}/messages`)
+      .set('Authorization', me.auth)
+      .send({ body: 'Quiero reabrirla' })
+      .expect(429);
+    expect(reopen.body.error.reason).toBe('SUPPORT_TOO_MANY_OPEN');
+
     // A booking code that is not the person's own is refused.
     const fresh = await person();
     const refused = await http()
@@ -244,5 +259,78 @@ describe.runIf(expectDatabase)('Support tickets (e2e)', () => {
       })
       .expect(409);
     expect(refused.body.error.reason).toBe('SUPPORT_NOT_YOUR_BOOKING');
+  });
+
+  it('names the company a request is about, and erases old closed requests', async () => {
+    const staff = await person('support');
+    const company = async (auth: string) =>
+      (
+        await http()
+          .post('/api/v1/organizations')
+          .set('Authorization', auth)
+          .send({
+            type: 'tourism_operator',
+            legalName: `Empresa Soporte ${randomUUID().slice(0, 6)}`,
+            rif: `J-${Math.floor(10_000_000 + Math.random() * 80_000_000)}-3`,
+          })
+          .expect(201)
+      ).body.organization as { id: string; legalName: string };
+
+    // The only company of the person is taken without asking.
+    const owner = await person();
+    const mine = await company(owner.auth);
+    const about = await open(owner.auth, { category: 'organization' });
+    const detail = (
+      await http()
+        .get(`/api/v1/admin/support/tickets/${about.id}`)
+        .set('Authorization', staff.auth)
+        .expect(200)
+    ).body as AdminSupportTicketDetail;
+    expect(detail.organization).toEqual({ id: mine.id, name: mine.legalName });
+    const inbox = (
+      await http().get('/api/v1/admin/support/tickets').set('Authorization', staff.auth).expect(200)
+    ).body as AdminSupportTicketSummary[];
+    expect(inbox.find((row) => row.id === about.id)?.organization?.name).toBe(mine.legalName);
+
+    // Someone else's company is refused; another topic never carries one.
+    const stranger = await company((await person()).auth);
+    const refused = await http()
+      .post('/api/v1/me/support/tickets')
+      .set('Authorization', owner.auth)
+      .send({
+        category: 'organization',
+        subject: 'Otra empresa',
+        body: 'Texto de prueba',
+        organizationId: stranger.id,
+      })
+      .expect(409);
+    expect(refused.body.error.reason).toBe('SUPPORT_NOT_YOUR_ORGANIZATION');
+    const payment = await open(owner.auth, { organizationId: mine.id });
+    const paymentDetail = (
+      await http()
+        .get(`/api/v1/admin/support/tickets/${payment.id}`)
+        .set('Authorization', staff.auth)
+        .expect(200)
+    ).body as AdminSupportTicketDetail;
+    expect(paymentDetail.organization).toBeNull();
+
+    // Closed for over two years: erased with its messages. Closed recently: kept.
+    for (const ticket of [about, payment]) {
+      await http()
+        .post(`/api/v1/me/support/tickets/${ticket.id}/close`)
+        .set('Authorization', owner.auth)
+        .expect(201);
+    }
+    const { db } = app.get(DatabaseService);
+    await db
+      .update(supportTickets)
+      .set({ closedAt: sql`now() - interval '3 years'` })
+      .where(eq(supportTickets.id, about.id));
+    await app.get(RetentionService).sweep();
+    const left = await db
+      .select({ id: supportTickets.id })
+      .from(supportTickets)
+      .where(inArray(supportTickets.id, [about.id, payment.id]));
+    expect(left).toEqual([{ id: payment.id }]);
   });
 });

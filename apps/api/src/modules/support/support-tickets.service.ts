@@ -21,6 +21,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { bookings } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { assertNotGuest } from '../identity/guest.service.js';
+import { memberships, organizations } from '../organizations/organizations.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import {
@@ -134,6 +135,10 @@ export class SupportTicketsService {
       }
       bookingId = booking.id;
     }
+    const organizationId =
+      input.category === 'organization'
+        ? await this.organizationOf(userId, input.organizationId)
+        : null;
     const ticket = await this.database.db.transaction(async (tx) => {
       const [created] = await tx
         .insert(supportTickets)
@@ -145,6 +150,7 @@ export class SupportTicketsService {
           category: input.category,
           subject,
           bookingId,
+          organizationId,
         })
         .returning();
       await tx
@@ -161,6 +167,42 @@ export class SupportTicketsService {
       metadata: { category: input.category },
     });
     return this.getMine(auth, ticket.id);
+  }
+
+  /**
+   * The company a request is about: the one the person chose among their own, or the only one
+   * they belong to. Several and none chosen, or none at all: unknown (support asks).
+   */
+  private async organizationOf(userId: string, chosen?: string): Promise<string | null> {
+    const own = await this.database.db
+      .select({ id: memberships.organizationId })
+      .from(memberships)
+      .where(eq(memberships.userId, userId));
+    if (chosen) {
+      if (!own.some((entry) => entry.id === chosen)) {
+        throw ApiException.conflict('That company is not yours', 'SUPPORT_NOT_YOUR_ORGANIZATION');
+      }
+      return chosen;
+    }
+    return own.length === 1 ? own[0]!.id : null;
+  }
+
+  private async organizationNames(ids: (string | null)[]): Promise<Map<string, string>> {
+    const known = [...new Set(ids.filter((id): id is string => id !== null))];
+    if (known.length === 0) return new Map();
+    const rows = await this.database.db
+      .select({
+        id: organizations.id,
+        legalName: organizations.legalName,
+        tradeName: organizations.tradeName,
+      })
+      .from(organizations)
+      .where(inArray(organizations.id, known));
+    return new Map(rows.map((row) => [row.id, row.tradeName ?? row.legalName]));
+  }
+
+  private organizationRef(id: string | null, names: Map<string, string>) {
+    return id && names.has(id) ? { id, name: names.get(id)! } : null;
   }
 
   async listMine(auth: Authenticated): Promise<SupportTicketSummary[]> {
@@ -213,6 +255,21 @@ export class SupportTicketsService {
     const row = await this.ownTicket(auth, id);
     const body = bodyInput.trim();
     if (!body) throw new ApiException('VALIDATION_FAILED', 'Write a message', 400);
+    if (row.status === 'closed') {
+      // Reopening counts like opening: the cap of open requests holds.
+      const [open] = await this.database.db
+        .select({ total: count() })
+        .from(supportTickets)
+        .where(and(eq(supportTickets.userId, auth.user.id), ne(supportTickets.status, 'closed')));
+      if ((open?.total ?? 0) >= SUPPORT_MAX_OPEN_TICKETS) {
+        throw new ApiException(
+          'RATE_LIMITED',
+          'Too many open requests',
+          HttpStatus.TOO_MANY_REQUESTS,
+          'SUPPORT_TOO_MANY_OPEN',
+        );
+      }
+    }
     if (row.status === 'open') {
       // Several messages in a row with no answer is a person waiting, or someone flooding.
       const thread = await this.database.db
@@ -314,10 +371,12 @@ export class SupportTicketsService {
           .groupBy(supportMessages.ticketId)
       : [];
     const totals = new Map(counts.map((entry) => [entry.ticketId, entry.total]));
+    const companies = await this.organizationNames(rows.map((row) => row.ticket.organizationId));
     return rows.map((row) => ({
       ...this.summary(row.ticket, null),
       unread: false,
       requester: { id: row.ticket.userId, name: fullName(row) },
+      organization: this.organizationRef(row.ticket.organizationId, companies),
       messageCount: totals.get(row.ticket.id) ?? 0,
     }));
   }
@@ -340,6 +399,10 @@ export class SupportTicketsService {
       ...base,
       bookingCode: await this.bookingCode(row.ticket.bookingId),
       bookingId: row.ticket.bookingId,
+      organization: this.organizationRef(
+        row.ticket.organizationId,
+        await this.organizationNames([row.ticket.organizationId]),
+      ),
       app: row.ticket.app === 'transport' ? 'transport' : 'passenger',
       messages: messages.map(message),
       rating:

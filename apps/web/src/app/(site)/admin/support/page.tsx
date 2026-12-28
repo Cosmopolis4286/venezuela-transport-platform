@@ -90,6 +90,7 @@ async function Inbox({
                   <span className="truncate font-medium">{ticket.subject}</span>
                   <span className="text-xs text-muted-foreground">
                     <span className="font-mono">{ticket.code}</span> · {ticket.requester.name} ·{' '}
+                    {ticket.organization ? `${ticket.organization.name} · ` : ''}
                     {SUPPORT_CATEGORY_LABELS[ticket.category]} · {ticket.messageCount} mensaje
                     {ticket.messageCount === 1 ? '' : 's'} · {formatDateTime(ticket.updatedAt)}
                   </span>
