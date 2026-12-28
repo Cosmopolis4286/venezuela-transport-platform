@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
 import { formatCountdown, suggestEmail } from '@/lib/login-hints';
 import { loginWithPassword, type PasswordState } from '../actions';
+import { Turnstile } from './turnstile';
 import { useCountdown } from './use-remembered';
 
 export function PasswordForm({ next, onUseCode }: { next: string; onUseCode: () => void }) {
@@ -24,8 +25,16 @@ export function PasswordForm({ next, onUseCode }: { next: string; onUseCode: () 
   // A lockout counts down on screen; the button comes back by itself when it ends.
   const locked = useCountdown(state.lockedForSeconds, state);
   const invalid = Boolean(state.error);
+  // A captcha answer is good once: a fresh widget after every attempt.
+  const [round, setRound] = useState(0);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      action={(formData) => {
+        setRound((value) => value + 1);
+        action(formData);
+      }}
+      className="flex flex-col gap-4"
+    >
       <input type="hidden" name="next" value={next} />
       <Field label="Correo" htmlFor="email">
         <Input
@@ -68,6 +77,7 @@ export function PasswordForm({ next, onUseCode }: { next: string; onUseCode: () 
           aria-describedby={invalid ? 'login-error' : undefined}
         />
       </Field>
+      {state.captchaRequired ? <Turnstile key={round} /> : null}
       {state.error ? (
         <Alert
           variant="destructive"

@@ -11,6 +11,7 @@ import { AccountDeletionService } from './account-deletion.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { CaptchaService } from './captcha.service.js';
 import { GuestService } from './guest.service.js';
 import { TokenService } from './crypto/token.service.js';
 import { MeController } from './me.controller.js';
@@ -38,6 +39,7 @@ import { UsersService } from './users.service.js';
   providers: [
     AccountDeletionService,
     AuthService,
+    CaptchaService,
     MfaService,
     GuestService,
     UsersService,

@@ -28,6 +28,8 @@ export interface PasswordState extends FormState {
   suggestCode?: boolean;
   /** The sign-in is locked: seconds until the next try (the form counts them down). */
   lockedForSeconds?: number;
+  /** After several wrong passwords the next attempt needs the captcha (ADR-354). */
+  captchaRequired?: boolean;
 }
 
 export async function loginWithPassword(_: FormState, form: FormData): Promise<PasswordState> {
@@ -42,6 +44,7 @@ export async function loginWithPassword(_: FormState, form: FormData): Promise<P
         email: text(form, 'email'),
         password: String(form.get('password') ?? ''),
         client: 'web',
+        captchaToken: text(form, 'cf-turnstile-response') || undefined,
       },
     });
   } catch (error) {
@@ -53,6 +56,7 @@ export async function loginWithPassword(_: FormState, form: FormData): Promise<P
         error: error_,
         suggestCode: error_ !== base.error,
         lockedForSeconds: error.status === 429 ? error.retryAfterSeconds : undefined,
+        captchaRequired: error.reason === 'CAPTCHA_REQUIRED',
       };
     }
     return failure(error);
