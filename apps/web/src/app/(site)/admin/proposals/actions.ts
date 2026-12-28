@@ -7,7 +7,7 @@ import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
 
-// The API restricts these routes to platform administrators (ADR-331).
+// The API restricts these routes to platform administrators (ADR-332).
 
 const RULES = {
   VALIDATION_FAILED:

@@ -1,5 +1,5 @@
 /**
- * Proposals to a transport company (ADR-331): the platform's staff keep the data of one company
+ * Proposals to a transport company (ADR-332): the platform's staff keep the data of one company
  * (name, RIF, routes, commission, dates…) and print from it the pilot agreement, the commercial
  * proposal and the "what to bring" sheet. Nothing here is sent to the company; it is paper.
  */

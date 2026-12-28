@@ -57,7 +57,9 @@ async function Reviews({ params }: { params: Promise<{ lang: string; organizatio
             </p>
             {review.comment ? <p>{review.comment}</p> : null}
             <p className="text-xs text-muted-foreground">
-              {new Date(review.createdAt).toLocaleDateString()}
+              {new Date(review.createdAt).toLocaleDateString(undefined, {
+                timeZone: 'America/Caracas',
+              })}
             </p>
           </CardContent>
         </Card>

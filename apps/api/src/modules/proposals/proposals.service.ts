@@ -10,7 +10,7 @@ import { proposals, type ProposalRow } from './proposals.schema.js';
 
 const notFound = () => new ApiException('NOT_FOUND', 'Proposal not found', HttpStatus.NOT_FOUND);
 
-/** Proposals printed for transport companies (ADR-331): plain create, read, edit and delete. */
+/** Proposals printed for transport companies (ADR-332): plain create, read, edit and delete. */
 @Injectable()
 export class ProposalsService {
   constructor(

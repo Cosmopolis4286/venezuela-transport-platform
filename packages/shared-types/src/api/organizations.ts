@@ -257,7 +257,7 @@ export const PLATFORM_PERMISSIONS = [
   'finance.manage',
   /** Trip pack products. */
   'products.manage',
-  /** Proposals and agreements printed for transport companies (ADR-331). */
+  /** Proposals and agreements printed for transport companies (ADR-332). */
   'proposals.manage',
   /** See and attend the emergency alerts (SOS) sent from taxi and motorcycle rides (ADR-043). */
   'safety.manage',

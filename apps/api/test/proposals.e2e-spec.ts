@@ -34,7 +34,7 @@ const INPUT: ProposalInput = {
   city: 'Tucupita',
 };
 
-/** Proposals printed for transport companies (ADR-331): administrators only. */
+/** Proposals printed for transport companies (ADR-332): administrators only. */
 describe.runIf(expectDatabase)('Proposals (e2e)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());

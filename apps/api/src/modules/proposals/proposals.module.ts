@@ -4,7 +4,7 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { ProposalsController } from './proposals.controller.js';
 import { ProposalsService } from './proposals.service.js';
 
-/** Proposals and agreements printed for transport companies (ADR-331). */
+/** Proposals and agreements printed for transport companies (ADR-332). */
 @Module({
   imports: [IdentityModule, AuditModule],
   controllers: [ProposalsController],

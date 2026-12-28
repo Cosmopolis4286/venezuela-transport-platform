@@ -18,7 +18,7 @@ export const proposalSettlementFrequency = pgEnum(
 
 /**
  * What staff know about one transport company, to print the pilot agreement, the commercial
- * proposal and the "what to bring" sheet (ADR-331). Only paper: nothing reads it but the admin.
+ * proposal and the "what to bring" sheet (ADR-332). Only paper: nothing reads it but the admin.
  */
 export const proposals = pgTable('proposals', {
   id: uuid().primaryKey().defaultRandom(),

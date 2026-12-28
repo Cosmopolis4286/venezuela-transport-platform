@@ -23,7 +23,7 @@ export default function ProposalsPage() {
   );
 }
 
-/** Proposals printed for transport companies (ADR-331): administrators only. */
+/** Proposals printed for transport companies (ADR-332): administrators only. */
 async function Proposals() {
   await requirePlatformPermission('proposals.manage');
   const list = await apiFetch<ProposalSummary[]>('/admin/proposals');
