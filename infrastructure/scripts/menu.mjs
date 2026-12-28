@@ -41,6 +41,8 @@ import {
   nodeFits,
   shQuote,
   tail,
+  phoneReachable,
+  tunnelFailedToStart,
 } from './menu-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -1149,6 +1151,7 @@ async function phoneNetworkCheck(address) {
       ),
     );
   }
+  return phoneReachable(phoneNetworkState());
 }
 
 /** The `VTP phone *` allow rules the menu created (enabled or not); null when PowerShell fails. */
@@ -1298,6 +1301,7 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
   );
   // Expo reads the keyboard (QR, `a`, `r`, login): the menu lets go of it.
   releaseInput();
+  const startedAt = Date.now();
   const mobile = spawn('pnpm', [viaTunnel ? `tunnel:${key}` : `dev:${key}`], {
     cwd: ROOT,
     stdio: 'inherit',
@@ -1328,7 +1332,11 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
       if (signal && signal !== 'SIGINT') {
         reject(new StepError(`Expo terminó por la señal ${signal}.`));
       } else if (code !== 0) {
-        reject(new StepError(`Expo terminó con código ${code ?? 'desconocido'}.`));
+        const error = new StepError(`Expo terminó con código ${code ?? 'desconocido'}.`);
+        // The tunnel (login, ngrok, no Internet) died on start: the caller falls back to Wi-Fi.
+        error.tunnelFailed =
+          viaTunnel && tunnelFailedToStart({ code, signal, elapsedMs: Date.now() - startedAt });
+        reject(error);
       } else {
         resolve();
       }
@@ -1340,8 +1348,20 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
 function tunnel(key) {
   const app = MOBILE_APPS[key];
   return async () => {
-    if (!(await expoLogin(app))) return;
-    await serveMobileTunnel(key);
+    if (!(await expoLogin(app))) {
+      warn(
+        'Sin cuenta de Expo no hay túnel: sigo por Wi-Fi (el teléfono y la PC en la misma red).',
+      );
+      await serveMobileTunnel(key, { viaTunnel: false });
+      return;
+    }
+    try {
+      await serveMobileTunnel(key);
+    } catch (error) {
+      if (!error?.tunnelFailed) throw error;
+      warn('El túnel de Expo no arrancó. Sigo por Wi-Fi (el teléfono y la PC en la misma red).');
+      await serveMobileTunnel(key, { viaTunnel: false });
+    }
   };
 }
 
@@ -1366,13 +1386,43 @@ async function serveAll() {
         REACT_NATIVE_PACKAGER_HOSTNAME: address,
       }
     : {};
+  let reachable = Boolean(address);
   if (address) {
     step('Teléfonos en la misma Wi-Fi: ' + address);
     noteOtherAddresses(address);
     console.log(dim('  No expongas esta API en redes Wi-Fi públicas ni directamente a Internet.'));
-    await phoneNetworkCheck(address);
+    reachable = await phoneNetworkCheck(address);
   } else if (!declined) {
     warn('Sin red privada: las apps móviles solo funcionarán en un emulador de esta PC.');
+  }
+  // Probar y caer solo: Wi-Fi si el teléfono puede llegar; si no, el túnel de Expo para Metro (la
+  // API sigue por la red local); y si el túnel no arranca, de vuelta a Wi-Fi.
+  const ports = [...WEB_PORTS, [PORTS.passenger, 'Metro'], [PORTS.transport, 'Metro']];
+  const open = 'http://localhost:3000/es';
+  if (!reachable && (await canTunnel())) {
+    warn('El teléfono no llegaría a Metro por Wi-Fi: abro las apps móviles por el túnel de Expo.');
+    console.log(
+      dim(
+        '  Con túnel, Metro llega desde cualquier red; la API sigue en tu red local (o en el emulador).',
+      ),
+    );
+    const tunnelEnv = { ...env };
+    delete tunnelEnv.REACT_NATIVE_PACKAGER_HOSTNAME;
+    const started = Date.now();
+    try {
+      await serve('Todo (apps móviles por túnel)', 'dev:all:tunnel', ports, open, tunnelEnv);
+      return;
+    } catch (error) {
+      if (
+        !(error instanceof StepError) ||
+        !tunnelFailedToStart({ code: 1, elapsedMs: Date.now() - started })
+      ) {
+        throw error;
+      }
+      warn('El túnel de Expo no arrancó. Sigo por Wi-Fi.');
+    }
+  } else if (!reachable && address) {
+    warn('Sigo por Wi-Fi: sin cuenta de Expo no hay túnel. Revisa los avisos de arriba.');
   }
   if (address) {
     console.log('');
@@ -1386,13 +1436,12 @@ async function serveAll() {
     );
     console.log('');
   }
-  await serve(
-    'Todo',
-    'dev:all',
-    [...WEB_PORTS, [PORTS.passenger, 'Metro'], [PORTS.transport, 'Metro']],
-    'http://localhost:3000/es',
-    env,
-  );
+  await serve('Todo', 'dev:all', ports, open, env);
+}
+
+/** The Expo tunnel needs a signed-in Expo account: true when there is one (offers to sign in). */
+async function canTunnel() {
+  return expoLogin(MOBILE_APPS.passenger);
 }
 
 /** Expo Go on the same Wi-Fi: Metro and the API both by the computer's LAN address, no account. */
@@ -1457,6 +1506,27 @@ async function easBuild(key) {
   console.log(
     dim('  Las variables EXPO_PUBLIC_* del APK salen del entorno "preview" de EAS, no de tu .env.'),
   );
+  // A release APK refuses an http API (parse-env.ts) and a phone cannot reach localhost: without
+  // a public https API in the preview environment the app builds but cannot sign in.
+  const previewEnv = output('npx', [...eas, 'env:list', 'preview']);
+  if (previewEnv !== null) {
+    const line = previewEnv.split(/\r?\n/).find((l) => l.includes('EXPO_PUBLIC_API_BASE_URL'));
+    if (!line) {
+      warn(
+        'El entorno "preview" de EAS no define EXPO_PUBLIC_API_BASE_URL: el APK no sabría a qué API hablar.',
+      );
+      console.log(dim('  Créala con: npx eas-cli env:create --environment preview'));
+    } else if (
+      /https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|http:\/\//.test(line)
+    ) {
+      warn(
+        'EXPO_PUBLIC_API_BASE_URL de "preview" apunta a una dirección local o sin https: un APK de release la rechaza.',
+      );
+      console.log(
+        dim('  Usa la URL https de una API publicada (con tu autorización: puede costar).'),
+      );
+    }
+  }
   // EAS asks questions (the signing key, for one): the menu lets go of the keyboard.
   releaseInput();
   if (
