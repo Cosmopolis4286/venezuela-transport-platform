@@ -4597,6 +4597,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Quedan en español las demás pantallas (viaje y pasajeros, cobros, ganancia, cuenta, ventas en efectivo, operaciones, supervisión, solicitud, ayuda…). Traducciones en/pt-BR sin revisar por un hablante.
 
+## ADR-352 — Tema oscuro del portal: avisos de color y nada de cajas claras
+
+**Contexto.** El botón de tema (ADR-345) activa la clase `dark`, pero los avisos con colores fijos para fondo claro (`bg-amber-50`, `bg-emerald-50`…) se veían como cajas claras brillantes en medio de la pantalla oscura.
+
+**Decisión.** Los avisos y marcas de color del portal y la administración llevan su variante `dark:` (fondo translúcido del mismo color y texto más claro). Se dejan blancos a propósito los documentos para imprimir, los boletos, las pegatinas, los códigos QR y los logos de organización, y la cabecera azul marino de la organización, que ya es oscura.
+
+**Consecuencias.** Al agregar un aviso de color, incluir `dark:bg-<color>-500/15` y `dark:text-<color>-300`. Revisado por código, no en un navegador: si alguna pantalla se ve mal en oscuro, se ajusta.
+
 ## ADR-351 — Pantalla de entrada: cuenta regresiva, casillas de código y panel sin foto de terceros
 
 **Contexto.** La pantalla de inicio de sesión funcionaba pero se sentía plana: tras un bloqueo solo decía «unos minutos», el código era un campo con espaciado, no explicaba por qué pedía entrar y el panel de marca dependía de una foto de Pexels (un tercero que además no carga en entornos con red restringida).

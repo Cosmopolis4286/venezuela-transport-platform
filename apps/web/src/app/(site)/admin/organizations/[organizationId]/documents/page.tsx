@@ -50,7 +50,7 @@ async function Documents({ params }: { params: Promise<{ organizationId: string 
             </CardDescription>
           </div>
           {result.missing.length > 0 ? (
-            <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="rounded-md bg-amber-50 dark:bg-amber-500/15 p-3 text-sm text-amber-900 dark:text-amber-300">
               Faltan por subir:{' '}
               {result.missing.map((k) => ORGANIZATION_DOCUMENT_LABELS[k]).join(', ')}.
             </p>

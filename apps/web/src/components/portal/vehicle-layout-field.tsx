@@ -74,7 +74,7 @@ export function VehicleLayoutField({
               {VEHICLE_BODY_LABELS[effectiveBody(chosen)].toLowerCase()}.
             </p>
             {fits.length && !fits.includes(effectiveBody(chosen)) ? (
-              <p className="text-amber-700">
+              <p className="text-amber-700 dark:text-amber-400">
                 Ojo: este mapa tiene forma de{' '}
                 {VEHICLE_BODY_LABELS[effectiveBody(chosen)].toLowerCase()}, no de la unidad. Revisa
                 que sea el correcto.
