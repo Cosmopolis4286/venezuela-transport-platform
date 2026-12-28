@@ -488,3 +488,7 @@ Bajo el buscador ves las **rutas frecuentes**: tócalas y se busca el viaje de h
 ## Iniciar sesión
 
 La pantalla **recuerda** en tu teléfono o computador si entras con código o con contraseña, y por qué canal recibes el código. Si escribes mal el dominio de tu correo (por ejemplo `gmial.com`) te sugiere la corrección. Con contraseña, cuando te quedan pocos intentos te lo avisa; si se bloquea, te dice **cuántos minutos esperar** y te deja entrar con un código mientras tanto.
+
+### Resultados de la búsqueda (app)
+
+En los resultados, toca **Filtrar y ordenar** para elegir el tipo de transporte, la hora del día, el tipo de servicio y el orden; la tarjeta se pliega de nuevo al tocarlo otra vez y el número de salidas encontradas siempre está a la vista.
