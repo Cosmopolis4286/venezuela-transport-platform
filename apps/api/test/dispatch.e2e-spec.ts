@@ -31,6 +31,7 @@ import {
   type TripSummary,
   type VehicleAvailabilityEntry,
   type VehicleBalance,
+  type DriverVehicleAccount,
   type MovePassengersResult,
   type Booking,
   addDaysIso,
@@ -674,6 +675,17 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         carried: [],
         accumulated: [{ currency: 'USD', amount: '-20.00' }],
       });
+      // --- The driver sees the account of the vehicles they drove lately, nobody else's (ADR-340).
+      const accountsOf = async (auth: string) =>
+        (await http().get('/api/v1/me/vehicle-accounts').set('Authorization', auth).expect(200))
+          .body as DriverVehicleAccount[];
+      const driverAccounts = await accountsOf(driver.auth);
+      expect(driverAccounts.find((a) => a.vehicleId === bus.id)).toMatchObject({
+        plate: bus.plate,
+        accumulated: [{ currency: 'USD', amount: '-20.00' }],
+        rule: { mode: 'quota' },
+      });
+      expect(await accountsOf(dispatcher.auth)).toEqual([]);
       // --- The weekly note to who runs the money about a driver in the red (ADR-339).
       const balanceNotices = async () => {
         await app.get(NotificationsService).settled();

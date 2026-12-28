@@ -348,6 +348,8 @@ casi** o **Vencido**; cuando lo hagas toca **Ya lo hice** y el reloj vuelve a em
 aviso al teléfono una vez cuando se acerca y otra cuando se vence. Sin kilometraje, el aviso cuenta
 solo los días.
 
+**Mi cuenta con la empresa** (menú **Más**): si manejas un carro de una empresa que tiene un reparto acordado con sus conductores (porcentaje del neto o cuota diaria), aquí ves, por cada carro que manejaste este último mes, cuánto **debes** (o te deben) después del reparto y de los vales que te dieron, lo que viene de días anteriores sin saldar y hasta qué día están saldadas las cuentas. Solo es de lectura: la empresa salda las cuentas desde su cierre del día.
+
 ## Estado de las vías
 
 En **Más**, «Estado de las vías» muestra lo que reportan otras personas en los caminos. Lo marcado **Sin verificar** todavía no lo confirma el equipo: tómalo como aviso. Toca «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió. Para reportar, elige qué pasa, escribe dónde es y, si quieres, la ruta afectada y tu ubicación. Máximo 5 reportes por día. En un reporte tuyo puedes «Adjuntar una foto»: solo la ven tú y el equipo hasta que lo verifican, y se borra a los 30 días.

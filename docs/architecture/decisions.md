@@ -4472,3 +4472,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Migración 0190: tipo de aviso `driver_balance_owed` y tabla `driver_balance_digests` (empresa y lunes). Cada hora un chequeo (`DriverBalanceDigestService`, no corre con `NODE_ENV=test`) toma, desde las 8:00 de Venezuela, las empresas con alguna regla de reparto; marca la semana con `on conflict do nothing` **antes** de calcular, así lo calcula una sola instancia por semana, y con el cierre de hoy arma la lista de vehículos con saldo acumulado negativo. Si hay alguno, avisa al dueño y a los roles con `finance.manage` (push y bandeja; sin correo), en es/en/pt-BR. Si nadie debe, no envía nada y no repite esa semana.
 
 **Consecuencias.** Un aviso por semana, no por cada día en rojo, para no insistir; si el servidor estuvo caído el lunes, sale en el primer chequeo siguiente de la semana. Solo cuenta lo no saldado de los últimos 31 días. Quien paga la deuda pone «Saldar cuentas» en el cierre del día; no hay recordatorio al conductor.
+
+## ADR-340 — El conductor ve la cuenta de los carros que maneja
+
+**Contexto.** El saldo del conductor (ADR-330/331) y su aviso al dueño (ADR-339) no le llegaban al propio conductor, que solo lo sabía cuando el dueño se lo decía.
+
+**Decisión.** `GET /me/vehicle-accounts` (solo con sesión; sin permisos de empresa) devuelve, para los vehículos con regla de reparto que la persona manejó en un viaje no cancelado de los últimos 31 días (máximo 5, el más reciente primero), `{ vehicleId, plate, label, organizationName, accumulated, carried, settledThrough, rule }`: dónde está la cuenta tras el reparto y los vales, no las cifras del negocio (ni neto, ni lo que le toca al dueño, ni los gastos). Se calcula con el mismo saldo de un vehículo (ADR-333). La app de transporte lo muestra en «Más → Mi cuenta con la empresa», de solo lectura.
+
+**Consecuencias.** La cuenta es del **vehículo**, no del conductor: si varias personas lo manejan, cada una que lo manejó este mes ve la misma cuenta (el dueño decide cómo reparte la deuda entre ellas). Los vales no llevan al conductor ligado, solo un nombre en texto, así que no se puede mostrar «tus» vales por separado. Sin migración. No hay aviso al conductor ni forma de contestar: queda para cuando las líneas lo pidan.
