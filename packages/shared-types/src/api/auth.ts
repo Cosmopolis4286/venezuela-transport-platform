@@ -98,6 +98,8 @@ export interface PasswordLoginRequest {
   email: string;
   password: string;
   client: AuthClient;
+  /** The Turnstile answer, asked for (403 `CAPTCHA_REQUIRED`) after a few wrong passwords (ADR-354). */
+  captchaToken?: string;
 }
 
 /**

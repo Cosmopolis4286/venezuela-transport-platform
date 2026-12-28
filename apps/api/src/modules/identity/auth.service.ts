@@ -15,6 +15,7 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { AuditService } from '../audit/audit.service.js';
 import { contactKindFor, maskContact, normalizeContact, normalizeEmail } from './contact.js';
+import { CaptchaService } from './captcha.service.js';
 import { describeDevice } from './device.js';
 import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from './crypto/password-hasher.js';
 import { assertNotPwned } from './crypto/pwned-passwords.js';
@@ -34,6 +35,7 @@ export class AuthService {
     private readonly config: AppConfigService,
     private readonly tokens: TokenService,
     @Inject(MAILER) private readonly mailer: Mailer,
+    private readonly captcha: CaptchaService,
   ) {}
 
   private readonly logger = new Logger(AuthService.name);
@@ -87,7 +89,7 @@ export class AuthService {
   }
 
   async loginWithPassword(
-    input: { email: string; password: string; client: AuthClient },
+    input: { email: string; password: string; client: AuthClient; captchaToken?: string },
     meta: RequestMeta,
   ): Promise<AuthResponse> {
     const email = normalizeEmail(input.email);
@@ -115,6 +117,20 @@ export class AuthService {
         HttpStatus.TOO_MANY_REQUESTS,
         undefined,
         { retryAfterSeconds },
+      );
+    }
+    // After a few wrong passwords for this e-mail, a person has to prove they are one; the attempt
+    // is refused before the password is looked at, so it does not count as a guess (ADR-354).
+    if (
+      this.captcha.enabled &&
+      failures >= this.config.get('LOGIN_CAPTCHA_AFTER_FAILURES') &&
+      !(await this.captcha.verify(input.captchaToken, meta.ip))
+    ) {
+      throw new ApiException(
+        'FORBIDDEN',
+        'Confirm you are a person to keep trying',
+        HttpStatus.FORBIDDEN,
+        'CAPTCHA_REQUIRED',
       );
     }
     const user = email ? await this.users.findByEmail(email) : undefined;
