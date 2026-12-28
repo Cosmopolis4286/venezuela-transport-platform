@@ -1,4 +1,32 @@
+import type { Currency } from './network.js';
 import type { CashAmount, TripClosureStatus } from './trip-closures.js';
+
+/**
+ * How a vehicle's net is shared between its owner and its driver (ADR-327): a percentage of the
+ * day's net for the owner, or a fixed daily quota the driver pays the owner ("cuota").
+ */
+export const SPLIT_MODES = ['percent', 'quota'] as const;
+export type SplitMode = (typeof SPLIT_MODES)[number];
+
+/** `GET|PUT /organizations/:id/vehicles/:vehicleId/split-rule` (`finance.view` / `finance.manage`). */
+export interface SplitRule {
+  mode: SplitMode;
+  /** `percent`: the owner's share of a positive net, 0 to 100 with up to two decimals. */
+  ownerPercent: string | null;
+  /** `quota`: what the driver pays the owner each day the vehicle ran. */
+  quotaAmount: string | null;
+  quotaCurrency: Currency | null;
+}
+
+/** The body of `PUT .../split-rule`: only the fields of the chosen mode. */
+export type SetSplitRuleRequest = SplitRule;
+
+/** The net of a day shared by the vehicle's rule. */
+export interface DayCloseSplit {
+  rule: SplitRule;
+  owner: CashAmount[];
+  driver: CashAmount[];
+}
 
 /**
  * The day's close, vehicle by vehicle (ADR-318): everything one car earned and spent on a day in
@@ -48,6 +76,8 @@ export interface DayCloseUnit {
   net: CashAmount[];
   /** Closings with discrepancies not yet reviewed. */
   toReview: number;
+  /** The net shared between owner and driver by the vehicle's rule; null without one (ADR-327). */
+  split: DayCloseSplit | null;
 }
 
 /** `GET /organizations/:id/reports/day-close?date=` (`finance.view`). */

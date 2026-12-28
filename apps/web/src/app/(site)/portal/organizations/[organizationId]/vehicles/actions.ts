@@ -319,3 +319,41 @@ export async function unlinkVehicleExpense(_: FormState, form: FormData): Promis
   refresh();
   return { success: 'Enlace quitado: los dos gastos vuelven a contarse.' };
 }
+
+const splitPath = (form: FormData) =>
+  `${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}/split-rule`;
+
+/** The API checks `finance.manage` and the fields of the chosen mode (ADR-327). */
+export async function saveSplitRule(_: FormState, form: FormData): Promise<FormState> {
+  const mode = text(form, 'mode');
+  try {
+    await apiRequest(splitPath(form), {
+      method: 'PUT',
+      body:
+        mode === 'quota'
+          ? {
+              mode,
+              quotaAmount: text(form, 'quotaAmount').replace(',', '.'),
+              quotaCurrency: text(form, 'quotaCurrency'),
+            }
+          : { mode, ownerPercent: text(form, 'ownerPercent').replace(',', '.') },
+    });
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED:
+        'Revisa los datos: el porcentaje va de 0 a 100 y la cuota debe ser mayor que cero.',
+    });
+  }
+  refresh();
+  return { success: 'Regla guardada.' };
+}
+
+export async function clearSplitRule(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(splitPath(form), { method: 'DELETE' });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Regla quitada.' };
+}

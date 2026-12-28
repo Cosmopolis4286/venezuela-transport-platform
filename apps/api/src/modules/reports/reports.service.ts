@@ -80,6 +80,8 @@ import { routeFares, routes, routeStops, stops } from '../network/network.schema
 import { suggestFares, type CostedTrip, type RouteForFares } from './fare-suggestions.js';
 import { summarizePunctuality } from './punctuality.js';
 import { buildUnit, type TripFigures } from './day-close.js';
+import { vehicleSplitRules } from '../fleet/vehicle-split.schema.js';
+import { toRule } from '../fleet/vehicle-split.service.js';
 import { mergeAmounts, unitResult, type Amounts } from './unit-profitability.js';
 import { parcels } from '../parcels/parcels.schema.js';
 import { tripClosures } from '../trip-closures/trip-closures.schema.js';
@@ -685,6 +687,14 @@ export class ReportsService {
       rows
         .filter((r) => r.vehicleId === id)
         .map((r) => ({ currency: r.currency as Currency, amount: r.amount }));
+    const rules = new Map(
+      (
+        await db
+          .select()
+          .from(vehicleSplitRules)
+          .where(eq(vehicleSplitRules.organizationId, organizationId))
+      ).map((row) => [row.vehicleId, toRule(row)]),
+    );
     const unitIds = [...new Set([...vehicleIds, ...companyRows.map((r) => r.vehicleId)])];
     const units = unitIds.map((id) => {
       const plate = plates.find((p) => p.id === id);
@@ -693,6 +703,7 @@ export class ReportsService {
         dayTrips.filter((t) => t.vehicleId === id).map(figures),
         forVehicle(id, companyRows),
         forVehicle(id, sharedRows),
+        id ? (rules.get(id) ?? null) : null,
       );
     });
     const unassigned = dayTrips.filter((t) => !t.vehicleId);
