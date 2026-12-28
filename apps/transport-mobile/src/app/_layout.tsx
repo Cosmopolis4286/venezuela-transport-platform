@@ -138,7 +138,7 @@ export default function RootLayout() {
             <RootNavigator />
           </ToastProvider>
         </AppLockGate>
-        <StatusBar style="light" />
+        <StatusBar style="auto" />
       </AuthProvider>
     </I18nProvider>
   );

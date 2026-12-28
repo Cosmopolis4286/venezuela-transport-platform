@@ -18,7 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n/i18n-context';
 import { defaultMaxLength, sanitizerFor, type FieldMask } from './input-rules';
 import { CardReveal, PressableScale } from './motion';
-import { radius, spacing, useColors, useShadow } from './theme';
+import { cardRadius, radius, spacing, useColors, useShadow } from './theme';
 
 /** Scrollable page that keeps inputs above the keyboard. */
 export function Screen({
@@ -235,19 +235,35 @@ export function Button({
   variant = 'primary',
   loading = false,
   disabled = false,
+  icon,
+  size = 'default',
 }: {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger' | 'link';
+  /** primary: the one main action; secondary: tonal; outline: neutral; danger; link: text only. */
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'link';
   loading?: boolean;
   disabled?: boolean;
+  icon?: IconName;
+  /** `large` (64 pt) for what a driver taps on the move. */
+  size?: 'default' | 'large';
 }) {
   const colors = useColors();
   const inactive = disabled || loading;
-  const background =
-    variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : 'transparent';
-  const foreground =
-    variant === 'primary' ? colors.primaryText : variant === 'danger' ? '#ffffff' : colors.text;
+  const background = {
+    primary: colors.primary,
+    secondary: colors.primarySoft,
+    outline: colors.card,
+    danger: colors.danger,
+    link: 'transparent',
+  }[variant];
+  const foreground = {
+    primary: colors.primaryText,
+    secondary: colors.primary,
+    outline: colors.text,
+    danger: '#ffffff',
+    link: colors.primary,
+  }[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -256,25 +272,33 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         variant === 'link' ? styles.link : styles.button,
+        size === 'large' && variant !== 'link' && styles.buttonLarge,
         {
           backgroundColor: background,
-          borderColor: variant === 'secondary' ? colors.border : background,
-          opacity: inactive ? 0.5 : pressed ? 0.8 : 1,
+          borderColor: variant === 'outline' ? colors.border : background,
+          opacity: inactive ? 0.5 : pressed ? 0.85 : 1,
+          transform: [{ scale: pressed && variant !== 'link' ? 0.98 : 1 }],
         },
       ]}
     >
       {loading ? (
         <ActivityIndicator color={foreground} />
       ) : (
-        <Text
-          style={[
-            styles.buttonText,
-            { color: foreground },
-            variant === 'link' && { textDecorationLine: 'underline' },
-          ]}
-        >
-          {title}
-        </Text>
+        <View style={styles.buttonContent}>
+          {icon ? (
+            <Ionicons name={icon} size={20} color={foreground} accessibilityElementsHidden />
+          ) : null}
+          <Text
+            style={[
+              styles.buttonText,
+              { color: foreground },
+              size === 'large' && variant !== 'link' && { fontSize: 18 },
+              variant === 'link' && { fontSize: 15 },
+            ]}
+          >
+            {title}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -306,8 +330,11 @@ export function Banner({
 
 export function Card({ children }: { children: ReactNode }) {
   const colors = useColors();
+  const shadow = useShadow();
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View
+      style={[styles.card, shadow, { backgroundColor: colors.card, borderColor: colors.border }]}
+    >
       {children}
     </View>
   );
@@ -346,10 +373,15 @@ export function OptionCard({
       <View
         style={[
           styles.optionIcon,
-          { backgroundColor: tone === 'brand' ? colors.brandLight : colors.primary },
+          { backgroundColor: tone === 'brand' ? colors.brand : colors.primarySoft },
         ]}
       >
-        <Ionicons name={icon} size={24} color="#ffffff" accessibilityElementsHidden />
+        <Ionicons
+          name={icon}
+          size={24}
+          color={tone === 'brand' ? '#ffffff' : colors.primary}
+          accessibilityElementsHidden
+        />
       </View>
       <View style={styles.optionText}>
         <Text style={[styles.optionTitle, { color: colors.text }]}>{title}</Text>
@@ -409,12 +441,17 @@ export function Segmented<T extends string>({
               style={[
                 styles.segment,
                 {
-                  borderColor: selected ? colors.primary : colors.border,
-                  backgroundColor: selected ? colors.primary : colors.card,
+                  borderColor: selected ? colors.brand : colors.border,
+                  backgroundColor: selected ? colors.brand : colors.card,
                 },
               ]}
             >
-              <Text style={[styles.small, { color: selected ? colors.primaryText : colors.text }]}>
+              <Text
+                style={[
+                  styles.small,
+                  { color: selected ? colors.brandText : colors.text, fontWeight: '600' },
+                ]}
+              >
                 {option.label}
               </Text>
             </Pressable>
@@ -422,6 +459,118 @@ export function Segmented<T extends string>({
         })}
       </View>
     </View>
+  );
+}
+
+/** Small caps label above a group of list rows. */
+export function SectionLabel({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <Text
+      accessibilityRole="header"
+      style={{
+        color: colors.muted,
+        fontSize: 12,
+        fontWeight: '700',
+        letterSpacing: 0.6,
+        textTransform: 'uppercase',
+        marginTop: spacing.sm,
+        marginHorizontal: spacing.xs,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** Rows in one rounded white block, divided by hairlines (settings, shortcuts, «More»). */
+export function ListGroup({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  const shadow = useShadow();
+  const rows = Array.isArray(children) ? children.filter(Boolean) : [children];
+  return (
+    <View style={[styles.listGroup, shadow, { backgroundColor: colors.card }]}>
+      {rows.map((row, index) => (
+        <View
+          key={index}
+          style={
+            index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border }
+          }
+        >
+          {row}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * One row of a `ListGroup`: icon tile, title, optional line of help and, at the end, a value, a
+ * chevron or a control (`right`, e.g. a Switch). With `onPress` the whole row is the button
+ * (48 pt tall at least).
+ */
+export function ListItem({
+  icon,
+  title,
+  subtitle,
+  value,
+  right,
+  onPress,
+  tone = 'primary',
+}: {
+  icon?: IconName;
+  title: string;
+  subtitle?: string;
+  value?: string;
+  right?: ReactNode;
+  onPress?: () => void;
+  tone?: 'primary' | 'warning' | 'danger';
+}) {
+  const colors = useColors();
+  const tile = {
+    primary: [colors.primarySoft, colors.primary],
+    warning: [colors.warningSurface, colors.warning],
+    danger: [colors.dangerSurface, colors.danger],
+  }[tone];
+  const content = (
+    <>
+      {icon ? (
+        <View style={[styles.listIcon, { backgroundColor: tile[0] }]}>
+          <Ionicons name={icon} size={20} color={tile[1]} accessibilityElementsHidden />
+        </View>
+      ) : null}
+      <View style={styles.optionText}>
+        <Text
+          style={[styles.listTitle, { color: tone === 'danger' ? colors.danger : colors.text }]}
+        >
+          {title}
+        </Text>
+        {subtitle ? <Text style={{ color: colors.muted, fontSize: 13 }}>{subtitle}</Text> : null}
+      </View>
+      {value ? <Text style={{ color: colors.muted, fontSize: 14 }}>{value}</Text> : null}
+      {right ?? null}
+      {onPress && !right ? (
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={colors.faint}
+          accessibilityElementsHidden
+        />
+      ) : null}
+    </>
+  );
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      android_ripple={{ color: colors.primarySoft }}
+      onPress={onPress}
+      style={styles.listItem}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View style={styles.listItem}>{content}</View>
   );
 }
 
@@ -435,12 +584,12 @@ export function Centered({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 16, padding: 20, gap: 6 },
+  hero: { borderRadius: 24, padding: 20, gap: 6 },
   heroTitle: { fontSize: 24, fontWeight: '700' },
   heroSubtitle: { fontSize: 15, color: '#99f6e4', lineHeight: 21 },
   screen: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
   listGap: { gap: spacing.lg },
-  heading: { fontSize: 24, fontWeight: '700' },
+  heading: { fontSize: 28, fontWeight: '800', letterSpacing: -0.4 },
   subheading: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 15, lineHeight: 21 },
   small: { fontSize: 13 },
@@ -451,44 +600,52 @@ const styles = StyleSheet.create({
     borderRadius: radius,
     paddingHorizontal: spacing.md,
     paddingVertical: Platform.OS === 'ios' ? spacing.md : spacing.sm,
+    minHeight: 52,
     fontSize: 16,
   },
   button: {
-    minHeight: 46,
+    minHeight: 52,
     borderRadius: radius,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
-  link: { minHeight: 36, alignItems: 'center', justifyContent: 'center', borderWidth: 0 },
+  buttonLarge: { minHeight: 64, borderRadius: 18 },
+  buttonContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  link: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 0 },
   buttonText: { fontSize: 16, fontWeight: '600' },
-  banner: { borderWidth: 1, borderRadius: radius, padding: spacing.md },
+  banner: { borderWidth: 1, borderRadius: 14, padding: spacing.md },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    borderWidth: 1,
-    borderRadius: radius,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: cardRadius,
     padding: spacing.md,
   },
   optionIcon: {
     width: 48,
     height: 48,
-    borderRadius: 8,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   optionText: { flex: 1, gap: 2 },
   optionTitle: { fontSize: 16, fontWeight: '600' },
-  card: { borderWidth: 1, borderRadius: radius, padding: spacing.lg, gap: spacing.sm },
+  card: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: cardRadius,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
   badge: {
     alignSelf: 'flex-start',
     borderRadius: 999,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  badgeText: { fontSize: 12, fontWeight: '600' },
+  badgeText: { fontSize: 12, fontWeight: '700' },
   segmented: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   segment: {
     borderWidth: 1,
@@ -496,6 +653,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
+  listGroup: { borderRadius: cardRadius, overflow: 'hidden' },
+  listItem: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  listIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listTitle: { fontSize: 16, fontWeight: '500' },
   row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', flexWrap: 'wrap' },
   centered: {
     flex: 1,

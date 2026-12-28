@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform, Pressable, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentTab, type BarTab } from './bottom-bar-rules';
 import { spacing, useColors } from './theme';
@@ -61,7 +61,7 @@ export function BottomBar({
       style={{
         flexDirection: 'row',
         backgroundColor: colors.card,
-        borderTopWidth: 1,
+        borderTopWidth: StyleSheet.hairlineWidth,
         borderColor: colors.border,
         paddingTop: spacing.xs,
         paddingBottom: spacing.xs + insets.bottom,
@@ -86,6 +86,9 @@ export function BottomBar({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 2,
+              borderRadius: 16,
+              marginHorizontal: 2,
+              backgroundColor: selected ? colors.primarySoft : 'transparent',
             }}
           >
             <View>

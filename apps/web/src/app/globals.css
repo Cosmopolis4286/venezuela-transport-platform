@@ -182,7 +182,7 @@
   }
 }
 
-/* VenRuta scrollbars: thin, brand teal, no track, in both themes (ADR-356). Browsers with the
+/* VenRuta scrollbars: thin, brand teal, no track, in both themes (ADR-357). Browsers with the
    standard properties use them; the rest get the same look from the WebKit pseudo-elements. */
 @layer base {
   * {
