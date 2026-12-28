@@ -20,6 +20,8 @@ export interface NotificationMessages {
   otp: (code: string, minutes: number) => NotificationText;
   /** The code to choose a new password. */
   passwordReset: (code: string, minutes: number) => NotificationText;
+  /** Someone signed in from a device this account had not used (`when`: «12/03 a las 09:41»). */
+  newDeviceSignIn: (device: string, when: string) => NotificationText;
   paymentConfirmed: (bookingCode: string, route: string, departs: string) => NotificationText;
   bookingCancelled: (bookingCode: string, refund: string | null) => NotificationText;
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
@@ -321,6 +323,10 @@ const es: NotificationMessages = {
   passwordReset: (code, minutes) => ({
     title: `Código para cambiar tu contraseña de VTP: ${code}`,
     body: `Usa el código ${code} para elegir una contraseña nueva. Vence en ${minutes} minutos. Si no lo pediste, ignora este correo: tu contraseña no cambia.`,
+  }),
+  newDeviceSignIn: (device, when) => ({
+    title: 'Nuevo inicio de sesión en tu cuenta de VTP',
+    body: `El ${when} (hora de Venezuela) entraron a tu cuenta desde ${device}. Si fuiste tú, no tienes que hacer nada. Si no fuiste tú, entra a Mi cuenta, cierra las demás sesiones y cambia tu contraseña.`,
   }),
   paymentConfirmed: (code, route, departs) => ({
     title: 'Pago confirmado',
@@ -819,6 +825,10 @@ const en: NotificationMessages = {
     title: `Code to change your VTP password: ${code}`,
     body: `Use the code ${code} to choose a new password. It expires in ${minutes} minutes. If you did not ask for it, ignore this e-mail: your password does not change.`,
   }),
+  newDeviceSignIn: (device, when) => ({
+    title: 'New sign-in to your VTP account',
+    body: `On ${when} (Venezuela time) your account was signed in from ${device}. If it was you, you need do nothing. If it was not, open My account, sign out the other sessions and change your password.`,
+  }),
   paymentConfirmed: (code, route, departs) => ({
     title: 'Payment confirmed',
     body: `Your booking ${code} (${route}, ${departs}) is paid. Show each passenger's QR code when boarding.`,
@@ -1313,6 +1323,10 @@ const ptBR: NotificationMessages = {
   passwordReset: (code, minutes) => ({
     title: `Código para trocar sua senha do VTP: ${code}`,
     body: `Use o código ${code} para escolher uma nova senha. Ele vence em ${minutes} minutos. Se você não pediu, ignore este e-mail: sua senha não muda.`,
+  }),
+  newDeviceSignIn: (device, when) => ({
+    title: 'Novo acesso à sua conta VTP',
+    body: `Em ${when} (horário da Venezuela) sua conta foi acessada a partir de ${device}. Se foi você, não precisa fazer nada. Se não foi, entre em Minha conta, encerre as outras sessões e troque sua senha.`,
   }),
   paymentConfirmed: (code, route, departs) => ({
     title: 'Pagamento confirmado',

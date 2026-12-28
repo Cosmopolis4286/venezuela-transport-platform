@@ -571,4 +571,49 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
       ).toBe(0);
     },
   );
+
+  it('e-mails the owner when the account is used from a device it had not used (ADR-350)', async () => {
+    const email = `device-${randomUUID()}@vtp.test`;
+    const password = 'una-clave-larga-y-rara-2026';
+    const chrome =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
+    const phone =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Safari/604.1';
+    const warnings = () =>
+      mail.sent.filter((m) => m.to === email && /Nuevo inicio/.test(m.subject));
+    const login = () => http().post('/api/v1/auth/login').send({ email, password, client: 'web' });
+
+    // The first device (the sign-up itself) warns nobody.
+    await http()
+      .post('/api/v1/auth/register')
+      .set('User-Agent', chrome)
+      .send({
+        email,
+        password,
+        firstName: 'Ana',
+        lastName: 'Pérez',
+        client: 'web',
+        acceptTerms: true,
+      })
+      .expect(201);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(warnings()).toHaveLength(0);
+
+    // The same browser again: nothing to warn about.
+    await login().set('User-Agent', chrome).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(warnings()).toHaveLength(0);
+
+    // Another device: the owner is told which one and what to do.
+    await login().set('User-Agent', phone).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(warnings()).toHaveLength(1);
+    expect(warnings()[0]?.text).toContain('Safari en iPhone o iPad');
+    expect(warnings()[0]?.text).toContain('cierra las demás sesiones');
+
+    // That device is known from now on.
+    await login().set('User-Agent', phone).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(warnings()).toHaveLength(1);
+  });
 });

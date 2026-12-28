@@ -115,6 +115,8 @@ export const envSchema = z
     /** Wrong passwords per e-mail before sign-in waits, whatever the IP, within the lock window. */
     LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).max(100).default(10),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    /** Refuse passwords in known data breaches (k-anonymity range API); fails open if it is down. */
+    PWNED_PASSWORDS_CHECK: optionalBoolean(true),
     /** Guest sessions one IP address may open per hour. */
     GUEST_MAX_PER_IP_HOUR: z.coerce.number().int().min(1).max(100_000).default(30),
 

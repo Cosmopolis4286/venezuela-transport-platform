@@ -465,7 +465,7 @@ En **Mis viajes** ves arriba cuántos viajes tienes (próximos, por pagar, hecho
 En **Mi cuenta** hay cuatro secciones:
 
 - **Perfil:** cambia tu nombre y apellido (así salen en tus boletos), mira qué tan completo está tu perfil y agrega o **verifica tu correo y tu teléfono**: toca **Enviar código**, escribe el código que te llega y queda con la insignia **Verificado**.
-- **Seguridad:** **cambia tu contraseña** (te pide la actual; si entras solo con códigos, puedes crear tu primera sin ella). Al cambiarla se cierran tus sesiones en los otros dispositivos. Debajo ves los **dispositivos con sesión abierta**: cierra uno con **Cerrar sesión** o todos los demás con **Cerrar las demás**. Si no reconoces alguno, ciérralo y cambia la contraseña.
+- **Seguridad:** **cambia tu contraseña** (te pide la actual; si entras solo con códigos, puedes crear tu primera sin ella). Al cambiarla se cierran tus sesiones en los otros dispositivos. Debajo ves los **dispositivos con sesión abierta**: cierra uno con **Cerrar sesión** o todos los demás con **Cerrar las demás**. Si no reconoces alguno, ciérralo y cambia la contraseña. Si alguien entra a tu cuenta desde un dispositivo que no habías usado, te llega un **correo de aviso** con cuál fue. No aceptamos contraseñas que ya aparecen en filtraciones de datos conocidas: si te rechazamos la tuya, elige otra que no uses en ningún otro sitio.
 - **Avisos:** elige por grupo (reservas y pagos, recordatorios, taxis, novedades) si lo quieres en el teléfono, por correo o ninguno. Los avisos de seguridad y del estado de tu cuenta llegan siempre. Quien conduce o administra ve también los grupos de trabajo.
 - **Privacidad:** el estado de los Términos y la Política de Privacidad, y **Borrar mi cuenta** (pide escribir BORRAR).
 

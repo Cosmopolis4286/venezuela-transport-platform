@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   LEGAL_VERSION,
+  notificationMessages,
+  toNetworkIso,
   type AuthClient,
   type AuthResponse,
   type OtpChallengeResponse,
@@ -10,9 +12,12 @@ import {
 } from '@vtp/shared-types';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
+import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { AuditService } from '../audit/audit.service.js';
 import { contactKindFor, maskContact, normalizeContact, normalizeEmail } from './contact.js';
+import { describeDevice } from './device.js';
 import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from './crypto/password-hasher.js';
+import { assertNotPwned } from './crypto/pwned-passwords.js';
 import type { User } from './identity.schema.js';
 import { TokenService } from './crypto/token.service.js';
 import { OtpService } from './otp/otp.service.js';
@@ -28,7 +33,10 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly config: AppConfigService,
     private readonly tokens: TokenService,
+    @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
+
+  private readonly logger = new Logger(AuthService.name);
 
   private tooMany(message: string): ApiException {
     return new ApiException('RATE_LIMITED', message, HttpStatus.TOO_MANY_REQUESTS);
@@ -62,6 +70,7 @@ export class AuthService {
     meta: RequestMeta,
   ): Promise<AuthResponse> {
     const email = this.requireEmail(input.email);
+    await assertNotPwned(this.config, input.password);
     const user = await this.users.createWithPassword({
       email,
       passwordHash: await hashPassword(input.password),
@@ -243,6 +252,7 @@ export class AuthService {
       throw new ApiException('OTP_INVALID', 'The code is not valid', HttpStatus.BAD_REQUEST);
     }
     this.assertActive(existing);
+    await assertNotPwned(this.config, input.password);
     const user = await this.users.setPassword(existing.id, await hashPassword(input.password));
     await this.sessions.revokeAll(user.id, 'password_reset');
     await this.audit.record({ action: 'auth.password_reset', actorUserId: user.id, ip: meta.ip });
@@ -277,6 +287,7 @@ export class AuthService {
         );
       }
     }
+    await assertNotPwned(this.config, input.newPassword);
     await this.users.setPassword(user.id, await hashPassword(input.newPassword));
     const closedSessions = await this.sessions.revokeOthers(
       user.id,
@@ -339,8 +350,27 @@ export class AuthService {
   }
 
   private async signIn(user: User, client: AuthClient, meta: RequestMeta): Promise<AuthResponse> {
+    const history = await this.sessions.deviceHistory(user.id, meta.userAgent);
     const tokens = await this.sessions.create(user.id, client, meta);
+    if (history.hasHistory && !history.seen) this.warnNewDevice(user, meta);
     return { user: this.users.toProfile(user), tokens };
+  }
+
+  /** E-mails the owner when the account is used from a device it had not signed in from (ADR-350). */
+  private warnNewDevice(user: User, meta: RequestMeta): void {
+    if (!user.email || !this.mailer.enabled) return;
+    const when = toNetworkIso(new Date());
+    const { title, body } = notificationMessages('es').newDeviceSignIn(
+      describeDevice(meta.userAgent),
+      `${when.slice(8, 10)}/${when.slice(5, 7)} a las ${when.slice(11, 16)}`,
+    );
+    this.mailer
+      .send({
+        to: user.email,
+        subject: title,
+        text: `${body}\n\n${notificationMessages('es').footer}`,
+      })
+      .catch((error: Error) => this.logger.warn(`New-device e-mail not sent: ${error.message}`));
   }
 
   private requireEmail(input: string): string {
