@@ -237,7 +237,8 @@ export function toSummary(row: StopRow): StopSummary {
     id: row.id,
     kind: row.kind,
     // Passengers see it everywhere a stop name shows (search, tickets, driver apps) (ADR-322).
-    name: row.provisional ? `${row.name} (por confirmar)` : row.name,
+    // A rejected locality keeps its flag but is inactive: its old bookings show the plain name.
+    name: row.provisional && row.active ? `${row.name} (por confirmar)` : row.name,
     city: row.city,
     state: row.state,
     latitude: row.location?.y ?? null,

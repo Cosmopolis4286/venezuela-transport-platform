@@ -85,7 +85,10 @@ export default function BookingScreen() {
     if (booking.data) saveBooking(user.id, booking.data);
   }, [booking.data, user.id]);
   const secondsLeft = useSecondsLeft(booking.data?.expiresAt ?? null);
-  const justConfirmed = useJustConfirmed(booking.data?.status);
+  // Only an online payment gets the «Payment confirmed» card; a pay-on-boarding booking has none.
+  const justConfirmed = useJustConfirmed(
+    booking.data?.payment?.confirmedAt ? booking.data.status : undefined,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -323,7 +326,9 @@ export default function BookingScreen() {
             total={data.total.amount}
             currency={data.total.currency}
           />
-          {Number(data.serviceFee.amount) > 0 ? <Body muted>{t.fees.notRefunded}</Body> : null}
+          {Number(data.serviceFee.amount) > 0 && !operatorCancelled ? (
+            <Body muted>{t.fees.notRefunded}</Body>
+          ) : null}
         </>
       ) : (
         <Body>
