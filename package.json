@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "turbo run dev --filter=@vtp/web --filter=@vtp/api",
     "dev:all": "turbo run dev",
+    "dev:all:tunnel": "turbo run @vtp/web#dev @vtp/api#dev @vtp/passenger-mobile#tunnel @vtp/transport-mobile#tunnel",
     "dev:web": "turbo run dev --filter=@vtp/web",
     "dev:api": "turbo run dev --filter=@vtp/api",
     "dev:passenger": "pnpm --filter @vtp/shared-types build && pnpm --filter @vtp/passenger-mobile dev",

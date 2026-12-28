@@ -75,6 +75,10 @@ pulsa `a` en la terminal de Metro. No hace falta tocar el firewall.
 
 ## 4. Un APK instalable
 
+> **Antes de compilar con EAS:** un APK de release rechaza una API `http` y un teléfono no llega a
+> `localhost`. El entorno `preview` de EAS debe tener `EXPO_PUBLIC_API_BASE_URL` con una URL
+> `https` pública. El menú lo revisa antes de compilar y avisa si falta o es local.
+
 Un APK es una **versión de release**: lleva el JavaScript empaquetado y la URL de la API, y no se
 conecta a Metro. Antes hay que decidir dos cosas:
 
