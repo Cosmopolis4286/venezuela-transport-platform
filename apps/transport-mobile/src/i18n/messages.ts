@@ -1,4 +1,9 @@
-import type { Locale } from '@vtp/shared-types';
+import type {
+  ApplicationStatus,
+  Locale,
+  OrganizationRole,
+  OrganizationStatus,
+} from '@vtp/shared-types';
 
 /**
  * The texts of the drivers' and operators' app (ADR-348). Spanish is the source; the other
@@ -59,6 +64,97 @@ const es = {
     wait: 'Esperar',
     signOutAnyway: 'Cerrar de todos modos',
   },
+  roles: {
+    owner: 'Dueño',
+    admin: 'Administrador',
+    dispatcher: 'Despachador',
+    ticket_agent: 'Taquillero',
+    driver: 'Conductor',
+    inspector: 'Inspector de boletos',
+    accountant: 'Contador',
+    supervisor: 'Supervisor',
+  } as Record<OrganizationRole, string>,
+  organizationStatus: {
+    pending_review: 'En revisión',
+    active: 'Activa',
+    suspended: 'Suspendida',
+    rejected: 'Rechazada',
+  } as Record<OrganizationStatus, string>,
+  applicationStatus: {
+    draft: 'Borrador',
+    submitted: 'Enviada',
+    changes_requested: 'Requiere cambios',
+    approved: 'Aprobada',
+    rejected: 'Rechazada',
+  } as Record<ApplicationStatus, string>,
+  independentDriver: (moto: boolean) => `Conductor independiente · ${moto ? 'Moto' : 'Carro'}`,
+  trip: {
+    withVehicle: (name: string) => `Vehículo ${name}`,
+    noVehicle: 'Sin vehículo asignado',
+    load: (vehicle: string, taken: number, capacity: number) =>
+      `${vehicle} · ${taken} de ${capacity} puestos ocupados`,
+    fillEnough: (booked: number, min: number) =>
+      `Ya hay pasajeros suficientes (${booked} de ${min}): sale.`,
+    fillMissing: (missing: number, min: number) =>
+      `${missing === 1 ? 'Falta 1 pasajero pagado' : `Faltan ${missing} pasajeros pagados`} (mínimo ${min}) para que salga.`,
+  },
+  home: {
+    greeting: (name: string | null) => (name ? `Hola, ${name}` : 'Hola'),
+    offline:
+      'Sin señal. Puedes validar boletos, marcar salida y llegada y anotar ventas en efectivo con lo guardado en el teléfono; se envía solo cuando vuelva la señal.',
+    pending: (n: number) =>
+      n === 1
+        ? '1 registro hecho sin señal espera para enviarse.'
+        : `${n} registros hechos sin señal esperan para enviarse.`,
+    failedTitle: 'No se pudo registrar',
+    failedHint: 'Avísale a tu despachador si hace falta corregirlo.',
+    understood: 'Entendido',
+    invitations: 'Invitaciones',
+    nowRole: (role: string, org: string) => `Ahora eres ${role} en ${org}.`,
+    declined: (org: string) => `Rechazaste la invitación de ${org}.`,
+    invitesYou: (org: string, role: string) => `${org} te invita como ${role}.`,
+    expires: (type: string, date: string) => `${type} · vence el ${date}`,
+    accept: 'Aceptar',
+    decline: 'Rechazar',
+    myTrips: 'Mis viajes',
+    seePassengers: 'Ver pasajeros',
+    noTrips: 'No tienes viajes asignados. Tu despachador te los asigna en el portal.',
+    myOrganizations: 'Mis organizaciones',
+    openTools: 'Abrir herramientas de trabajo',
+    noOrganizations:
+      'Aún no trabajas con nadie. Si tu línea o empresa te invitó, la invitación aparece arriba; si quieres conducir por tu cuenta, envía tu solicitud.',
+    driveWithVtp: 'Conduce con VTP',
+    myApplication: 'Mi solicitud',
+    expired: 'Tienes documentos vencidos: renuévalos para volver a recibir viajes.',
+    expiring: 'Tienes documentos por vencer: renuévalos con tiempo.',
+    viewApplication: 'Ver mi solicitud',
+    wantToDrive:
+      '¿Quieres conducir por tu cuenta con VTP, con tu carro o tu moto? Envía tus datos y documentos: los revisamos y, al aprobarlos, empiezas a recibir viajes.',
+    startApplication: 'Empezar solicitud',
+  },
+  work: {
+    myShift: 'Mi turno',
+    leaving: 'Voy saliendo',
+    leavingHint: 'Avisa a tus pasajeros que sales',
+    locality: 'Mi localidad no está',
+    localityHint: 'Márcala en el mapa y VTP la revisa',
+    openDepartures: 'Salidas libres',
+    openDeparturesHint: (n: number) => `${n} sin conductor: toma la que te sirva`,
+    photo: 'Mi foto',
+    photoHint: 'La que ven los pasajeros',
+    noOrganizations: 'Aún no trabajas con ninguna organización activa.',
+  },
+  tools: {
+    taxiRequests: 'Solicitudes de taxi',
+    motoRequests: 'Solicitudes de moto',
+    dayDepartures: 'Salidas del día',
+    validate: 'Validar boletos',
+    cash: 'Ventas en efectivo',
+    finances: 'Cobros de la línea',
+    supervision: 'Supervisión de hoy',
+    scanQr: 'Escanear QR',
+    credential: 'Mi credencial',
+  },
 };
 
 type Messages = typeof es;
@@ -115,6 +211,95 @@ const en: Messages = {
       `You have ${n} ${n === 1 ? 'record' : 'records'} made without signal that ${n === 1 ? 'has' : 'have'} not been sent yet. If you sign out now ${n === 1 ? 'it is' : 'they are'} lost. Wait for a signal or sign out anyway.`,
     wait: 'Wait',
     signOutAnyway: 'Sign out anyway',
+  },
+  roles: {
+    owner: 'Owner',
+    admin: 'Administrator',
+    dispatcher: 'Dispatcher',
+    ticket_agent: 'Ticket agent',
+    driver: 'Driver',
+    inspector: 'Ticket inspector',
+    accountant: 'Accountant',
+    supervisor: 'Supervisor',
+  },
+  organizationStatus: {
+    pending_review: 'In review',
+    active: 'Active',
+    suspended: 'Suspended',
+    rejected: 'Rejected',
+  },
+  applicationStatus: {
+    draft: 'Draft',
+    submitted: 'Submitted',
+    changes_requested: 'Changes requested',
+    approved: 'Approved',
+    rejected: 'Rejected',
+  },
+  independentDriver: (moto) => `Independent driver · ${moto ? 'Motorbike' : 'Car'}`,
+  trip: {
+    withVehicle: (name) => `Vehicle ${name}`,
+    noVehicle: 'No vehicle assigned',
+    load: (vehicle, taken, capacity) => `${vehicle} · ${taken} of ${capacity} seats taken`,
+    fillEnough: (booked, min) => `There are enough passengers (${booked} of ${min}): it leaves.`,
+    fillMissing: (missing, min) =>
+      `${missing === 1 ? '1 paid passenger missing' : `${missing} paid passengers missing`} (minimum ${min}) for it to leave.`,
+  },
+  home: {
+    greeting: (name) => (name ? `Hello, ${name}` : 'Hello'),
+    offline:
+      'No signal. You can validate tickets, mark departures and arrivals and record cash sales with what is saved on the phone; it is sent on its own when the signal returns.',
+    pending: (n) =>
+      n === 1
+        ? '1 record made without signal is waiting to be sent.'
+        : `${n} records made without signal are waiting to be sent.`,
+    failedTitle: 'Could not be recorded',
+    failedHint: 'Tell your dispatcher if it needs to be corrected.',
+    understood: 'Got it',
+    invitations: 'Invitations',
+    nowRole: (role, org) => `You are now ${role} at ${org}.`,
+    declined: (org) => `You declined the invitation from ${org}.`,
+    invitesYou: (org, role) => `${org} invites you as ${role}.`,
+    expires: (type, date) => `${type} · expires on ${date}`,
+    accept: 'Accept',
+    decline: 'Decline',
+    myTrips: 'My trips',
+    seePassengers: 'See passengers',
+    noTrips: 'You have no assigned trips. Your dispatcher assigns them in the portal.',
+    myOrganizations: 'My organizations',
+    openTools: 'Open work tools',
+    noOrganizations:
+      'You do not work with anyone yet. If your line or company invited you, the invitation appears above; if you want to drive on your own, send your application.',
+    driveWithVtp: 'Drive with VTP',
+    myApplication: 'My application',
+    expired: 'You have expired documents: renew them to receive trips again.',
+    expiring: 'You have documents about to expire: renew them in time.',
+    viewApplication: 'View my application',
+    wantToDrive:
+      'Do you want to drive on your own with VTP, with your car or your motorbike? Send your details and documents: we review them and, once approved, you start receiving trips.',
+    startApplication: 'Start application',
+  },
+  work: {
+    myShift: 'My shift',
+    leaving: 'Leaving now',
+    leavingHint: 'Tell your passengers you are leaving',
+    locality: 'My town is missing',
+    localityHint: 'Mark it on the map and VTP reviews it',
+    openDepartures: 'Open departures',
+    openDeparturesHint: (n) => `${n} without a driver: take the one that suits you`,
+    photo: 'My photo',
+    photoHint: 'The one passengers see',
+    noOrganizations: 'You do not work with any active organization yet.',
+  },
+  tools: {
+    taxiRequests: 'Taxi requests',
+    motoRequests: 'Motorbike requests',
+    dayDepartures: "Today's departures",
+    validate: 'Validate tickets',
+    cash: 'Cash sales',
+    finances: 'Line payments',
+    supervision: "Today's supervision",
+    scanQr: 'Scan QR',
+    credential: 'My credential',
   },
 };
 
@@ -176,6 +361,95 @@ const ptBR: Messages = {
       `Você tem ${n} ${n === 1 ? 'registro feito' : 'registros feitos'} sem sinal que ainda ${n === 1 ? 'não foi enviado' : 'não foram enviados'}. Se sair agora ${n === 1 ? 'ele se perde' : 'eles se perdem'}. Espere ter sinal ou saia mesmo assim.`,
     wait: 'Esperar',
     signOutAnyway: 'Sair mesmo assim',
+  },
+  roles: {
+    owner: 'Proprietário',
+    admin: 'Administrador',
+    dispatcher: 'Despachante',
+    ticket_agent: 'Bilheteiro',
+    driver: 'Motorista',
+    inspector: 'Fiscal de bilhetes',
+    accountant: 'Contador',
+    supervisor: 'Supervisor',
+  },
+  organizationStatus: {
+    pending_review: 'Em análise',
+    active: 'Ativa',
+    suspended: 'Suspensa',
+    rejected: 'Rejeitada',
+  },
+  applicationStatus: {
+    draft: 'Rascunho',
+    submitted: 'Enviada',
+    changes_requested: 'Requer alterações',
+    approved: 'Aprovada',
+    rejected: 'Rejeitada',
+  },
+  independentDriver: (moto) => `Motorista independente · ${moto ? 'Moto' : 'Carro'}`,
+  trip: {
+    withVehicle: (name) => `Veículo ${name}`,
+    noVehicle: 'Sem veículo atribuído',
+    load: (vehicle, taken, capacity) => `${vehicle} · ${taken} de ${capacity} lugares ocupados`,
+    fillEnough: (booked, min) => `Já há passageiros suficientes (${booked} de ${min}): sai.`,
+    fillMissing: (missing, min) =>
+      `${missing === 1 ? 'Falta 1 passageiro pago' : `Faltam ${missing} passageiros pagos`} (mínimo ${min}) para sair.`,
+  },
+  home: {
+    greeting: (name) => (name ? `Olá, ${name}` : 'Olá'),
+    offline:
+      'Sem sinal. Você pode validar bilhetes, marcar saída e chegada e registrar vendas em dinheiro com o que está salvo no telefone; é enviado sozinho quando o sinal voltar.',
+    pending: (n) =>
+      n === 1
+        ? '1 registro feito sem sinal espera para ser enviado.'
+        : `${n} registros feitos sem sinal esperam para ser enviados.`,
+    failedTitle: 'Não foi possível registrar',
+    failedHint: 'Avise seu despachante se for preciso corrigir.',
+    understood: 'Entendi',
+    invitations: 'Convites',
+    nowRole: (role, org) => `Agora você é ${role} em ${org}.`,
+    declined: (org) => `Você recusou o convite de ${org}.`,
+    invitesYou: (org, role) => `${org} convida você como ${role}.`,
+    expires: (type, date) => `${type} · vence em ${date}`,
+    accept: 'Aceitar',
+    decline: 'Recusar',
+    myTrips: 'Minhas viagens',
+    seePassengers: 'Ver passageiros',
+    noTrips: 'Você não tem viagens atribuídas. Seu despachante as atribui no portal.',
+    myOrganizations: 'Minhas organizações',
+    openTools: 'Abrir ferramentas de trabalho',
+    noOrganizations:
+      'Você ainda não trabalha com ninguém. Se sua linha ou empresa convidou você, o convite aparece acima; se quiser dirigir por conta própria, envie sua solicitação.',
+    driveWithVtp: 'Dirija com a VTP',
+    myApplication: 'Minha solicitação',
+    expired: 'Você tem documentos vencidos: renove-os para voltar a receber viagens.',
+    expiring: 'Você tem documentos prestes a vencer: renove-os com antecedência.',
+    viewApplication: 'Ver minha solicitação',
+    wantToDrive:
+      'Quer dirigir por conta própria com a VTP, com seu carro ou sua moto? Envie seus dados e documentos: nós os analisamos e, ao aprová-los, você começa a receber viagens.',
+    startApplication: 'Começar solicitação',
+  },
+  work: {
+    myShift: 'Meu turno',
+    leaving: 'Estou saindo',
+    leavingHint: 'Avise seus passageiros que você está saindo',
+    locality: 'Minha localidade não está',
+    localityHint: 'Marque no mapa e a VTP analisa',
+    openDepartures: 'Saídas livres',
+    openDeparturesHint: (n) => `${n} sem motorista: pegue a que lhe servir`,
+    photo: 'Minha foto',
+    photoHint: 'A que os passageiros veem',
+    noOrganizations: 'Você ainda não trabalha com nenhuma organização ativa.',
+  },
+  tools: {
+    taxiRequests: 'Solicitações de táxi',
+    motoRequests: 'Solicitações de moto',
+    dayDepartures: 'Saídas do dia',
+    validate: 'Validar bilhetes',
+    cash: 'Vendas em dinheiro',
+    finances: 'Recebimentos da linha',
+    supervision: 'Supervisão de hoje',
+    scanQr: 'Ler QR',
+    credential: 'Minha credencial',
   },
 };
 

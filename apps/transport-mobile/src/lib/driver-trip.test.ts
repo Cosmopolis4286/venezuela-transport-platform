@@ -37,3 +37,13 @@ describe('driver trip labels', () => {
     expect(fill(4, 0)).toBe('Ya hay pasajeros suficientes (4 de 4): sale.');
   });
 });
+
+describe('driver trip texts in other languages', () => {
+  it('follow the language asked for', () => {
+    expect(tripDay(trip, 'en')).toBe('Thursday, October 29');
+    expect(tripLoad({ ...trip, vehicle: null }, 'pt-BR')).toContain('Sem veículo atribuído');
+    expect(tripFill({ fillToDepart: { minPassengers: 4, booked: 2, missing: 2 } }, 'en')).toBe(
+      '2 paid passengers missing (minimum 4) for it to leave.',
+    );
+  });
+});
