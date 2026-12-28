@@ -22,6 +22,7 @@ import {
   APPLICANT_MIN_AGE,
   APPLICATION_MAX_REJECTIONS,
   APPLICATION_RETRY_DAYS,
+  type ApiErrorReason,
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -67,8 +68,8 @@ export interface DocumentDownload {
   fileName: string;
 }
 
-const badRequest = (message: string) =>
-  new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
+const badRequest = (message: string, reason?: ApiErrorReason) =>
+  new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST, reason);
 const notFound = (message = 'Application not found') =>
   new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
 
@@ -163,11 +164,14 @@ export class OnboardingService {
   ): Promise<ProviderApplication> {
     const application = await this.requireEditable(auth.user.id);
     if (!requiredDocuments(application.desiredRole, application.providesVehicle).includes(kind)) {
-      throw badRequest('This document is not required for your application');
+      throw badRequest(
+        'This document is not required for your application',
+        'DOCUMENT_NOT_REQUIRED',
+      );
     }
     const contentType = this.checkedFile(file);
     if (expiresOn !== undefined && expiresOn <= this.today())
-      throw badRequest('The document has already expired');
+      throw badRequest('The document has already expired', 'DOCUMENT_EXPIRED');
 
     const storageKey = `kyc/${application.id}/${randomUUID()}.${EXTENSION_FOR[contentType]}`;
     await this.storage.put(storageKey, file!.buffer, contentType);
@@ -221,13 +225,22 @@ export class OnboardingService {
     const application = await this.requireEditable(auth.user.id);
     const dto = await this.toDto(application);
     if (dto.missingDocuments.length > 0) {
-      throw badRequest(`Upload the missing documents first: ${dto.missingDocuments.join(', ')}`);
+      throw badRequest(
+        `Upload the missing documents first: ${dto.missingDocuments.join(', ')}`,
+        'DOCUMENTS_MISSING',
+      );
     }
     if (dto.documents.some((d) => d.expiresOn !== null && d.expiresOn <= this.today())) {
-      throw badRequest('One of your documents has expired, upload a current one');
+      throw badRequest(
+        'One of your documents has expired, upload a current one',
+        'DOCUMENTS_EXPIRED_UPLOAD',
+      );
     }
     if (dto.documents.some((d) => d.status === 'rejected')) {
-      throw badRequest('Replace the rejected documents before submitting');
+      throw badRequest(
+        'Replace the rejected documents before submitting',
+        'DOCUMENTS_REJECTED_REPLACE',
+      );
     }
     const [row] = await this.database.db
       .update(applications)
@@ -275,11 +288,13 @@ export class OnboardingService {
       !isRenewableDocument(kind) ||
       !requiredDocuments(application.desiredRole, application.providesVehicle).includes(kind)
     ) {
-      throw badRequest('This document is not renewed here');
+      throw badRequest('This document is not renewed here', 'DOCUMENT_NOT_RENEWABLE');
     }
     const contentType = this.checkedFile(file);
-    if (!expiresOn) throw badRequest('Enter the expiry date of the new copy');
-    if (expiresOn <= this.today()) throw badRequest('The document has already expired');
+    if (!expiresOn)
+      throw badRequest('Enter the expiry date of the new copy', 'RENEWAL_NEEDS_EXPIRY');
+    if (expiresOn <= this.today())
+      throw badRequest('The document has already expired', 'DOCUMENT_EXPIRED');
 
     const storageKey = `kyc/${application.id}/${randomUUID()}.${EXTENSION_FOR[contentType]}`;
     await this.storage.put(storageKey, file!.buffer, contentType);
@@ -402,7 +417,8 @@ export class OnboardingService {
     meta: RequestMeta,
   ): Promise<DocumentRenewal> {
     const reason = input.reason?.trim() || null;
-    if (input.decision === 'reject' && !reason) throw badRequest('Explain why in reason');
+    if (input.decision === 'reject' && !reason)
+      throw badRequest('Explain why in reason', 'REVIEW_NEEDS_REASON');
     const oldKeys: string[] = [];
     const { row, userId } = await this.database.db.transaction(async (tx) => {
       const [renewal] = await tx
@@ -629,7 +645,8 @@ export class OnboardingService {
     meta: RequestMeta,
   ): Promise<ProviderApplication> {
     const notes = input.notes?.trim() || null;
-    if (input.decision !== 'approve' && !notes) throw badRequest('Explain the decision in notes');
+    if (input.decision !== 'approve' && !notes)
+      throw badRequest('Explain the decision in notes', 'REVIEW_NEEDS_NOTES');
 
     const row = await this.database.db.transaction(async (tx) => {
       const [application] = await tx
@@ -662,7 +679,10 @@ export class OnboardingService {
           )
           .returning({ id: applicationDocuments.id });
         if (!updated)
-          throw badRequest(`Document ${verdict.documentId} does not belong to this application`);
+          throw badRequest(
+            `Document ${verdict.documentId} does not belong to this application`,
+            'DOCUMENT_NOT_OF_APPLICATION',
+          );
       }
 
       if (input.decision === 'approve') {
@@ -677,7 +697,10 @@ export class OnboardingService {
         // A document waived by a confirmed, current exception counts as covered (ADR-072).
         const waived = await waivedKinds(tx, applicationId);
         if (!required.every((kind) => accepted.has(kind) || waived.has(kind))) {
-          throw badRequest('Accept every required document before approving');
+          throw badRequest(
+            'Accept every required document before approving',
+            'ACCEPT_ALL_DOCUMENTS',
+          );
         }
       }
 
@@ -899,10 +922,11 @@ export class OnboardingService {
 
   private async validated(input: ApplicationInput) {
     const documentNumber = normalizeDocumentNumber(input.documentType, input.documentNumber);
-    if (!documentNumber) throw badRequest('Enter a valid identity document number');
+    if (!documentNumber)
+      throw badRequest('Enter a valid identity document number', 'IDENTITY_NUMBER_INVALID');
     const age = ageOn(input.birthDate);
     if (Number.isNaN(age) || age < APPLICANT_MIN_AGE || age > APPLICANT_MAX_AGE)
-      throw badRequest('Applicants must be at least 18 years old');
+      throw badRequest('Applicants must be at least 18 years old', 'APPLICANT_UNDERAGE');
 
     // Only independent drivers apply (ADR-039): staff of a company or line join by its invitation.
     const line = await this.independentLine(input.mode);
@@ -913,7 +937,7 @@ export class OnboardingService {
       );
     }
     const plate = normalizePlate(input.vehicle.plate);
-    if (!plate) throw badRequest('Enter a valid plate');
+    if (!plate) throw badRequest('Enter a valid plate', 'PLATE_INVALID');
     const vehicle = {
       plate,
       make: input.vehicle.make.trim(),
@@ -1025,7 +1049,8 @@ export class OnboardingService {
 
   /** Size and type, checked by content. Returns the detected type. */
   private checkedFile(file: UploadedFile | undefined) {
-    if (!file || file.size === 0) throw badRequest('Attach a file in the "file" field');
+    if (!file || file.size === 0)
+      throw badRequest('Attach a file in the "file" field', 'FILE_MISSING');
     if (file.size > this.config.get('FILE_UPLOAD_MAX_BYTES')) {
       throw new ApiException(
         'PAYLOAD_TOO_LARGE',
@@ -1034,7 +1059,7 @@ export class OnboardingService {
       );
     }
     const contentType = detectDocumentType(file.buffer);
-    if (!contentType) throw badRequest('Upload a JPG, PNG or PDF file');
+    if (!contentType) throw badRequest('Upload a JPG, PNG or PDF file', 'FILE_TYPE_INVALID');
     return contentType;
   }
 
