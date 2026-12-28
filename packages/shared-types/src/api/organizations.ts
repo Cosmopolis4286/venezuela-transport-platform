@@ -257,6 +257,8 @@ export const PLATFORM_PERMISSIONS = [
   'finance.manage',
   /** Trip pack products. */
   'products.manage',
+  /** Proposals and agreements printed for transport companies (ADR-331). */
+  'proposals.manage',
   /** See and attend the emergency alerts (SOS) sent from taxi and motorcycle rides (ADR-043). */
   'safety.manage',
   /** Platform metrics. */
@@ -422,6 +424,7 @@ export const PLATFORM_PERMISSION_LABELS: Record<PlatformPermission, string> = {
   'taxi.assist': 'Pedir taxis y motos por WhatsApp',
   'finance.manage': 'Dinero: pagos, tasas, liquidaciones, reembolsos y facturas',
   'products.manage': 'Paquetes de viajes',
+  'proposals.manage': 'Propuestas y acuerdos para empresas',
   'safety.manage': 'Atender emergencias (SOS)',
   'metrics.view': 'Ver métricas de la plataforma',
   'support.manage': 'Atender las solicitudes de soporte',
