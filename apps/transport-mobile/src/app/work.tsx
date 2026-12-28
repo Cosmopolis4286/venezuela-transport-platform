@@ -1,12 +1,9 @@
-import {
-  ORGANIZATION_TYPE_LABELS,
-  type OpenDeparture,
-  type OrganizationMembershipSummary,
-} from '@vtp/shared-types';
+import { type OpenDeparture, type OrganizationMembershipSummary } from '@vtp/shared-types';
 import { Banner, Body, Card, OptionCard, Row, Screen, Subheading, useApi } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { RefreshControl } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { InitialTile } from '@/components/trip-timeline';
 import { OrganizationTools } from '@/components/organization-tools';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -17,6 +14,7 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
  * screen, where they used to be.
  */
 export default function Work() {
+  const { t, shared } = useT();
   const organizations = useApi<OrganizationMembershipSummary[]>('/me/organizations');
   const drives = organizations.data?.some((m) => m.permissions.includes('trips.drive')) ?? false;
   const openDepartures = useApi<OpenDeparture[]>(drives ? '/me/driving/open' : null);
@@ -39,32 +37,32 @@ export default function Work() {
       ) : null}
       {drives ? (
         <>
-          <Subheading>Mi turno</Subheading>
+          <Subheading>{t.work.myShift}</Subheading>
           <OptionCard
             icon="navigate"
-            title="Voy saliendo"
-            subtitle="Avisa a tus pasajeros que sales"
+            title={t.work.leaving}
+            subtitle={t.work.leavingHint}
             onPress={() => router.push('/depart-now')}
           />
           <OptionCard
             icon="map"
-            title="Mi localidad no está"
-            subtitle="Márcala en el mapa y VTP la revisa"
+            title={t.work.locality}
+            subtitle={t.work.localityHint}
             onPress={() => router.push('/locality')}
           />
           {openDepartures.data?.length ? (
             <OptionCard
               icon="calendar"
-              title="Salidas libres"
-              subtitle={`${openDepartures.data.length} sin conductor: toma la que te sirva`}
+              title={t.work.openDepartures}
+              subtitle={t.work.openDeparturesHint(openDepartures.data.length)}
               onPress={() => router.push('/open-departures')}
             />
           ) : null}
           <OptionCard
             icon="camera"
             tone="brand"
-            title="Mi foto"
-            subtitle="La que ven los pasajeros"
+            title={t.work.photo}
+            subtitle={t.work.photoHint}
             onPress={() => router.push('/photo')}
           />
         </>
@@ -82,15 +80,15 @@ export default function Work() {
             </Row>
             <Body muted>
               {organization.operatedByPlatform
-                ? `Conductor independiente · ${organization.type === 'moto_line' ? 'Moto' : 'Carro'}`
-                : ORGANIZATION_TYPE_LABELS[organization.type]}
+                ? t.independentDriver(organization.type === 'moto_line')
+                : shared.organizationType[organization.type]}
             </Body>
             <OrganizationTools membership={membership} />
           </Card>
         );
       })}
       {organizations.data && active.length === 0 ? (
-        <Body muted>Aún no trabajas con ninguna organización activa.</Body>
+        <Body muted>{t.work.noOrganizations}</Body>
       ) : null}
     </Screen>
   );

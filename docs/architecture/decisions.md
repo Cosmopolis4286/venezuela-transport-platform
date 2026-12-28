@@ -4588,3 +4588,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Migración 0196: tipo de aviso `support_request_received`. Se avisa (bandeja de la web y correo, con la app de transporte como canal de push) a las personas con un rol de plataforma que atiende soporte (`support.manage`), menos a quien escribió, en dos casos: al abrirse una solicitud y cuando la persona escribe de nuevo a una solicitud que ya estaba respondida o cerrada. Mientras una solicitud espera a soporte, los mensajes que siguen no avisan otra vez (el tope de 3 mensajes sin respuesta ya limita el volumen). Es de la categoría «trabajo»: cada persona puede apagarlo. Apunta a la pantalla `admin-support` de la lista cerrada de pantallas (`/admin/support`). El aviso no lleva el texto del mensaje, solo el código y el asunto.
 
 **Consecuencias.** Los roles con permisos de soporte editados a mano (no por rol) no reciben el aviso, igual que los demás avisos de plataforma. No hay recordatorio si nadie atiende: para eso sigue la marca de atraso de la bandeja.
+
+## ADR-349 — App de transportistas en 3 idiomas, segunda tanda: Inicio y Trabajo
+
+**Contexto.** La primera tanda (ADR-348) puso el selector de idioma y tradujo títulos, barra inferior y «Más». Faltan las pantallas.
+
+**Decisión.** Se traducen `Inicio` (saludo, avisos sin señal, invitaciones, mis viajes, organizaciones, solicitud de conductor independiente), `Trabajo` y los botones de herramientas por organización. Los nombres de roles y de estados de organización y de solicitud (que en `shared-types` solo existen en español) viven en el diccionario de la app. Las funciones de `lib/driver-trip.ts` reciben el idioma (por defecto español, así la pantalla de viaje no cambia hasta su tanda). Los tipos de organización usan el diccionario compartido.
+
+**Consecuencias.** Quedan en español las demás pantallas (viaje y pasajeros, cobros, ganancia, cuenta, ventas en efectivo, operaciones, supervisión, solicitud, ayuda…). Traducciones en/pt-BR sin revisar por un hablante.
