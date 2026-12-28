@@ -745,6 +745,9 @@ const es = {
   account: {
     hello: (name: string | null) => (name ? `Hola, ${name}` : 'Hola'),
     yourAccount: 'Tu cuenta',
+    alsoWorks: (names: string[]) => `Tu cuenta también trabaja con ${names.join(', ')}`,
+    useDriverApp:
+      'Para atender viajes o ver tu empresa, usa la app VTP Transportistas con esta misma cuenta. Aquí compras y viajas como cualquier pasajero.',
     verified: 'Verificado',
     unverified: 'Sin verificar',
     myTrips: 'Mis viajes',
@@ -1637,6 +1640,9 @@ const en: Messages = {
   account: {
     hello: (name) => (name ? `Hello, ${name}` : 'Hello'),
     yourAccount: 'Your account',
+    alsoWorks: (names) => `Your account also works with ${names.join(', ')}`,
+    useDriverApp:
+      'To run trips or see your company, use the VTP Transportistas app with this same account. Here you buy and travel like any passenger.',
     verified: 'Verified',
     unverified: 'Not verified',
     myTrips: 'My trips',
@@ -2533,6 +2539,9 @@ const ptBR: Messages = {
   account: {
     hello: (name) => (name ? `Olá, ${name}` : 'Olá'),
     yourAccount: 'Sua conta',
+    alsoWorks: (names) => `Sua conta também trabalha com ${names.join(', ')}`,
+    useDriverApp:
+      'Para atender viagens ou ver sua empresa, use o app VTP Transportistas com esta mesma conta. Aqui você compra e viaja como qualquer passageiro.',
     verified: 'Verificado',
     unverified: 'Não verificado',
     myTrips: 'Minhas viagens',

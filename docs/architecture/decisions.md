@@ -4644,3 +4644,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Solo web. La pestaña «Con código» tiene un único campo «Correo o teléfono»: un «@» es un correo (el canal pasa a correo sin preguntar) y cualquier otra cosa es un teléfono, y solo entonces aparece un selector corto SMS | WhatsApp (el último elegido se recuerda en el dispositivo). El selector de tres canales desaparece. No se consulta al API si la cuenta tiene contraseña para decidir la pestaña inicial: eso revelaría qué correos existen; la pestaña abierta sigue siendo la última que la persona eligió en ese dispositivo.
 
 **Consecuencias.** Un teléfono escrito con un «@» por error se trata como correo y el API lo rechaza con su mensaje de validación. Se mantienen las dos pestañas (los e2e de Playwright y los hábitos de quien entra con contraseña dependen de ellas).
+
+## ADR-355 — Una cuenta es de la persona: el conductor entra también a la app de pasajeros
+
+**Contexto.** Se preguntó si un conductor (o el dueño de una empresa) debe poder iniciar sesión en la app de pasajeros. Una persona tiene una sola cuenta; su papel sale de sus membresías en las empresas (`/me/organizations`), y solo la app de transportistas las usa.
+
+**Decisión.** No se bloquea ni se separa: un conductor también viaja, y obligarlo a abrir una segunda cuenta rompería la simplicidad para usuarios con poca experiencia digital. Para evitar confusión, la pantalla «Mi cuenta» de la app de pasajeros muestra, solo a quien trabaja con alguna empresa, con cuáles y que para atender viajes use la app VTP Transportistas con la misma cuenta. Se revisó además que el bloqueo de una cuenta (ADR-078) es por usuario: corta el inicio de sesión, el refresco y las sesiones en las dos apps, y que ningún rol de empresa da descuentos ni comisiones al comprar un boleto.
+
+**Consecuencias.** Un invitado no hace la consulta. Si la consulta falla, la tarjeta simplemente no aparece. Si algún día un empleado tuviera tarifa o comisión propia, el cobro tendría que distinguir a quien compra de quien opera.
