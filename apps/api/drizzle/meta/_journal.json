@@ -1331,6 +1331,13 @@
       "when": 1798432134008,
       "tag": "0189_propuestas_imprimibles",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1798471383553,
+      "tag": "0190_aviso_saldo_en_contra",
+      "breakpoints": true
     }
   ]
 }

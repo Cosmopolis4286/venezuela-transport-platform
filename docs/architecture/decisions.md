@@ -4464,3 +4464,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** `GET /organizations/:id/reports/vehicle-balance/:vehicleId` (`finance.view`) devuelve `{ date, split }` con el saldo de hoy de ese vehículo, arrastre incluido; `split` es `null` si no tiene regla de reparto; 404 si el vehículo no es de la empresa. El cierre del día acepta internamente un vehículo y filtra viajes, gastos, vales y reglas por él, sin tocar las ventas en efectivo sin viaje. La ficha lo usa en lugar del cierre completo.
 
 **Consecuencias.** Sin tablas ni migración. Mismas 31 jornadas hacia atrás, pero solo con los datos de un vehículo. El cierre de la empresa no cambia.
+
+## ADR-339 — Aviso semanal del saldo en contra del conductor
+
+**Contexto.** El saldo acumulado del conductor (ADR-330/331) solo se ve entrando a la ficha o al cierre del día; un saldo en contra podía pasar semanas sin que el dueño lo notara.
+
+**Decisión.** Migración 0190: tipo de aviso `driver_balance_owed` y tabla `driver_balance_digests` (empresa y lunes). Cada hora un chequeo (`DriverBalanceDigestService`, no corre con `NODE_ENV=test`) toma, desde las 8:00 de Venezuela, las empresas con alguna regla de reparto; marca la semana con `on conflict do nothing` **antes** de calcular, así lo calcula una sola instancia por semana, y con el cierre de hoy arma la lista de vehículos con saldo acumulado negativo. Si hay alguno, avisa al dueño y a los roles con `finance.manage` (push y bandeja; sin correo), en es/en/pt-BR. Si nadie debe, no envía nada y no repite esa semana.
+
+**Consecuencias.** Un aviso por semana, no por cada día en rojo, para no insistir; si el servidor estuvo caído el lunes, sale en el primer chequeo siguiente de la semana. Solo cuenta lo no saldado de los últimos 31 días. Quien paga la deuda pone «Saldar cuentas» en el cierre del día; no hay recordatorio al conductor.

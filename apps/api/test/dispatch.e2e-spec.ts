@@ -48,6 +48,7 @@ import { vehicles } from '../src/modules/fleet/fleet.schema.js';
 import { inboxNotices, notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { ExpenseDuplicatesDigestService } from '../src/modules/fleet/expense-duplicates-digest.service.js';
+import { DriverBalanceDigestService } from '../src/modules/reports/driver-balance-digest.service.js';
 import { ProfitabilityDigestService } from '../src/modules/reports/profitability-digest.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -673,6 +674,27 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         carried: [],
         accumulated: [{ currency: 'USD', amount: '-20.00' }],
       });
+      // --- The weekly note to who runs the money about a driver in the red (ADR-339).
+      const balanceNotices = async () => {
+        await app.get(NotificationsService).settled();
+        return (
+          await db
+            .select({ id: inboxNotices.id })
+            .from(inboxNotices)
+            .where(
+              and(
+                eq(inboxNotices.userId, owner.user.id),
+                eq(inboxNotices.kind, 'driver_balance_owed'),
+              ),
+            )
+        ).length;
+      };
+      const balanceNote = app.get(DriverBalanceDigestService);
+      // Not before 8:00 in Venezuela, and then once for the week.
+      expect(await balanceNote.run(new Date(`${today}T07:00:00-04:00`))).toBe(0);
+      expect(await balanceNote.run(new Date(`${today}T12:00:00-04:00`))).toBeGreaterThanOrEqual(1);
+      expect(await balanceNote.run(new Date(`${today}T13:00:00-04:00`))).toBe(0);
+      expect(await balanceNotices()).toBe(1);
       await http().get(balanceUrl(bus.id)).set('Authorization', dispatcher.auth).expect(403);
       await http().get(balanceUrl(randomUUID())).set('Authorization', owner.auth).expect(404);
       await http()

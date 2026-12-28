@@ -70,6 +70,11 @@ export interface NotificationMessages {
   expenseDuplicateFound: (plate: string, linked: boolean) => NotificationText;
   /** Weekly reminder: costs that may be counted twice, with the plates of the vehicles. */
   expenseDuplicatesWeekly: (plates: string[]) => NotificationText;
+  /**
+   * Weekly note to who runs the money (ADR-339): vehicles whose driver owes the company
+   * (`owed` is «US$ 20,00» style text per vehicle).
+   */
+  driverBalanceOwed: (items: { plate: string; owed: string }[]) => NotificationText;
   /** Monday note to platform staff: figure goals that are behind and milestones past their date. */
   goalsWeekly: (behind: string[], overdue: string[]) => NotificationText;
   /**
@@ -456,6 +461,10 @@ const es: NotificationMessages = {
     ]
       .filter(Boolean)
       .join(' '),
+  }),
+  driverBalanceOwed: (items) => ({
+    title: 'Conductores con saldo en contra',
+    body: `${items.map((i) => `${i.plate}: ${i.owed}`).join(' · ')}. Es lo que el conductor debe tras el reparto y los vales; salda cuentas en el cierre del día cuando se pongan al día.`,
   }),
   expenseDuplicatesWeekly: (plates) => ({
     title: 'Gastos que pueden estar contados dos veces',
@@ -932,6 +941,10 @@ const en: NotificationMessages = {
       .filter(Boolean)
       .join(' '),
   }),
+  driverBalanceOwed: (items) => ({
+    title: 'Drivers with an outstanding balance',
+    body: `${items.map((i) => `${i.plate}: ${i.owed}`).join(' · ')}. This is what the driver owes after the split and advances; settle accounts in the day close once they are square.`,
+  }),
   expenseDuplicatesWeekly: (plates) => ({
     title: 'Costs that may be counted twice',
     body: `${plates.length === 1 ? 'This vehicle has' : 'These vehicles have'} company costs similar to ones drivers shared: ${plates.join(', ')}. Link them or mark them as different on the vehicle page.`,
@@ -1404,6 +1417,10 @@ const ptBR: NotificationMessages = {
     ]
       .filter(Boolean)
       .join(' '),
+  }),
+  driverBalanceOwed: (items) => ({
+    title: 'Motoristas com saldo devedor',
+    body: `${items.map((i) => `${i.plate}: ${i.owed}`).join(' · ')}. É o que o motorista deve após a divisão e os vales; salde as contas no fechamento do dia quando estiverem em dia.`,
   }),
   expenseDuplicatesWeekly: (plates) => ({
     title: 'Custos que podem estar contados duas vezes',
