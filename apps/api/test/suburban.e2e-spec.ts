@@ -34,7 +34,7 @@ import { addDays } from '../src/modules/network/departures.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
-import { bookings } from '../src/modules/bookings/bookings.schema.js';
+import { bookings, problemReports } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
 
@@ -714,6 +714,56 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
         .body as MyProblemReport;
       expect(mine.history?.map((entry) => entry.action)).toEqual(['created', 'resolved']);
       expect(mine.history?.every((entry) => entry.actorName === null)).toBe(true);
+
+      // --- The passenger writes back (ADR-345): the report is pending again, a few times only.
+      const writeBack = (body: string, auth = passenger.auth) =>
+        http().post(`${reportPath}/messages`).set('Authorization', auth).send({ body });
+      expect(mine).toMatchObject({ canFollowUp: true });
+      expect(mine.messages.map((m) => m.fromCompany)).toEqual([true]);
+      await writeBack('Sigo sin recibir la diferencia', driver.auth).expect(404);
+      await writeBack('no').expect(400);
+      const replied = (await writeBack('Sigo sin recibir la diferencia').expect(201))
+        .body as MyProblemReport;
+      expect(replied).toMatchObject({ status: 'open', canFollowUp: false });
+      expect(replied.messages.map((m) => [m.fromCompany, m.body])).toEqual([
+        [true, 'Hablamos con el conductor y te devolvemos la diferencia'],
+        [false, 'Sigo sin recibir la diferencia'],
+      ]);
+      expect(replied.history?.map((entry) => entry.action)).toEqual([
+        'created',
+        'resolved',
+        'reopened',
+      ]);
+      // Pending again for the line, with the whole thread; a second reply waits for the answer.
+      const [pending] = await problems();
+      expect(pending!.messages).toHaveLength(2);
+      expect((await writeBack('Hola?').expect(409)).body.error.reason).toBe('RELOAD_AND_RETRY');
+      await answer('Te lo depositamos hoy').expect(200);
+      await writeBack('Gracias, espero').expect(201);
+      await answer('Listo, ya está depositado').expect(200);
+      // Window: seven days after the last answer.
+      await db
+        .update(problemReports)
+        .set({ resolvedAt: new Date(Date.now() - 8 * 86_400_000) })
+        .where(eq(problemReports.id, filed.id));
+      expect((await writeBack('Tarde').expect(409)).body.error.reason).toBe(
+        'PROBLEM_FOLLOWUP_CLOSED',
+      );
+      await db
+        .update(problemReports)
+        .set({ resolvedAt: new Date() })
+        .where(eq(problemReports.id, filed.id));
+      // Three replies is the limit.
+      await writeBack('Una más').expect(201);
+      await answer('Respondido otra vez').expect(200);
+      expect((await writeBack('Cuarta').expect(409)).body.error.reason).toBe(
+        'PROBLEM_FOLLOWUP_LIMIT',
+      );
+      const thread = (await http().get(reportPath).set('Authorization', passenger.auth).expect(200))
+        .body as MyProblemReport;
+      expect(thread).toMatchObject({ status: 'resolved', canFollowUp: false });
+      expect(thread.messages).toHaveLength(7);
+      expect(thread.resolution).toBe('Respondido otra vez');
 
       // --- Official fare (ADR-060): platform staff set it, the search and the line's page compare.
       const officialPath = '/api/v1/admin/official-fares';

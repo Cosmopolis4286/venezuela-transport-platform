@@ -172,7 +172,7 @@ Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para 
 - **Incidencias** (Operación → Viajes; el dueño y quienes coordinan despachos reciben una notificación y un correo cuando llega una nueva, y un recordatorio si soporte de VTP lo pide): lo que los pasajeros cuentan de sus viajes (cobros de más,
   rutas incompletas, salidas que no ocurrieron, manejo peligroso). Arriba ves cuántas hay por
   responder, la espera más larga y el tiempo medio de respuesta; las que llevan 2 días o más sin
-  respuesta se marcan **Atrasada**. Las más antiguas salen primero. Filtra por tipo, llama o escribe
+  respuesta se marcan **Atrasada**. Si el pasajero te contesta (hasta 3 veces, dentro de los 7 días de tu respuesta), la incidencia vuelve a quedar pendiente y ves la conversación completa. Las más antiguas salen primero. Filtra por tipo, llama o escribe
   por WhatsApp al pasajero desde la misma tarjeta, y revisa las salidas de ese día. Un despachador
   toca una **respuesta sugerida** (la puede editar) o escribe la suya y toca **Responder y cerrar**;
   el pasajero la ve en su reserva. En **Respondidos** queda tu respuesta y cuánto tardaste. VTP

@@ -163,3 +163,36 @@ export async function reportBookingProblem(_state: FormState, form: FormData): P
           : 'Tu reporte fue enviado.',
   };
 }
+
+/** The passenger writes back to the company's answer on their report (ADR-345). */
+export async function followUpBookingProblem(
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const locale = formLocale(form);
+  const t = MESSAGES[locale].checkout;
+  const bookingId = text(form, 'bookingId');
+  const body = text(form, 'body').trim();
+  if (!isUuid(bookingId) || body.length < 3 || body.length > 500) return { error: t.failed };
+  try {
+    await apiRequest(`/me/bookings/${bookingId}/problem-report/messages`, {
+      method: 'POST',
+      body: { body },
+    });
+  } catch (error) {
+    return checkoutFailure(error, locale, { failed: t.failed, expired: t.sessionExpired });
+  }
+  const path =
+    form.get('portal') === '1'
+      ? `/portal/bookings/${bookingId}`
+      : `/${localeSegment(locale)}/reserva/${bookingId}`;
+  revalidatePath(path);
+  return {
+    success:
+      locale === 'en'
+        ? 'Your reply was sent to the operator.'
+        : locale === 'pt-BR'
+          ? 'Sua resposta foi enviada à empresa.'
+          : 'Tu respuesta fue enviada a la empresa.',
+  };
+}

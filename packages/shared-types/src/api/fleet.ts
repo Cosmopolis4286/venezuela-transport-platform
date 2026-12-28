@@ -18,7 +18,7 @@ export const SEAT_LAYOUT_LIMITS = {
 } as const;
 
 /**
- * The shape drawn around a seat map (ADR-345): a car, a pickup-style SUV, a van or minibus, a
+ * The shape drawn around a seat map (ADR-346): a car, a pickup-style SUV, a van or minibus, a
  * coach. Only the drawing changes (outline, wheels, where the steering wheel is); the seats are
  * what the grid says. Old maps have none: `effectiveBody` guesses it from their size.
  */
@@ -57,7 +57,7 @@ export interface SeatLayout {
   rows: number;
   columns: number;
   seats: LayoutSeat[];
-  /** The vehicle drawn around the seats; null on maps made before it existed (ADR-345). */
+  /** The vehicle drawn around the seats; null on maps made before it existed (ADR-346). */
   body?: VehicleBody | null;
   /** The driver's cell; null when the map has none (a coach draws the cab in front instead). */
   driver?: LayoutDriver | null;

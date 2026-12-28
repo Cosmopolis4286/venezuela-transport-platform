@@ -41,7 +41,7 @@ export const seatLayouts = pgTable(
     rows: smallint().notNull(),
     columns: smallint().notNull(),
     seats: jsonb().$type<LayoutSeat[]>().notNull(),
-    /** The vehicle drawn around the seats (ADR-345); null on maps made before it existed. */
+    /** The vehicle drawn around the seats (ADR-346); null on maps made before it existed. */
     body: text().$type<VehicleBody>(),
     /** The driver's cell, drawn as a steering wheel; null when the map has none. */
     driver: jsonb().$type<LayoutDriver>(),

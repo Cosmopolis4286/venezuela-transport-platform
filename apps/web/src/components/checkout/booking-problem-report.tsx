@@ -8,7 +8,10 @@ import {
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Alert } from '@/components/ui/alert';
 import { Field } from '@/components/ui/label';
-import { reportBookingProblem } from '@/app/[lang]/(inner)/reserva/[id]/actions';
+import {
+  followUpBookingProblem,
+  reportBookingProblem,
+} from '@/app/[lang]/(inner)/reserva/[id]/actions';
 
 const copy: Record<
   Locale,
@@ -27,6 +30,12 @@ const copy: Record<
     history: string;
     created: string;
     resolvedAt: string;
+    reopenedAt: string;
+    companySays: string;
+    youSaid: string;
+    reply: string;
+    replyHint: string;
+    sendReply: string;
   }
 > = {
   es: {
@@ -44,6 +53,12 @@ const copy: Record<
     history: 'Historial del reporte',
     created: 'Reporte enviado',
     resolvedAt: 'Reporte respondido',
+    reopenedAt: 'Respondiste a la empresa',
+    companySays: 'Respuesta de la empresa',
+    youSaid: 'Tu respuesta',
+    reply: '¿No quedó resuelto? Contéstale a la empresa',
+    replyHint: 'Puedes escribirle hasta 3 veces, dentro de los 7 días de su respuesta.',
+    sendReply: 'Enviar respuesta',
   },
   en: {
     title: 'Did something go wrong during your trip?',
@@ -60,6 +75,12 @@ const copy: Record<
     history: 'Report history',
     created: 'Report submitted',
     resolvedAt: 'Report answered',
+    reopenedAt: 'You replied to the operator',
+    companySays: 'Operator response',
+    youSaid: 'Your reply',
+    reply: 'Not solved? Reply to the operator',
+    replyHint: 'You can write up to 3 times, within 7 days of its answer.',
+    sendReply: 'Send reply',
   },
   'pt-BR': {
     title: 'Ocorreu algum problema durante a viagem?',
@@ -76,6 +97,12 @@ const copy: Record<
     history: 'Histórico do relato',
     created: 'Relato enviado',
     resolvedAt: 'Relato respondido',
+    reopenedAt: 'Você respondeu à empresa',
+    companySays: 'Resposta da empresa',
+    youSaid: 'Sua resposta',
+    reply: 'Não ficou resolvido? Responda à empresa',
+    replyHint: 'Você pode escrever até 3 vezes, em até 7 dias após a resposta dela.',
+    sendReply: 'Enviar resposta',
   },
 };
 
@@ -136,7 +163,11 @@ export function BookingProblemReport({
               {report.history.map((entry, index) => (
                 <li key={`${entry.action}-${entry.occurredAt}-${index}`}>
                   <p className="font-medium">
-                    {entry.action === 'created' ? t.created : t.resolvedAt}
+                    {entry.action === 'created'
+                      ? t.created
+                      : entry.action === 'reopened'
+                        ? t.reopenedAt
+                        : t.resolvedAt}
                   </p>
                   <time dateTime={entry.occurredAt} className="text-muted-foreground">
                     {new Intl.DateTimeFormat(locale, {
@@ -149,11 +180,40 @@ export function BookingProblemReport({
               ))}
             </ol>
           ) : null}
-          {report.resolution ? (
-            <div className="rounded-md bg-muted/50 p-3">
-              <p className="mb-1 font-medium">{t.answer}</p>
-              <p>{report.resolution}</p>
+          {report.messages.map((message, index) => (
+            <div
+              key={`${message.createdAt}-${index}`}
+              className={
+                message.fromCompany ? 'rounded-md bg-muted/50 p-3' : 'rounded-md border p-3'
+              }
+            >
+              <p className="mb-1 font-medium">{message.fromCompany ? t.companySays : t.youSaid}</p>
+              <p>{message.body}</p>
             </div>
+          ))}
+          {report.canFollowUp ? (
+            <ActionForm
+              action={followUpBookingProblem}
+              resetOnSuccess
+              hidden={{
+                bookingId,
+                lang,
+                ...(base.startsWith('/portal/') ? { portal: '1' } : {}),
+              }}
+            >
+              <Field label={t.reply} htmlFor="problemFollowUp" hint={t.replyHint}>
+                <textarea
+                  id="problemFollowUp"
+                  name="body"
+                  required
+                  minLength={3}
+                  rows={3}
+                  maxLength={500}
+                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                />
+              </Field>
+              <SubmitButton>{t.sendReply}</SubmitButton>
+            </ActionForm>
           ) : null}
         </div>
       ) : canSubmit ? (

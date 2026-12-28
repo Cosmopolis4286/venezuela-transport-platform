@@ -1,5 +1,5 @@
 {
-  "id": "c5cb8c22-b2f2-42ab-815f-c511236b2147",
+  "id": "528344dc-6c6f-4b51-b17e-ad1302f88df3",
   "prevId": "4d3e19dc-9985-4883-96fd-e64b11eb04e0",
   "version": "7",
   "dialect": "postgresql",
@@ -2637,18 +2637,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "driver": {
-          "name": "driver",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "capacity": {
           "name": "capacity",
@@ -6360,6 +6348,106 @@
           "tableTo": "bookings",
           "columnsFrom": [
             "connects_from_booking_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.problem_report_messages": {
+      "name": "problem_report_messages",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "report_id": {
+          "name": "report_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_company": {
+          "name": "from_company",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_user_id": {
+          "name": "author_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "problem_report_messages_report_idx": {
+          "name": "problem_report_messages_report_idx",
+          "columns": [
+            {
+              "expression": "report_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "problem_report_messages_report_id_problem_reports_id_fk": {
+          "name": "problem_report_messages_report_id_problem_reports_id_fk",
+          "tableFrom": "problem_report_messages",
+          "tableTo": "problem_reports",
+          "columnsFrom": [
+            "report_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "problem_report_messages_author_user_id_users_id_fk": {
+          "name": "problem_report_messages_author_user_id_users_id_fk",
+          "tableFrom": "problem_report_messages",
+          "tableTo": "users",
+          "columnsFrom": [
+            "author_user_id"
           ],
           "columnsTo": [
             "id"

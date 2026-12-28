@@ -4,6 +4,7 @@ import { ConnectionBanner } from '@/components/site/connection-banner';
 import { ServiceWorker } from '@/components/site/service-worker';
 import { Toaster } from '@/components/ui/toaster';
 import { getBrandForMetadata } from '@/lib/server/site';
+import { THEME_SCRIPT } from '@/lib/theme';
 import '../globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="es-VE" className="h-full">
+    <html lang="es-VE" className="h-full" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
         <Suspense fallback={null}>
           <ConnectionBanner />

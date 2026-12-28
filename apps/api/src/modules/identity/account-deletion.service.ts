@@ -11,7 +11,12 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
 import { AuditService } from '../audit/audit.service.js';
-import { bookingPassengers, bookings, problemReports } from '../bookings/bookings.schema.js';
+import {
+  bookingPassengers,
+  bookings,
+  problemReportMessages,
+  problemReports,
+} from '../bookings/bookings.schema.js';
 import { driverAdvances } from '../advances/advances.schema.js';
 import { driverLevelChanges, driverLevelStatus } from '../driver-levels/driver-levels.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
@@ -286,6 +291,15 @@ export class AccountDeletionService {
         .update(problemReports)
         .set({ comment: null })
         .where(eq(problemReports.userId, userId));
+      // Their replies on the report's thread too (ADR-345); the company's answers stay.
+      await tx
+        .delete(problemReportMessages)
+        .where(
+          and(
+            eq(problemReportMessages.authorUserId, userId),
+            eq(problemReportMessages.fromCompany, false),
+          ),
+        );
       // Codes a company issued to this driver hold their name (ADR-061).
       await tx.delete(accessCodes).where(eq(accessCodes.userId, userId));
       await tx.delete(memberships).where(eq(memberships.userId, userId));

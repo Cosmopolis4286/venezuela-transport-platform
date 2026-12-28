@@ -21,6 +21,7 @@ import {
   PROBLEM_KINDS,
   PROBLEM_STATUSES,
   PROBLEM_TEXT_MAX,
+  type CreateProblemFollowUpRequest,
   type CreateProblemReportRequest,
   type ProblemKind,
   type ProblemStatus,
@@ -431,6 +432,13 @@ export class CreateProblemReportDto implements CreateProblemReportRequest {
   @IsString()
   @MaxLength(PROBLEM_TEXT_MAX)
   comment?: string;
+}
+
+export class CreateProblemFollowUpDto implements CreateProblemFollowUpRequest {
+  @ApiProperty({ example: 'Sigo sin recibir la diferencia' })
+  @IsString()
+  @MaxLength(PROBLEM_TEXT_MAX)
+  body!: string;
 }
 
 export class ResolveProblemReportDto implements ResolveProblemReportRequest {

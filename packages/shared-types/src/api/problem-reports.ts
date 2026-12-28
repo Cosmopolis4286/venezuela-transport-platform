@@ -32,6 +32,23 @@ export const PROBLEM_WINDOW_DAYS = 7;
 /** Platform support can remind the company of an unanswered report once per this many hours. */
 export const PROBLEM_REMINDER_GAP_HOURS = 24;
 
+/** A passenger can write back to the company's answer this many times per report. */
+export const PROBLEM_MAX_FOLLOWUPS = 3;
+/** ...within this many days of the company's answer. */
+export const PROBLEM_FOLLOWUP_DAYS = 7;
+
+/** One message of a report's thread: the passenger's follow-ups and the company's answers. */
+export interface ProblemReportMessage {
+  fromCompany: boolean;
+  body: string;
+  createdAt: string;
+}
+
+/** `POST /me/bookings/:bookingId/problem-report/messages`: write back after the company answered. */
+export interface CreateProblemFollowUpRequest {
+  body: string;
+}
+
 /** `POST /me/bookings/:bookingId/problem-report` */
 export interface CreateProblemReportRequest {
   kind: ProblemKind;
@@ -49,6 +66,10 @@ export interface MyProblemReport {
   resolvedAt: string | null;
   /** Passenger-safe status changes, oldest first. */
   history?: ProblemReportHistoryEntry[];
+  /** The company's answers and the passenger's replies, oldest first (ADR-345). */
+  messages: ProblemReportMessage[];
+  /** The passenger can still write back: answered, within the days and the replies allowed. */
+  canFollowUp: boolean;
 }
 
 export interface RouteDeviationSummary {
@@ -64,7 +85,7 @@ export interface RouteDeviationSummary {
 
 /** A report for the company: `GET /organizations/:id/problem-reports?status=open|resolved`. */
 export interface ProblemReportHistoryEntry {
-  action: 'created' | 'resolved';
+  action: 'created' | 'resolved' | 'reopened';
   /** Display name only; never expose contact details in the audit timeline. */
   actorName: string | null;
   occurredAt: string;

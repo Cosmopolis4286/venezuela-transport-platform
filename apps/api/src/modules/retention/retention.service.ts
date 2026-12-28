@@ -15,6 +15,7 @@ import {
   bookingPassengers,
   tripWalkIns,
   bookings,
+  problemReportMessages,
   problemReports,
   tripPositions,
 } from '../bookings/bookings.schema.js';
@@ -249,6 +250,12 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       )
       .returning({ id: problemReports.id });
 
+    // The thread of a report goes with its comment, after two years (ADR-345).
+    const threads = await db
+      .delete(problemReportMessages)
+      .where(lt(problemReportMessages.createdAt, yearsAgo(RETENTION.problemCommentsYears)))
+      .returning({ id: problemReportMessages.id });
+
     // Support requests closed for two years go with their messages (they cascade), ADR-344.
     const closedTickets = await db
       .delete(supportTickets)
@@ -355,7 +362,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       whatsappMessages: chatMessages.length,
       whatsappChats: chats.length,
       pickups: pickups.length,
-      problemComments: problems.length,
+      problemComments: problems.length + threads.length,
       supportTickets: closedTickets.length,
       accessCodes: spentCodes.length,
       positions: positions.length,

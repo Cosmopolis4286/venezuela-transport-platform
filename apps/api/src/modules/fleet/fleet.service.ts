@@ -175,7 +175,7 @@ function normalize(layout: SeatLayoutInput) {
     rows: layout.rows,
     columns: layout.columns,
     seats,
-    // A map keeps its shape; one saved without it is drawn from its size (ADR-345).
+    // A map keeps its shape; one saved without it is drawn from its size (ADR-346).
     body: layout.body ?? null,
     driver: layout.driver ?? null,
     capacity: seats.length,

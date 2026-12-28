@@ -44,7 +44,11 @@ function ReportHistory({ history }: { history: ProblemReportHistoryEntry[] }) {
           <li key={`${entry.action}-${entry.occurredAt}-${index}`} className="text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
-                {entry.action === 'created' ? 'Reporte recibido' : 'Empresa respondió y cerró'}
+                {entry.action === 'created'
+                  ? 'Reporte recibido'
+                  : entry.action === 'reopened'
+                    ? 'El pasajero contestó'
+                    : 'Empresa respondió y cerró'}
               </span>
               <span className="text-xs text-muted-foreground">
                 {formatDateTime(entry.occurredAt)}
@@ -327,10 +331,24 @@ async function Problems({
                       ) : null}
                     </p>
                   ) : null}
-                  {report.status === 'resolved' && report.resolution ? (
-                    <p className="rounded-md border border-success/30 bg-success/5 p-3 text-sm">
-                      <span className="font-medium">Tu respuesta:</span> {report.resolution}
-                    </p>
+                  {report.messages.length > 0 ? (
+                    <ol aria-label="Conversación con el pasajero" className="flex flex-col gap-2">
+                      {report.messages.map((message, index) => (
+                        <li
+                          key={`${message.createdAt}-${index}`}
+                          className={
+                            message.fromCompany
+                              ? 'rounded-md border border-success/30 bg-success/5 p-3 text-sm'
+                              : 'rounded-md border bg-muted/40 p-3 text-sm'
+                          }
+                        >
+                          <span className="font-medium">
+                            {message.fromCompany ? 'Tu respuesta:' : 'El pasajero contestó:'}
+                          </span>{' '}
+                          {message.body}
+                        </li>
+                      ))}
+                    </ol>
                   ) : null}
                   <ReportHistory history={report.history} />
                   {report.status === 'resolved' ? null : canAnswer ? (

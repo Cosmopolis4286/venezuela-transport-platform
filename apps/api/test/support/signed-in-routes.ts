@@ -99,6 +99,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'POST /me/bookings/:bookingId/pay-on-boarding signed-in',
   'POST /me/bookings/:bookingId/payments signed-in',
   'POST /me/bookings/:bookingId/problem-report signed-in',
+  'POST /me/bookings/:bookingId/problem-report/messages signed-in',
   'POST /me/claim-guest signed-in',
   'POST /me/contact-verification/confirm signed-in',
   'POST /me/contact-verification/request signed-in',

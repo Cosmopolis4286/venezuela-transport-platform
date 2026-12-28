@@ -88,7 +88,7 @@ const FRAMES: Record<
 };
 
 /**
- * The seats of one deck drawn inside the vehicle they belong to (ADR-345): a rounded nose with a
+ * The seats of one deck drawn inside the vehicle they belong to (ADR-346): a rounded nose with a
  * windshield, wheels on both sides and the steering wheel where the driver sits, instead of a plain
  * rectangle. The caller says what each cell is (a seat to pick, a seat to edit, a plain label);
  * seats and aisle gaps come from the map's grid.
