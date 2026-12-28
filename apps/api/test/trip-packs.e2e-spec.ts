@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type {
+  AdminTripPackLookup,
   AuthResponse,
   Booking,
   CancellationQuote,
@@ -75,7 +76,7 @@ describe.runIf(expectDatabase)('Trip packs (e2e)', () => {
     await app?.close();
   });
 
-  const signIn = async (role?: 'reviewer' | 'admin') => {
+  const signIn = async (role?: 'reviewer' | 'admin' | 'support') => {
     const email = `pack-e2e-${randomUUID()}@example.com`;
     const challenge = (
       await http()
@@ -332,6 +333,73 @@ describe.runIf(expectDatabase)('Trip packs (e2e)', () => {
       .get(`/api/v1/me/trip-packs/${pack.id}`)
       .set('Authorization', passenger.auth)
       .expect(200);
+
+    // --- Support extends the validity once, for a justified reason (ADR-330).
+    const support = await signIn('support');
+    const extendUrl = `/api/v1/admin/trip-packs/${pack.code}/extend`;
+    // Only support staff: the passenger and the form's limits are refused.
+    await http()
+      .post(extendUrl)
+      .set('Authorization', passenger.auth)
+      .send({ days: 30, reason: 'Estuve enfermo' })
+      .expect(403);
+    await http()
+      .post(extendUrl)
+      .set('Authorization', support.auth)
+      .send({ days: 3, reason: 'Estuve enfermo' })
+      .expect(400);
+    await http().post(extendUrl).set('Authorization', support.auth).send({ days: 30 }).expect(400);
+    const looked = (
+      await http().get(`/api/v1/admin/trip-packs/${pack.code}`).set('Authorization', support.auth)
+    ).body as AdminTripPackLookup;
+    expect(looked).toMatchObject({ problem: null, pack: { id: pack.id, extendedAt: null } });
+    // An expired pack (less than a week ago) comes back to life, counted from now.
+    await db
+      .update(tripPacks)
+      .set({ expiresAt: sql`now() - interval '2 days'`, status: 'expired' })
+      .where(eq(tripPacks.id, pack.id));
+    const extended = (
+      await http()
+        .post(extendUrl)
+        .set('Authorization', support.auth)
+        .send({ days: 30, reason: 'Estuve enfermo' })
+        .expect(201)
+    ).body as AdminTripPackLookup;
+    expect(extended.problem).toBe('PACK_ALREADY_EXTENDED');
+    expect(extended.pack.status).toBe('active');
+    expect(extended.pack.extendedAt).not.toBeNull();
+    const added = (Date.parse(extended.pack.expiresAt!) - Date.now()) / 86_400_000;
+    expect(Math.round(added)).toBe(30);
+    const [row] = await db.select().from(tripPacks).where(eq(tripPacks.id, pack.id));
+    expect(row?.expiryNoticeSentAt).toBeNull();
+    // Only once.
+    expect(
+      reason(
+        await http()
+          .post(extendUrl)
+          .set('Authorization', support.auth)
+          .send({ days: 30, reason: 'Otra vez' })
+          .expect(409),
+      ),
+    ).toBe('PACK_ALREADY_EXTENDED');
+    // A pack that expired more than a week ago, or has no trips left, cannot be extended.
+    await db
+      .update(tripPacks)
+      .set({ expiresAt: sql`now() - interval '8 days'`, status: 'expired', extendedAt: null })
+      .where(eq(tripPacks.id, pack.id));
+    expect(
+      reason(
+        await http()
+          .post(extendUrl)
+          .set('Authorization', support.auth)
+          .send({ days: 30, reason: 'Tarde' })
+          .expect(409),
+      ),
+    ).toBe('PACK_NOT_EXTENDABLE');
+    await http()
+      .get('/api/v1/admin/trip-packs/NOEXISTE')
+      .set('Authorization', support.auth)
+      .expect(404);
   });
   it('pays bookings with a pack, within its limits, and gives trips back in time', async () => {
     const admin = await signIn('admin');

@@ -59,7 +59,9 @@ Si la reserva se pagó con un paquete, los viajes vuelven al paquete.
 ## 3A. Paquetes de viajes
 
 3A.1. Un paquete de viajes **no se reembolsa** una vez activado, ni en todo ni en parte, salvo lo
-que disponga la ley. Los viajes sin usar se pierden al vencer el paquete.
+que disponga la ley. Los viajes sin usar se pierden al vencer el paquete. Por una causa justificada, VTP puede
+ampliar **una sola vez** la vigencia del paquete a pedido del pasajero (también hasta 7 días
+después de vencer).
 
 3A.2. Si el pago de un paquete llega cuando el paquete ya no puede activarse (por ejemplo, porque
 venció el plazo para pagarlo), se devuelve **todo lo recibido**, como en la sección 4.

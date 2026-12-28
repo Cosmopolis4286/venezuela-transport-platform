@@ -396,7 +396,7 @@ export async function removeDriverAdvance(_: FormState, form: FormData): Promise
 const settlementsPath = (form: FormData) =>
   `${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}/balance-settlements`;
 
-/** Owner and driver square up the account through a day: later days no longer carry it (ADR-330). */
+/** Owner and driver square up the account through a day: later days no longer carry it (ADR-331). */
 export async function settleBalance(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(settlementsPath(form), {

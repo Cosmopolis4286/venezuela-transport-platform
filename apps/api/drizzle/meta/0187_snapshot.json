@@ -1,5 +1,5 @@
 {
-  "id": "9711fc17-f76d-4bce-8565-eb552f88b53d",
+  "id": "b46273ee-2e0c-4ed0-ac42-c6e44ecc3816",
   "prevId": "455d1b64-f103-4434-871f-9e2abe75ba1b",
   "version": "7",
   "dialect": "postgresql",
@@ -3677,125 +3677,6 @@
           "value": "\"vehicle_driver_advances\".\"amount\" > 0"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.vehicle_balance_settlements": {
-      "name": "vehicle_balance_settlements",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vehicle_id": {
-          "name": "vehicle_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "through_day": {
-          "name": "through_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "vehicle_balance_settlements_vehicle_idx": {
-          "name": "vehicle_balance_settlements_vehicle_idx",
-          "columns": [
-            {
-              "expression": "vehicle_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "through_day",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "vehicle_balance_settlements_organization_id_organizations_id_fk": {
-          "name": "vehicle_balance_settlements_organization_id_organizations_id_fk",
-          "tableFrom": "vehicle_balance_settlements",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "vehicle_balance_settlements_vehicle_id_vehicles_id_fk": {
-          "name": "vehicle_balance_settlements_vehicle_id_vehicles_id_fk",
-          "tableFrom": "vehicle_balance_settlements",
-          "tableTo": "vehicles",
-          "columnsFrom": [
-            "vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "vehicle_balance_settlements_created_by_user_id_users_id_fk": {
-          "name": "vehicle_balance_settlements_created_by_user_id_users_id_fk",
-          "tableFrom": "vehicle_balance_settlements",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.goal_digests": {
@@ -7891,6 +7772,12 @@
         },
         "expires_at": {
           "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "extended_at": {
+          "name": "extended_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -20263,6 +20150,7 @@
         "departure_cancelled",
         "trip_pack_activated",
         "trip_pack_expiring",
+        "trip_pack_extended",
         "document_expiring",
         "document_renewal_reviewed",
         "safety_alert",

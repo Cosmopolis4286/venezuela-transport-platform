@@ -20,7 +20,7 @@ import {
 import { CreateBalanceSettlementDto } from './vehicle-settlements.dto.js';
 import { VehicleSettlementsService } from './vehicle-settlements.service.js';
 
-/** Squaring up owner and driver (ADR-330): money, so `finance.manage`. */
+/** Squaring up owner and driver (ADR-331): money, so `finance.manage`. */
 @ApiTags('fleet')
 @ApiBearerAuth()
 @Controller({

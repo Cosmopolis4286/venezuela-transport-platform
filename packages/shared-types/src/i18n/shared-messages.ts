@@ -369,6 +369,10 @@ const es: SharedMessages = {
       'Alguna tarifa se aparta más de 50 % de la tarifa oficial de su tramo. Revisa los montos (¿falta o sobra un cero?); si son correctos, marca la casilla para confirmarlos.',
     MOTORCYCLE_NOT_ALLOWED_HERE: 'En esta zona no hay mototaxis por tramo.',
     ANNOUNCEMENT_LIMIT: 'Ya tienes 3 anuncios activos. Cancela uno para anunciar otro.',
+    PACK_ALREADY_EXTENDED:
+      'A este paquete ya se le extendió la vigencia una vez; no se puede extender de nuevo.',
+    PACK_NOT_EXTENDABLE:
+      'Este paquete no se puede extender: debe estar activo (o haber vencido hace menos de 7 días) y tener viajes sin usar.',
     MOTORCYCLE_STRETCH_TOO_LONG:
       'Este tramo es demasiado largo para una moto en esta zona. Elige un carro.',
     RATE_CHANGE_TOO_BIG:
@@ -765,6 +769,9 @@ const en: SharedMessages = {
       'A fare is more than 50 % away from the official fare of its stretch. Check the amounts (an extra or missing zero?); if they are right, tick the box to confirm them.',
     MOTORCYCLE_NOT_ALLOWED_HERE: 'There are no motorcycle taxis by stretch in this zone.',
     ANNOUNCEMENT_LIMIT: 'You already have 3 active announcements. Cancel one to announce another.',
+    PACK_ALREADY_EXTENDED: 'This pack was already extended once; it cannot be extended again.',
+    PACK_NOT_EXTENDABLE:
+      'This pack cannot be extended: it must be active (or have expired less than 7 days ago) and have unused trips.',
     MOTORCYCLE_STRETCH_TOO_LONG:
       'This stretch is too long for a motorcycle in this zone. Choose a car.',
     RATE_CHANGE_TOO_BIG:
@@ -1162,6 +1169,10 @@ const ptBR: SharedMessages = {
       'Alguma tarifa está mais de 50 % distante da tarifa oficial do trecho. Verifique os valores (falta ou sobra um zero?); se estiverem certos, marque a caixa para confirmar.',
     MOTORCYCLE_NOT_ALLOWED_HERE: 'Nesta zona não há mototáxis por trecho.',
     ANNOUNCEMENT_LIMIT: 'Você já tem 3 anúncios ativos. Cancele um para anunciar outro.',
+    PACK_ALREADY_EXTENDED:
+      'Este pacote já teve a validade estendida uma vez; não pode ser estendido de novo.',
+    PACK_NOT_EXTENDABLE:
+      'Este pacote não pode ser estendido: precisa estar ativo (ou ter vencido há menos de 7 dias) e ter viagens sem usar.',
     MOTORCYCLE_STRETCH_TOO_LONG:
       'Este trecho é longo demais para uma moto nesta zona. Escolha um carro.',
     RATE_CHANGE_TOO_BIG:

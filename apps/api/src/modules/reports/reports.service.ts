@@ -503,7 +503,7 @@ export class ReportsService {
     if (rules.length === 0) return close;
     const ruled = rules.map((r) => r.vehicleId);
     // The account carries from the day after the latest settlement, looking back at most
-    // CARRY_DAYS_LIMIT days (ADR-330).
+    // CARRY_DAYS_LIMIT days (ADR-331).
     const settlements = await db
       .select({
         id: vehicleBalanceSettlements.id,
