@@ -44,7 +44,7 @@ En **Rutas** (`/es/rutas`) las rutas aparecen agrupadas por recorrido (por ejemp
 
 ## 1. Buscar una salida
 
-En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ciudades, interurbano), **Bus de mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Con una sesión iniciada, arriba ves tu nombre, el viaje de moto o taxi en curso (para abrirlo) y **Mis reservas**. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.
+En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ciudades, interurbano), **Bus de mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Con una sesión iniciada, arriba ves tu nombre y el viaje de moto o taxi en curso (para abrirlo); la búsqueda va primero y debajo están los **Atajos** (consultar una reserva, estado de las vías, ayuda, lista de espera e invitar amigos). **Mis viajes** está en la barra de abajo. En **Mis viajes** cada reserva se ve como un boleto, con las pestañas **Próximos** y **Pasados**; **Avisos** aparecen agrupados por día. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.
 
 1. En el inicio, elige el **origen** y el **destino** (terminales o paradas) y el día.
 2. **Buscar salidas** muestra cada salida con su hora, la empresa, la clase, los puestos libres y
