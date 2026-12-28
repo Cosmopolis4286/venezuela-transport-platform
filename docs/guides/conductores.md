@@ -247,7 +247,7 @@ boletos guardados.
 3. Al recoger al pasajero, **Pasajero a bordo** (si el viaje está **pagado con paquete**, pídele
    el código de 4 dígitos que ve en su app y escríbelo: sin él no se puede iniciar); al llegar, **Terminar viaje**. Si no puedes
    hacerlo, **No puedo hacer este viaje** lo devuelve a las solicitudes. Es gratis durante los
-   primeros 3 minutos (y hasta 30 minutos antes de un viaje programado); después cuenta como
+   primeros 5 minutos (y hasta 30 minutos antes de un viaje programado); después cuenta como
    **liberación tardía**: en la línea de independientes se descuenta el **25 % de la tarifa** de tu
    saldo, y con **3 liberaciones tardías en 24 horas** no puedes tomar viajes por un tiempo.
    Si esperaste **10 minutos** en el punto y el pasajero no llegó, toca **El pasajero no llegó**: el

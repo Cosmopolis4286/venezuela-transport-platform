@@ -9,6 +9,8 @@ import {
   type Payout,
   SALE_METHOD_LABELS,
   type SettlementEntry,
+  earlyRideFeePercent,
+  RIDE_EARLY_FEE_MINUTES,
 } from '@vtp/shared-types';
 import { DataTable } from '@/components/ui/data-table';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
@@ -45,9 +47,9 @@ export function SettlementBalances({
       <p className="text-sm text-muted-foreground">
         Reembolso si el pasajero cancela: {describeRefundTiers(settlement.refundTiers)}
         {settlement.refundTiersOverride ? ' (acordado con la empresa)' : ' (por defecto)'}; en rutas
-        suburbanas, {describeRefundTiers(settlement.suburbanRefundTiers)}. Se aplican a la tarifa;
-        el cargo por servicio no se reembolsa. Si la empresa cancela la salida, el pasajero recibe
-        todo y la empresa asume el cargo por servicio.
+        suburbanas, {describeRefundTiers(settlement.suburbanRefundTiers)}. Se aplican a la tarifa y,
+        en la misma proporción, al cargo por servicio (lo asume la plataforma, no la empresa). Si la
+        empresa cancela la salida, el pasajero recibe todo y la empresa asume el cargo por servicio.
       </p>
       <p className="text-sm text-muted-foreground">
         {settlement.paymentCollection === 'operator'
@@ -58,10 +60,11 @@ export function SettlementBalances({
         <p className="text-sm text-muted-foreground">
           Taxis y motos por tramo: si el pasajero cancela más de{' '}
           {settlement.rideCancellation.freeMinutes} min después de que la línea tomó el viaje, debe
-          una tasa del {settlement.rideCancellation.feePercent} % de la tarifa (salvo que el
-          conductor no lo haya recogido en 20 min). La cobra en efectivo el conductor de su próximo
-          viaje; si es de otra línea, se la descontamos a esa y se la pagamos a la que salió a
-          buscarlo, menos la comisión.
+          una tasa del {earlyRideFeePercent(settlement.rideCancellation.feePercent)} % de la tarifa
+          durante {RIDE_EARLY_FEE_MINUTES} min y del {settlement.rideCancellation.feePercent} %
+          después (salvo que el conductor no lo haya recogido en 20 min). La cobra en efectivo el
+          conductor de su próximo viaje; si es de otra línea, se la descontamos a esa y se la
+          pagamos a la que salió a buscarlo, menos la comisión.
         </p>
       ) : null}
       {settlement.acceptsTripPacks ? (

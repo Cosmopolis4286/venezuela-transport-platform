@@ -25,9 +25,13 @@ export interface RefundTier {
 
 export const MAX_REFUND_TIERS = 4;
 
-/** 100 % up to 48 h before, 50 % up to 2 h before, nothing after. */
+/**
+ * 100 % up to 24 h before, 75 % up to 6 h, 50 % up to 2 h, nothing after (ADR-329): time enough
+ * for the operator to resell the seat is refunded; the last hours are not, and neither is a no-show.
+ */
 export const DEFAULT_REFUND_TIERS: readonly RefundTier[] = [
-  { hoursBefore: 48, percent: 100 },
+  { hoursBefore: 24, percent: 100 },
+  { hoursBefore: 6, percent: 75 },
   { hoursBefore: 2, percent: 50 },
 ];
 
@@ -145,15 +149,25 @@ export interface SettlementPolicy {
 /**
  * Cancelling a stretch ride after a line took it (decided by the product owner): free for
  * `freeMinutes` after it was taken (and up to 30 minutes before a ride booked for later); later,
- * the passenger owes `feePercent` of the line's fare, paid in cash on the next taxi or motorcycle
- * ride, for the line that went out. Trips paid with a pack go back to it either way.
+ * the passenger owes the line a fee, paid in cash on the next taxi or motorcycle ride: half of
+ * `feePercent` of its fare during the first `RIDE_EARLY_FEE_MINUTES`, then `feePercent` (ADR-329). Trips paid with a pack go back to it either way.
  */
 export interface RideCancellationPolicy {
   freeMinutes: number;
   feePercent: number;
 }
 
-export const DEFAULT_RIDE_CANCELLATION: RideCancellationPolicy = { freeMinutes: 3, feePercent: 50 };
+export const DEFAULT_RIDE_CANCELLATION: RideCancellationPolicy = { freeMinutes: 5, feePercent: 50 };
+
+/**
+ * The fee starts at half of `feePercent` (25 % by default) while the driver has just set out, and
+ * reaches the whole of it this many minutes after the free ones end (ADR-329): the driver loses
+ * more the longer they have been on their way.
+ */
+export const RIDE_EARLY_FEE_MINUTES = 10;
+
+/** The fee percentage owed when cancelling during the first `RIDE_EARLY_FEE_MINUTES`. */
+export const earlyRideFeePercent = (feePercent: number): number => Math.round(feePercent / 2);
 
 /**
  * The driver's side of the same balance (ADR-083). A driver who gives back a ride after the free

@@ -155,8 +155,9 @@ autobús salga o algún pasajero de la reserva aborde, con el reembolso que fija
 aplicable (la de la Empresa en las rutas interurbanas, la general de {{nombre_comercial}} en las
 suburbanas) y que la Plataforma muestra **antes de pagar y antes de confirmar la cancelación**.
 
-5.1.1. El reembolso por cancelación del pasajero se calcula sobre el precio de los pasajes; el
-**cargo por servicio no se reembolsa**, porque el servicio de intermediación ya se prestó.
+5.1.1. El reembolso por cancelación del pasajero se calcula sobre lo pagado: el **cargo por
+servicio se devuelve en la misma proporción** que el pasaje, y ese reembolso lo asume
+{{nombre_comercial}}.
 
 5.2. Si la **Empresa cancela** la salida, cada pasajero recibe el **reembolso completo** de lo que
 pagó, incluido el cargo por servicio.
@@ -187,11 +188,12 @@ responsabilidad.
 solicitud, y después mientras no haya subido al vehículo, con estas condiciones en los viajes por
 tramo:
 
-- es **gratis** durante los primeros minutos después de que una línea lo acepta (hoy, 3 minutos)
+- es **gratis** durante los primeros minutos después de que una línea lo acepta (hoy, 5 minutos)
   y, en un viaje para una hora determinada, hasta 30 minutos antes de esa hora;
 - si el conductor no recoge al pasajero dentro de los 20 minutos siguientes a aceptar el viaje (o
   a la hora pedida), cancelar vuelve a ser gratis;
-- fuera de esos casos, el pasajero debe una **tasa de cancelación** (hoy, el 50 % de la tarifa de la línea),
+- fuera de esos casos, el pasajero debe una **tasa de cancelación** (hoy, el 25 % de la tarifa de la línea
+  durante los primeros 10 minutos después de los minutos gratis y el 50 % después),
   para compensar a la línea que salió a buscarlo. La Plataforma muestra hasta qué hora se cancela
   gratis y el monto de la tasa antes de cancelar;
 - la tasa se paga **en efectivo al conductor del siguiente viaje** de taxi o moto que el

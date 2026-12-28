@@ -561,7 +561,7 @@ const es = {
     plus: (rate: string) => `+ ${rate} % de cargo por servicio`,
     fares: 'Pasajes',
     serviceFee: (rate: string) => `Cargo por servicio (${rate} %)`,
-    notRefunded: 'El cargo por servicio no se reembolsa si cancelas.',
+    notRefunded: 'El cargo por servicio se devuelve en la misma proporción que el pasaje.',
   },
   packs: {
     title: 'Paquetes de viajes',
@@ -1448,7 +1448,7 @@ const en: Messages = {
     plus: (rate) => `+ ${rate}% service fee`,
     fares: 'Fares',
     serviceFee: (rate) => `Service fee (${rate}%)`,
-    notRefunded: 'The service fee is not refunded if you cancel.',
+    notRefunded: 'The service fee is refunded in the same proportion as the fare.',
   },
   packs: {
     title: 'Trip packs',
@@ -2333,7 +2333,7 @@ const ptBR: Messages = {
     plus: (rate) => `+ ${rate}% de taxa de serviço`,
     fares: 'Passagens',
     serviceFee: (rate) => `Taxa de serviço (${rate}%)`,
-    notRefunded: 'A taxa de serviço não é reembolsada se você cancelar.',
+    notRefunded: 'A taxa de serviço é devolvida na mesma proporção que a passagem.',
   },
   packs: {
     title: 'Pacotes de viagens',

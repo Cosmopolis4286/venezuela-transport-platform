@@ -26,7 +26,10 @@ Código: `apps/api/src/modules/fiscal/`. Contratos: `packages/shared-types/src/a
 | La empresa cancela la salida, borrador       | El borrador se anula (nunca se emitió)                        |
 | La empresa cancela la salida, ya emitida     | Borrador de nota de crédito (`fee_refund`) al mismo comprador |
 | La empresa cancela la salida (ambos casos)   | Borrador de factura (`operator_cancellation`) a la empresa    |
-| El pasajero cancela                          | Nada: el cargo no se devuelve y la factura queda              |
+| El pasajero cancela, reembolso del 100 %     | El borrador se anula; si ya se emitió, nota de crédito total  |
+| El pasajero cancela, reembolso parcial       | El borrador baja su monto; si ya se emitió, nota de crédito   |
+|                                              | por la parte devuelta (`fee_refund`). No se factura a nadie   |
+| El pasajero cancela, sin reembolso           | Nada: la factura queda                                        |
 
 Se escriben dentro de la transacción del pago o de la cancelación (`fiscal-ledger.ts`) y hay un
 solo documento por reserva y motivo, aunque el proveedor avise dos veces.

@@ -17,6 +17,8 @@ import {
   type PendingDriverPayout,
   type ScheduledSetting,
   type SettlementPolicy,
+  earlyRideFeePercent,
+  RIDE_EARLY_FEE_MINUTES,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
@@ -432,8 +434,9 @@ export default async function AdminSettlementsPage() {
               {describeRefundTiers(policy.refundTiers)}; en rutas suburbanas,{' '}
               {describeRefundTiers(policy.suburbanRefundTiers)}; taxis y motos por tramo: cancelar
               es gratis {policy.rideCancellation.freeMinutes} min después de que una línea lo toma,
-              luego cuesta el {policy.rideCancellation.feePercent} % de la tarifa. Los cambios se
-              aplican desde ahora.
+              luego cuesta el {earlyRideFeePercent(policy.rideCancellation.feePercent)} % de la
+              tarifa durante {RIDE_EARLY_FEE_MINUTES} min y el {policy.rideCancellation.feePercent}{' '}
+              % después. Los cambios se aplican desde ahora.
             </CardDescription>
           </div>
           <Link href="/admin/settlements/history?scope=platform" className="text-sm underline">

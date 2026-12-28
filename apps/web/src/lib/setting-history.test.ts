@@ -26,7 +26,7 @@ describe('describeSettingValue', () => {
       ]),
     ).toBe('100 % hasta 48 h antes · 50 % hasta 30 min antes · después, nada');
     expect(describeSettingValue('ride_cancellation', { freeMinutes: 3, feePercent: 50 })).toBe(
-      '3 min gratis, luego 50 %',
+      '3 min gratis, luego 25 % (10 min) y 50 %',
     );
     expect(describeSettingValue('payment_collection', 'operator')).toBe('La empresa');
     expect(describeSettingValue('accepts_trip_packs', false)).toBe('No');

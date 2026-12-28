@@ -238,12 +238,16 @@ verás el nombre, la foto y la placa de tu conductor.
 En la reserva (en la app o en la web, en **Mi cuenta → Mis viajes**), toca **Cancelar viaje**. Antes de confirmar, la app te dice cuánto se te devuelve y
 la política de la empresa, por ejemplo:
 
-- 100 % si cancelas con al menos 48 horas de anticipación;
+- 100 % si cancelas con al menos 24 horas de anticipación;
+- 75 % si cancelas con al menos 6 horas;
 - 50 % si cancelas con al menos 2 horas;
 - después, sin reembolso (pero tu puesto queda libre para otro pasajero).
 
 En los viajes **suburbanos** (por ejemplo, Casacoima – San Félix – Puerto Ordaz): 100 % con 24
 horas o más, 75 % con 2 horas o más, 50 % con 30 minutos o más, y nada en los últimos 30 minutos.
+
+El **cargo por servicio** se devuelve en la misma proporción que el pasaje (con el 100 % vuelve
+entero). Quien no se presenta a la salida no recibe reembolso.
 
 El reembolso se hace por el mismo medio con el que pagaste. Te avisamos cuando se registra la
 cancelación y cuando se envía el dinero. No se puede cancelar después de abordar ni cuando el
@@ -302,9 +306,10 @@ Si tienes un **paquete de viajes** de ese tramo y vehículo, en **¿Cómo pagas?
 le pagas al conductor. Cuando una línea lo toma, la app te muestra un **código de recogida** de 4
 dígitos: díselo al conductor al subir. Si nadie lo toma o lo cancelas, el viaje vuelve a tu paquete.
 
-**Cancelar**: es gratis antes de que una línea tome el viaje, durante los 3 minutos siguientes y,
+**Cancelar**: es gratis antes de que una línea tome el viaje, durante los 5 minutos siguientes y,
 si lo pediste para más tarde, hasta 30 minutos antes de la hora. La app te muestra hasta qué hora.
-Después, cancelar cuesta una **tasa** (hoy el 50 % de la tarifa de la línea), que le pagas en
+Después, cancelar cuesta una **tasa**: la mitad (hoy el 25 % de la tarifa) durante los primeros 10
+minutos, cuando el conductor apenas salió, y completa (hoy el 50 %) después. Se la pagas en
 efectivo al conductor de tu **próximo** viaje de taxi o moto, además de su tarifa; la app te la
 recuerda antes de pedir. Si el conductor no llega 20 minutos después de tomar el viaje (o de la
 hora que pediste), puedes cancelar sin costo.

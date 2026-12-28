@@ -20,12 +20,15 @@ la empresa no fijó una propia, aplica la general:
 
 | Si cancela…                            | Se devuelve                                     |
 | -------------------------------------- | ----------------------------------------------- |
-| Con **48 horas o más** de anticipación | **100 %** del precio de los pasajes             |
-| Entre 48 y 2 horas antes               | **50 %** del precio de los pasajes              |
+| Con **24 horas o más** de anticipación | **100 %** de lo pagado                          |
+| Entre 24 y 6 horas antes               | **75 %** de lo pagado                           |
+| Entre 6 y 2 horas antes                | **50 %** de lo pagado                           |
 | Con menos de 2 horas                   | Nada (el puesto queda libre para otro pasajero) |
 
-El **cargo por servicio** de {{nombre_comercial}}, que se paga además del pasaje, no se reembolsa
-cuando cancela el pasajero.
+El **cargo por servicio** de {{nombre_comercial}}, que se paga además del pasaje, se devuelve **en
+la misma proporción** que el pasaje: con el 100 % se devuelve entero, con el 75 % se devuelve el
+75 % del cargo, y así. Ese reembolso lo asume {{nombre_comercial}}, no la empresa de transporte.
+Quien no se presenta a la salida no recibe reembolso.
 
 En las **rutas suburbanas** (urbanas o suburbanas) aplica, para todas las empresas, esta escala:
 
@@ -93,12 +96,13 @@ por la Plataforma.
 subido al vehículo.
 
 6.3. **Taxis y mototaxis por tramo:** cancelar es gratis mientras ninguna línea haya aceptado el
-viaje, durante los primeros minutos después de que lo acepta (hoy, 3) y, en un viaje para una hora
+viaje, durante los primeros minutos después de que lo acepta (hoy, 5) y, en un viaje para una hora
 determinada, hasta 30 minutos antes de esa hora. También es gratis si el conductor no lo recoge
 dentro de los 20 minutos siguientes a aceptar el viaje (o a la hora pedida). Fuera de esos casos, y
 mientras el pasajero no haya subido,
-cancelar cuesta una **tasa** (hoy, el 50 % de la tarifa de la línea), que el pasajero paga en
-efectivo al conductor de su siguiente viaje de taxi o moto pedido por la Plataforma, además de la
+cancelar cuesta una **tasa**: la mitad (hoy, el 25 % de la tarifa de la línea) durante los
+primeros 10 minutos después de los minutos gratis, cuando el conductor apenas salió, y la tasa
+completa (hoy, el 50 %) después. El pasajero la paga en efectivo al conductor de su siguiente viaje de taxi o moto pedido por la Plataforma, además de la
 tarifa. La tasa compensa a la línea que salió a buscarlo. La Plataforma muestra hasta cuándo se
 cancela gratis, el monto de la tasa antes de cancelar y las tasas pendientes antes de pedir otro
 viaje.

@@ -795,7 +795,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
       expect(await seen(a.id, b.id)).toBeUndefined();
       await cancel(waiting.id);
 
-      // --- Within 3 minutes of being taken: free. The passenger sees until when, and the fee.
+      // --- Within 5 minutes of being taken: free. The passenger sees until when, and the fee.
       const quick = await ask();
       await first.step(quick.id, 'accept');
       const shown = (
@@ -804,9 +804,10 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           .set('Authorization', rider.auth)
           .expect(200)
       ).body as TaxiRide;
-      expect(shown.lateCancellationFee).toEqual({ amount: '1.00', currency: 'USD' });
+      // The first fee is the early one: half of the 50 % (ADR-329).
+      expect(shown.lateCancellationFee).toEqual({ amount: '0.50', currency: 'USD' });
       expect(Date.parse(shown.freeCancellationUntil!) - Date.parse(shown.acceptedAt!)).toBe(
-        3 * 60_000,
+        5 * 60_000,
       );
       expect(Date.parse(shown.lateCancellationEndsAt!) - Date.parse(shown.acceptedAt!)).toBe(
         20 * 60_000,
@@ -843,10 +844,31 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
       expect(closed.status).toBe('cancelled');
       expect(await fees()).toEqual([]);
 
+      // --- Just after the free minutes the fee is 25 %; 10 minutes later, the whole 50 %.
+      const earlyFee = await ask();
+      await first.step(earlyFee.id, 'accept');
+      await takenAgo(earlyFee.id, 6);
+      const feeNow = async (id: string) =>
+        (
+          (
+            await http()
+              .get(`/api/v1/me/taxi-rides/${id}`)
+              .set('Authorization', rider.auth)
+              .expect(200)
+          ).body as TaxiRide
+        ).lateCancellationFee;
+      expect(await feeNow(earlyFee.id)).toEqual({ amount: '0.50', currency: 'USD' });
+      await takenAgo(earlyFee.id, 16);
+      expect(await feeNow(earlyFee.id)).toEqual({ amount: '1.00', currency: 'USD' });
+      await db
+        .update(taxiRides)
+        .set({ status: 'cancelled', cancelledAt: new Date() })
+        .where(eq(taxiRides.id, earlyFee.id));
+
       // --- Later: 50 % of the line's fare, owed until the next ride.
       const late = await ask();
       await first.step(late.id, 'accept');
-      await takenAgo(late.id, 4);
+      await takenAgo(late.id, 16);
       await cancel(late.id);
       expect(await fees()).toEqual([expect.objectContaining({ amount: '1.00', currency: 'USD' })]);
 
@@ -913,7 +935,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
       // --- The same line collects its own fee: it keeps it and owes nothing.
       const again = await ask();
       await second.step(again.id, 'accept');
-      await takenAgo(again.id, 5);
+      await takenAgo(again.id, 16);
       await cancel(again.id);
       // The passenger does not pay it: the driver says so, it stays owed and nothing is recorded.
       const unpaid = await ask();
@@ -1126,7 +1148,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
       // --- Late releases are strikes; on the platform's own line they also cost 25 % of the fare.
       const late = await ask();
       await driverStep(late.id, 'accept').expect(200);
-      await takenAgo(late.id, 4);
+      await takenAgo(late.id, 6);
       await db
         .update(organizations)
         .set({ operatedByPlatform: true })
@@ -1152,7 +1174,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
       for (let i = 0; i < 2; i++) {
         const again = await ask();
         await driverStep(again.id, 'accept').expect(200);
-        await takenAgo(again.id, 4);
+        await takenAgo(again.id, 6);
         await driverStep(again.id, 'release').expect(204);
         await withdraw(again.id);
         expect(

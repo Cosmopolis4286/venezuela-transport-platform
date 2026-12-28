@@ -253,7 +253,7 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
 
       // --- Sales: three bookings paid, one refunded in full. Each passenger paid the 25.00 fare
       // plus the platform's default service fee on top (15 % unless an admin changed it; read it
-      // to stay independent). The refund gives back the fare; the fees stay (ADR-029).
+      // to stay independent). The refund gives back the fare and its fee (ADR-329).
       const sales = (
         await http()
           .get(`${reportsUrl}/sales`)
@@ -265,7 +265,7 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
         await http().get(`${org}/settlement`).set('Authorization', owner.auth).expect(200)
       ).body as { commissionRate: string };
       const feePerSeat = Number(withServiceFee('25.00', policy.commissionRate).fee);
-      const gross = (50 + 3 * feePerSeat).toFixed(2);
+      const gross = (50 + 2 * feePerSeat).toFixed(2);
       expect(sales.totals).toEqual([
         {
           currency: 'USD',
@@ -273,10 +273,10 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
           seats: 2,
           packSeats: 0,
           gross,
-          commission: (3 * feePerSeat).toFixed(2),
+          commission: (2 * feePerSeat).toFixed(2),
           earned: '50.00',
           cancellations: 1,
-          refunded: '25.00',
+          refunded: (25 + feePerSeat).toFixed(2),
         },
       ]);
       expect(sales.byRoute).toEqual([
@@ -289,7 +289,7 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
       expect(sales.reference.unvalued).toBe(0);
       expect(sales.reference.usd).toEqual({
         gross,
-        commission: (3 * feePerSeat).toFixed(2),
+        commission: (2 * feePerSeat).toFixed(2),
         earned: '50.00',
       });
       expect(sales.reference.ves.gross).toBe((Number(gross) * Number(OFFICIAL_RATE)).toFixed(2));

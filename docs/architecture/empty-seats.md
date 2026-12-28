@@ -58,7 +58,7 @@ su reporte como puestos vendidos.
 4. Un puesto vacío no es una persona: no lleva nombre ni documento, no recibe boleto ni PIN, no
    sube, y no se puede validar.
 5. Cancelación: la política normal por tiempo (ADR-024/029) sobre el total de tarifas; el cargo
-   por servicio no se devuelve, como hoy. Cancela todo junto, nunca solo los vacíos. Si la
+   por servicio se devuelve en la misma proporción (ADR-329). Cancela todo junto, nunca solo los vacíos. Si la
    empresa cancela la salida, se devuelve todo (ADR-055).
 6. Si el conductor marca la salida como salida (`departedAt`), ya no hay reembolso.
 7. Si otro pasajero tenía el apartado vigente (sin pagar) y vence después, sus puestos quedan

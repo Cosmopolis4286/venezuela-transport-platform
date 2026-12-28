@@ -234,15 +234,19 @@ export async function recordCancellation(
    * platform keeps its commission even on a full refund.
    */
   operatorCancelled = false,
+  /** The share of the service fee that goes back with the fares (ADR-329): the platform's. */
+  feeRefund = '0.00',
 ): Promise<void> {
   const [earning] = await tx
     .select()
     .from(settlementEntries)
     .where(and(eq(settlementEntries.bookingId, bookingId), eq(settlementEntries.kind, 'booking')));
   if (!earning) return;
-  const { fromEarned, fromCommission } = operatorCancelled
+  const split = operatorCancelled
     ? { fromEarned: fareRefund, fromCommission: '0.00' }
     : splitRefund(fareRefund, earning.earned);
+  const fromEarned = split.fromEarned;
+  const fromCommission = fromScaled(toScaled(split.fromCommission, 2) + toScaled(feeRefund, 2), 2);
   const negative = (amount: string) => (toScaled(amount, 2) === 0n ? '0.00' : `-${amount}`);
   await tx
     .insert(settlementEntries)
@@ -257,7 +261,7 @@ export async function recordCancellation(
       payee: earning.payee,
       seats: -earning.seats,
       currency: earning.currency,
-      gross: negative(fareRefund),
+      gross: negative(fromScaled(toScaled(fareRefund, 2) + toScaled(feeRefund, 2), 2)),
       commissionRate: earning.commissionRate,
       commission: negative(fromCommission),
       earned: negative(fromEarned),

@@ -53,7 +53,7 @@ import {
 } from '../../database/database.service.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { applyBilling, correctFeeInvoice } from '../fiscal/fiscal-ledger.js';
+import { applyBilling, correctFeeInvoice, refundFeeInvoice } from '../fiscal/fiscal-ledger.js';
 import { invoices } from '../fiscal/fiscal.schema.js';
 import { driverPhotos } from '../onboarding/onboarding.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
@@ -88,7 +88,6 @@ import {
   recordCancellation,
   recordEarning,
   reverseEarning,
-  shareOf,
   withServiceFee,
 } from '../settlements/ledger.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
@@ -1417,7 +1416,7 @@ export class BookingsService {
       if (locked?.status !== booking.status)
         throw conflict('The booking changed, reload and retry', 'RELOAD_AND_RETRY');
       if (locked.status === 'confirmed') {
-        const { quote, payment, fareRefund } = await this.quote(tx, locked);
+        const { quote, payment, fareRefund, feeRefund } = await this.quote(tx, locked);
         if (!quote.cancellable) {
           throw conflict('The bus left or a passenger boarded', 'BOOKING_NOT_CANCELLABLE');
         }
@@ -1444,7 +1443,8 @@ export class BookingsService {
             .where(eq(payments.id, payment.id));
         }
         if (!locked.tripPackId && quote.refundPercent > 0) {
-          await recordCancellation(tx, locked.id, fareRefund);
+          await recordCancellation(tx, locked.id, fareRefund, false, feeRefund);
+          await refundFeeInvoice(tx, locked.id, feeRefund);
         }
       }
       const [row] = await tx
@@ -1742,7 +1742,12 @@ export class BookingsService {
   private async quote(
     db: Database | Transaction,
     booking: BookingRow,
-  ): Promise<{ quote: CancellationQuote; payment: PaymentRow | undefined; fareRefund: string }> {
+  ): Promise<{
+    quote: CancellationQuote;
+    payment: PaymentRow | undefined;
+    fareRefund: string;
+    feeRefund: string;
+  }> {
     const [trip] = await db
       .select({
         organizationId: trips.organizationId,
@@ -1794,17 +1799,17 @@ export class BookingsService {
         },
         payment: undefined,
         fareRefund: '0.00',
+        feeRefund: '0.00',
       };
     }
     // Reserved to pay in cash and not collected yet: nothing was paid, so nothing is refunded.
     const unpaidCash = booking.payOnBoarding && !booking.cashCollectedAt;
     const refundPercent = cancellable && !unpaidCash ? refundPercentFor(refundTiers, hoursLeft) : 0;
-    // The refund tiers apply to the fares; the service fee is not refunded when the passenger
-    // cancels (ADR-029). `faresOf` is the whole total for bookings made before the fee existed.
+    // The refund tiers apply to the whole payment: the fares and, in the same proportion, the
+    // service fee (ADR-329; before it, the fee was kept). `faresOf` is the whole total for
+    // bookings made before the fee existed.
     const fares = faresOf(booking);
-    const refundAmount = payment
-      ? percentOf(shareOf(payment.amount, fares, booking.totalAmount), refundPercent)
-      : '0.00';
+    const refundAmount = payment ? percentOf(payment.amount, refundPercent) : '0.00';
     return {
       quote: {
         cancellable,
@@ -1819,6 +1824,7 @@ export class BookingsService {
       },
       payment,
       fareRefund: percentOf(fares, refundPercent),
+      feeRefund: percentOf(booking.serviceFee ?? '0.00', refundPercent),
     };
   }
 

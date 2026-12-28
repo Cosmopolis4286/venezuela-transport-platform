@@ -1,4 +1,10 @@
-import type { RefundTier, SettingChange, SettingKey } from '@vtp/shared-types';
+import {
+  earlyRideFeePercent,
+  RIDE_EARLY_FEE_MINUTES,
+  type RefundTier,
+  type SettingChange,
+  type SettingKey,
+} from '@vtp/shared-types';
 
 export const SETTING_LABELS: Record<SettingKey, string> = {
   commission_rate: 'Cargo por servicio',
@@ -36,7 +42,7 @@ export function describeSettingValue(key: SettingKey, value: unknown): string {
         .join(' · ');
     case 'ride_cancellation': {
       const v = value as { freeMinutes: number; feePercent: number };
-      return `${v.freeMinutes} min gratis, luego ${v.feePercent} %`;
+      return `${v.freeMinutes} min gratis, luego ${earlyRideFeePercent(v.feePercent)} % (${RIDE_EARLY_FEE_MINUTES} min) y ${v.feePercent} %`;
     }
     case 'payment_collection':
       return value === 'operator' ? 'La empresa' : 'La plataforma';

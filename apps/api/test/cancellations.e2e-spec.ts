@@ -22,6 +22,7 @@ import { setOfficialRate } from './support/official-rate.js';
 import { auditEvents } from '../src/modules/audit/audit.schema.js';
 import { bookings, trips } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { invoices } from '../src/modules/fiscal/fiscal.schema.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays } from '../src/modules/network/departures.js';
@@ -309,7 +310,7 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       expect((await quote(early).expect(200)).body).toMatchObject({
         cancellable: true,
         refundPercent: 100,
-        refund: { amount: '912.50', currency: 'VES' },
+        refund: { amount: '985.50', currency: 'VES' },
         policy: [
           { hoursBefore: 48, percent: 100 },
           { hoursBefore: 2, percent: 50 },
@@ -324,38 +325,49 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       const cancelledEarly = (await cancel(early).expect(200)).body as Booking;
       expect(cancelledEarly).toMatchObject({
         status: 'cancelled',
-        payment: { id: earlyPayment.id, status: 'refund_due', refundAmount: '912.50' },
+        payment: { id: earlyPayment.id, status: 'refund_due', refundAmount: '985.50' },
       });
-      // The tiers refund the fare (25.00, Bs. 912,50 of the Bs. 985,50 paid); the 2.00 service
-      // fee paid on top is not refunded (ADR-029), so the operator gives back exactly its fare.
+      // The tiers refund the whole payment (Bs. 985,50: the 25.00 fare and the 2.00 service fee,
+      // ADR-329): the operator gives back exactly its fare and the platform its fee.
       expect(earlyPayment.amount).toBe('985.50');
       expect(await cancellationEntry(early.id)).toMatchObject({
         seats: -1,
-        gross: '-25.00',
+        gross: '-27.00',
         commissionRate: '8.00',
-        commission: '0.00',
+        commission: '-2.00',
         earned: '-25.00',
       });
+      // The fee invoice (a draft) is voided: all of the fee went back (ADR-329).
+      const feeInvoice = async (bookingId: string) =>
+        (
+          await db
+            .select()
+            .from(invoices)
+            .where(and(eq(invoices.bookingId, bookingId), eq(invoices.reason, 'service_fee')))
+        )[0];
+      expect(await feeInvoice(early.id)).toMatchObject({ status: 'voided' });
       await cancel(early).expect(409);
       // The seat is free again.
       const again = await book(['1']);
 
-      // --- Ten hours before: half the fare back; the operator keeps 25 - 12.50 = 12.50.
+      // --- Ten hours before: half back (fare and fee); the operator keeps 25 - 12.50 = 12.50.
       const late = await book(['2']);
       await payWith(late, 'usdt');
       await departsIn(late, '10 hours');
       expect((await quote(late).expect(200)).body).toMatchObject({
         cancellable: true,
         refundPercent: 50,
-        refund: { amount: '12.50', currency: 'USDT' },
+        refund: { amount: '13.50', currency: 'USDT' },
       });
       expect((await cancel(late).expect(200)).body).toMatchObject({
         status: 'cancelled',
-        payment: { status: 'refund_due', refundAmount: '12.50' },
+        payment: { status: 'refund_due', refundAmount: '13.50' },
       });
+      // Half of the fee went back: the draft invoice keeps the other half.
+      expect(await feeInvoice(late.id)).toMatchObject({ status: 'draft', amount: '1.00' });
       expect(await cancellationEntry(late.id)).toMatchObject({
-        gross: '-12.50',
-        commission: '0.00',
+        gross: '-13.50',
+        commission: '-1.00',
         earned: '-12.50',
       });
 
@@ -425,12 +437,12 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       await cancel(gone).expect(409);
 
       // --- The operator's balance: 5 paid bookings (25.00 fare + 2.00 service fee each), minus
-      // the full fare refund (25.00) and the half one (12.50). The fees stay with the platform.
+      // the full refund (25.00 fare, 2.00 fee) and the half one (12.50 fare, 1.00 fee).
       expect((await settlement()).balances).toEqual([
         {
           currency: 'USD',
-          gross: '97.50',
-          commission: '10.00',
+          gross: '94.50',
+          commission: '7.00',
           earned: '87.50',
           collected: '0.00',
           paidOut: '0.00',
@@ -460,9 +472,9 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       ).body as RefundDuePayment[];
       expect(queue.find((r) => r.paymentId === earlyPayment.id)).toMatchObject({
         cancellation: true,
-        // Paid 985.50 (fare + service fee); the fare is refunded.
+        // Paid 985.50 (fare + service fee); all of it is refunded.
         amount: '985.50',
-        refundAmount: '912.50',
+        refundAmount: '985.50',
         currency: 'VES',
       });
 
