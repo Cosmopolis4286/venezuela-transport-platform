@@ -4448,3 +4448,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión** (del dueño del producto). Una pantalla de administrador, **Propuestas para empresas** (`/admin/proposals`), guarda los datos de cada empresa (tabla `proposals`, ADR-332) y de ahí imprime los **tres documentos**: acuerdo de piloto, propuesta comercial y hoja «qué traer». Se imprime desde el navegador («Imprimir o guardar como PDF»; el menú no sale en el papel con `print:hidden`): sin generar PDF en el servidor ni dependencias nuevas. Lo que queda vacío sale como una línea para llenar a mano. Permiso nuevo `proposals.manage`, que por defecto solo tiene el rol `admin`. Una propuesta nueva arranca con los datos de VTP y las condiciones de la última; «Duplicar» copia una. Auditoría `proposal.created/updated/deleted`. El texto de los documentos vive en `apps/web/src/app/(site)/admin/proposals/documents.tsx` y sigue los borradores de `docs/guides`.
 
 **Consecuencias.** Migración 0189 (`proposals`). Los textos siguen siendo borradores pendientes de un abogado, y la pantalla lo recuerda sin imprimirlo. La comisión escrita en la propuesta solo se imprime: no cambia la comisión real de la empresa, que se fija en su administración y en Liquidaciones. Guarda nombre y cédula del representante de la empresa: está en el registro de tratamientos y se borra a pedido del administrador. Si cambia el borrador del acuerdo en `docs/guides`, hay que cambiar también `documents.tsx` (los dos textos se mantienen a mano).
+
+## ADR-333 — Saldo de un solo vehículo en la API
+
+**Contexto.** La ficha del vehículo mostraba el saldo del conductor (ADR-330/331) pidiendo el cierre del día de toda la empresa, hasta 31 días atrás, y buscando ahí su vehículo.
+
+**Decisión.** `GET /organizations/:id/reports/vehicle-balance/:vehicleId` (`finance.view`) devuelve `{ date, split }` con el saldo de hoy de ese vehículo, arrastre incluido; `split` es `null` si no tiene regla de reparto; 404 si el vehículo no es de la empresa. El cierre del día acepta internamente un vehículo y filtra viajes, gastos, vales y reglas por él, sin tocar las ventas en efectivo sin viaje. La ficha lo usa en lugar del cierre completo.
+
+**Consecuencias.** Sin tablas ni migración. Mismas 31 jornadas hacia atrás, pero solo con los datos de un vehículo. El cierre de la empresa no cambia.

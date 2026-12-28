@@ -30,6 +30,7 @@ import {
   type Stop,
   type TripSummary,
   type VehicleAvailabilityEntry,
+  type VehicleBalance,
   type MovePassengersResult,
   type Booking,
   addDaysIso,
@@ -661,6 +662,19 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       // Today (no trips: the company's 20.00 cost falls on the driver) and the trip day (-27.50) carry.
       const dayAfter = nextDay.units.find((u) => u.vehicleId === bus.id)!;
       expect(dayAfter.split?.carried).toEqual([{ currency: 'USD', amount: '-47.50' }]);
+      // One vehicle's account as of today, without closing the whole company's day (ADR-333).
+      const balanceUrl = (id: string) => `${org}/reports/vehicle-balance/${id}`;
+      const mine = (
+        await http().get(balanceUrl(bus.id)).set('Authorization', owner.auth).expect(200)
+      ).body as VehicleBalance;
+      expect(mine.date).toBe(today);
+      // Today's own balance (no trips: the 20.00 cost) is the whole account: the trip day is ahead.
+      expect(mine.split).toMatchObject({
+        carried: [],
+        accumulated: [{ currency: 'USD', amount: '-20.00' }],
+      });
+      await http().get(balanceUrl(bus.id)).set('Authorization', dispatcher.auth).expect(403);
+      await http().get(balanceUrl(randomUUID())).set('Authorization', owner.auth).expect(404);
       await http()
         .post(settleUrl)
         .set('Authorization', dispatcher.auth)

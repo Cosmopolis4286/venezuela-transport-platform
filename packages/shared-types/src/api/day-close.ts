@@ -145,3 +145,10 @@ export interface DayClose {
   /** Cash sales of the day that could not be tied to a trip: in no closing (ADR-190). */
   unassignedCash: CashAmount[];
 }
+
+/** `GET /organizations/:id/reports/vehicle-balance/:vehicleId`: the driver account as of today (ADR-333). */
+export interface VehicleBalance {
+  date: string;
+  /** Null when the vehicle has no sharing rule. */
+  split: DayCloseSplit | null;
+}
