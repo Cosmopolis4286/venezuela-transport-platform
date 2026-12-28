@@ -54,7 +54,7 @@ terminal** y luego el bus. Cada una dice la duración total, el precio (un rango
 a qué hora debes salir a más tardar y cuántos cambios tiene; la más rápida, la más barata y la de menos
 cambios vienen marcadas, y puedes ordenarlas o aceptar solo taxi, solo moto o solo buses. El tiempo y el
 precio del taxi o la moto son aproximados: la tarifa la confirma el conductor. Cada tramo se reserva y se
-paga por separado. En la web está en los resultados de **Buscar**, con el mismo enlace.
+paga por separado. En la web está en los resultados de **Buscar**, con el mismo enlace. Si el destino está en una zona con taxis o motos, el plan también puede incluir uno **al llegar** al terminal: se pide al bajar del bus y suma su tiempo y su precio.
 
 Si no hay una salida directa, o para comparar, debajo de la lista aparece **Con conexión**: dos
 (o, si hay pocas opciones, tres) tramos con cambios de vehículo en paradas intermedias, la espera de cada cambio y el total. **Cada tramo es

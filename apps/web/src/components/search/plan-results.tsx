@@ -172,9 +172,9 @@ function PlanCard({ plan, locale }: { plan: TripPlan; locale: Locale }) {
       </p>
       {plan.tight ? <Alert>{t.plan.tight}</Alert> : null}
       <ol className="flex flex-col gap-2">
-        {plan.legs.map((leg) =>
+        {plan.legs.map((leg, index) =>
           leg.kind === 'ride' ? (
-            <RideLeg key={`ride-${leg.mode}`} leg={leg} locale={locale} />
+            <RideLeg key={`ride-${index}`} leg={leg} locale={locale} afterBus={index > 0} />
           ) : (
             <li
               key={`${leg.departure.scheduleId}:${leg.departure.serviceDate}`}
@@ -225,7 +225,15 @@ function PlanCard({ plan, locale }: { plan: TripPlan; locale: Locale }) {
   );
 }
 
-function RideLeg({ leg, locale }: { leg: PlanRideLeg; locale: Locale }) {
+function RideLeg({
+  leg,
+  locale,
+  afterBus,
+}: {
+  leg: PlanRideLeg;
+  locale: Locale;
+  afterBus: boolean;
+}) {
   const t = MESSAGES[locale];
   const vehicle = sharedMessages(locale).transportMode[leg.mode];
   const fare =
@@ -235,6 +243,7 @@ function RideLeg({ leg, locale }: { leg: PlanRideLeg; locale: Locale }) {
   return (
     <li className="flex flex-col gap-1 rounded-lg bg-muted/40 p-3">
       <p className="text-sm font-medium">{t.plan.rideLeg(vehicle, leg.from.name, leg.to.name)}</p>
+      {afterBus ? <p className="text-xs font-medium">{t.plan.rideOnArrival}</p> : null}
       <p className="text-xs text-muted-foreground">
         {t.plan.rideEstimate(formatDuration(leg.minutes))} · {t.plan.rideFare(fare)}
       </p>

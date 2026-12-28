@@ -4,6 +4,7 @@ import {
   PLAN_DEFAULT_RIDE_MINUTES,
   PLAN_MAX_PLANS,
   PLAN_MIN_LEAD_MINUTES,
+  PLAN_PICKUP_MINUTES,
   PLAN_RIDE_DETOUR,
   PLAN_RIDE_KMH,
   PLAN_TIGHT_LEAD_MINUTES,
@@ -11,6 +12,8 @@ import {
   type Departure,
   type OnDemandMode,
   type PlanBadge,
+  type PlanLeg,
+  type PlanRideLeg,
   type PlanPrice,
   type StretchOption,
   type StopSummary,
@@ -48,9 +51,9 @@ export function rideMinutes(from: StopSummary, to: StopSummary, mode: OnDemandMo
 /** The cost of the legs: every leg in one currency and priced; a range when a ride has one. */
 export function planPrice(
   buses: Departure[],
-  ride?: Pick<StretchOption, 'currency' | 'minFare' | 'maxFare'>,
+  rides: Pick<StretchOption, 'currency' | 'minFare' | 'maxFare'>[] = [],
 ): PlanPrice | null {
-  const currency = buses[0]?.fare?.currency ?? ride?.currency;
+  const currency = buses[0]?.fare?.currency ?? rides[0]?.currency;
   if (!currency) return null;
   let min = 0;
   let max = 0;
@@ -59,7 +62,7 @@ export function planPrice(
     min += cents(bus.fare.amount);
     max += cents(bus.fare.amount);
   }
-  if (ride) {
+  for (const ride of rides) {
     if (ride.currency !== currency) return null;
     min += cents(ride.minFare);
     max += cents(ride.maxFare);
@@ -88,47 +91,85 @@ export function busPlan(buses: Departure[]): TripPlan {
   };
 }
 
-/**
- * A ride to the terminal and then the bus from it. The ride must leave early enough to arrive with
- * `PLAN_BUFFER_MINUTES` to spare; if that is already too soon, there is no plan.
- */
-export function ridePlan(
+/** A taxi or moto between a terminal and the place the passenger starts or ends the trip. */
+export interface RideChoice {
+  stop: StopSummary;
+  terminal: StopSummary;
+  option: StretchOption;
+  zoneId: string | null;
+}
+
+const rideLeg = (
   from: StopSummary,
-  terminal: StopSummary,
-  option: StretchOption,
+  to: StopSummary,
+  choice: RideChoice,
+  minutes: number,
+  leaveBy: number,
+  arrivesAt: number,
+): PlanRideLeg => ({
+  kind: 'ride',
+  mode: choice.option.mode,
+  from,
+  to,
+  zoneId: choice.zoneId,
+  minutes,
+  lines: choice.option.lines,
+  currency: choice.option.currency,
+  minFare: choice.option.minFare,
+  maxFare: choice.option.maxFare,
+  leaveBy: toNetworkIso(leaveBy),
+  arrivesAt: toNetworkIso(arrivesAt),
+});
+
+/**
+ * A bus with a ride before it (to the terminal it leaves from), after it (from the terminal it
+ * reaches), or both. The first ride must leave early enough to arrive with `PLAN_BUFFER_MINUTES`
+ * to spare; if that is already too soon, there is no plan. The last ride is asked for when the bus
+ * arrives: a car takes `PLAN_PICKUP_MINUTES` to come and then the ride itself (an estimate).
+ */
+export function ridesPlan(
   bus: Departure,
   now: Date,
-  zoneId: string | null = null,
+  rides: { first?: RideChoice; last?: RideChoice },
 ): TripPlan | null {
-  const minutes = rideMinutes(from, terminal, option.mode);
-  const arrival = Date.parse(bus.departsAt) - PLAN_BUFFER_MINUTES * MINUTE_MS;
-  const leaveBy = arrival - minutes * MINUTE_MS;
-  const lead = (leaveBy - now.getTime()) / MINUTE_MS;
-  if (lead < PLAN_MIN_LEAD_MINUTES) return null;
+  const { first, last } = rides;
+  const legs: PlanLeg[] = [];
+  let departsAt = Date.parse(bus.departsAt);
+  let lead = Infinity;
+  if (first) {
+    const minutes = rideMinutes(first.stop, first.terminal, first.option.mode);
+    const arrival = departsAt - PLAN_BUFFER_MINUTES * MINUTE_MS;
+    const leaveBy = arrival - minutes * MINUTE_MS;
+    lead = (leaveBy - now.getTime()) / MINUTE_MS;
+    if (lead < PLAN_MIN_LEAD_MINUTES) return null;
+    legs.push(rideLeg(first.stop, first.terminal, first, minutes, leaveBy, arrival));
+    departsAt = leaveBy;
+  }
+  legs.push({ kind: 'bus', departure: bus });
+  let arrivesAt = Date.parse(bus.arrivesAt);
+  if (last) {
+    const minutes = rideMinutes(last.terminal, last.stop, last.option.mode);
+    const asked = arrivesAt;
+    arrivesAt = asked + (PLAN_PICKUP_MINUTES + minutes) * MINUTE_MS;
+    legs.push(rideLeg(last.terminal, last.stop, last, minutes, asked, arrivesAt));
+  }
   return {
-    id: `ride:${option.mode}:${from.id}>${terminal.id}|${busId(bus)}`,
-    legs: [
-      {
-        kind: 'ride',
-        mode: option.mode,
-        from,
-        to: terminal,
-        zoneId,
-        minutes,
-        lines: option.lines,
-        currency: option.currency,
-        minFare: option.minFare,
-        maxFare: option.maxFare,
-        leaveBy: toNetworkIso(leaveBy),
-        arrivesAt: toNetworkIso(arrival),
-      },
-      { kind: 'bus', departure: bus },
-    ],
-    departsAt: toNetworkIso(leaveBy),
-    arrivesAt: bus.arrivesAt,
-    totalMinutes: Math.round((Date.parse(bus.arrivesAt) - leaveBy) / MINUTE_MS),
-    price: planPrice([bus], option),
-    changes: 1,
+    id: [
+      first ? `ride:${first.option.mode}:${first.stop.id}>${first.terminal.id}` : null,
+      busId(bus),
+      last ? `ride:${last.option.mode}:${last.terminal.id}>${last.stop.id}` : null,
+    ]
+      .filter(Boolean)
+      .join('|'),
+    legs,
+    departsAt: toNetworkIso(departsAt),
+    arrivesAt: toNetworkIso(arrivesAt),
+    totalMinutes: Math.round((arrivesAt - departsAt) / MINUTE_MS),
+    price: planPrice(
+      [bus],
+      [first?.option, last?.option].filter((o): o is StretchOption => !!o),
+    ),
+    changes: legs.length - 1,
     tight: lead < PLAN_TIGHT_LEAD_MINUTES,
     badges: [],
   };

@@ -124,9 +124,9 @@ function PlanCard({ plan }: { plan: TripPlan }) {
         {plan.changes === 0 ? t.plan.noChanges : t.plan.changes(plan.changes)}
       </Body>
       {plan.tight ? <Banner tone="warning">{t.plan.tight}</Banner> : null}
-      {plan.legs.map((leg) =>
+      {plan.legs.map((leg, index) =>
         leg.kind === 'ride' ? (
-          <RideLeg key={`ride-${leg.mode}`} leg={leg} />
+          <RideLeg key={`ride-${index}`} leg={leg} afterBus={index > 0} />
         ) : (
           <Card key={`${leg.departure.scheduleId}:${leg.departure.serviceDate}`}>
             <Body>
@@ -165,7 +165,7 @@ function PlanCard({ plan }: { plan: TripPlan }) {
   );
 }
 
-function RideLeg({ leg }: { leg: PlanRideLeg }) {
+function RideLeg({ leg, afterBus }: { leg: PlanRideLeg; afterBus: boolean }) {
   const { t, shared, locale } = useT();
   const vehicle = shared.transportMode[leg.mode];
   const fare =
@@ -175,6 +175,7 @@ function RideLeg({ leg }: { leg: PlanRideLeg }) {
   return (
     <Card>
       <Body>{t.plan.rideLeg(vehicle, leg.from.name, leg.to.name)}</Body>
+      {afterBus ? <Body muted>{t.plan.rideOnArrival}</Body> : null}
       <Body muted>
         {t.plan.rideEstimate(formatDuration(leg.minutes))} · {t.plan.rideFare(fare)}
       </Body>

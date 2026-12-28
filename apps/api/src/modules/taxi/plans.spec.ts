@@ -1,5 +1,13 @@
 import type { Departure, StopSummary, StretchOption } from '@vtp/shared-types';
-import { busPlan, planPrice, rankPlans, rideMinutes, ridePlan, sellable } from './plans.js';
+import {
+  busPlan,
+  planPrice,
+  rankPlans,
+  rideMinutes,
+  ridesPlan,
+  sellable,
+  type RideChoice,
+} from './plans.js';
 
 const stop = (id: string, latitude?: number, longitude?: number): StopSummary => ({
   id,
@@ -31,6 +39,11 @@ const moto: StretchOption = {
   maxFare: '2.50',
 };
 const taxi: StretchOption = { ...moto, mode: 'car', minFare: '4.00', maxFare: '5.00' };
+const choice = (
+  stopStop: StopSummary,
+  terminal: StopSummary,
+  option: StretchOption,
+): RideChoice => ({ stop: stopStop, terminal, option, zoneId: null });
 const now = new Date('2026-12-31T10:00:00Z'); // 06:00 in Venezuela
 
 describe('trip plans', () => {
@@ -48,13 +61,15 @@ describe('trip plans', () => {
       min: '11.50',
       max: '11.50',
     });
-    expect(planPrice([bus()], moto)).toEqual({ currency: 'USD', min: '9.50', max: '10.50' });
-    expect(planPrice([bus()], { ...moto, currency: 'VES' })).toBeNull();
+    expect(planPrice([bus()], [moto])).toEqual({ currency: 'USD', min: '9.50', max: '10.50' });
+    expect(planPrice([bus()], [{ ...moto, currency: 'VES' }])).toBeNull();
     expect(planPrice([bus({ fare: null })])).toBeNull();
   });
 
   it('plans a ride to the terminal with the buffer, and the time to set out', () => {
-    const plan = ridePlan(stop('a', 8.0, -62), stop('t', 8.05, -62), moto, bus(), now)!;
+    const plan = ridesPlan(bus(), now, {
+      first: choice(stop('a', 8.0, -62), stop('t', 8.05, -62), moto),
+    })!;
     // 10 min ride + 30 min buffer before the 08:00 bus.
     expect(plan.departsAt).toBe('2026-12-31T07:20:00-04:00');
     expect(plan.legs[0]).toMatchObject({
@@ -72,17 +87,56 @@ describe('trip plans', () => {
     const near = new Date('2026-12-31T11:00:00Z'); // 07:00 local: the ride must leave 07:20
     const soon = new Date('2026-12-31T11:10:00Z'); // 07:10 local
     const late = new Date('2026-12-31T11:18:00Z'); // 07:18 local: less than 5 minutes
-    const args = [stop('a', 8.0, -62), stop('t', 8.05, -62), moto, bus()] as const;
-    expect(ridePlan(...args, near)!.tight).toBe(true);
-    expect(ridePlan(...args, soon)!.tight).toBe(true);
-    expect(ridePlan(...args, late)).toBeNull();
+    const first = choice(stop('a', 8.0, -62), stop('t', 8.05, -62), moto);
+    expect(ridesPlan(bus(), near, { first })!.tight).toBe(true);
+    expect(ridesPlan(bus(), soon, { first })!.tight).toBe(true);
+    expect(ridesPlan(bus(), late, { first })).toBeNull();
+  });
+
+  it('adds a ride after the bus: asked on arrival, with the pickup and the ride, price added', () => {
+    const last = choice(stop('d', 9.0, -63), stop('t2', 8.95, -63), taxi);
+    const plan = ridesPlan(bus(), now, { last })!;
+    // The bus arrives 12:00; a car takes 10 minutes to come and the ride is 15 (estimate).
+    expect(plan.legs.map((l) => l.kind)).toEqual(['bus', 'ride']);
+    expect(plan.legs[1]).toMatchObject({
+      from: { id: 't2' },
+      to: { id: 'd' },
+      leaveBy: '2026-12-31T12:00:00-04:00',
+      arrivesAt: '2026-12-31T12:25:00-04:00',
+    });
+    expect(plan).toMatchObject({
+      departsAt: '2026-12-31T08:00:00-04:00',
+      arrivesAt: '2026-12-31T12:25:00-04:00',
+      totalMinutes: 265,
+      changes: 1,
+      tight: false,
+      price: { currency: 'USD', min: '12.00', max: '13.00' },
+    });
+    // A ride after the bus never needs time now: the bus can be soon.
+    expect(ridesPlan(bus(), new Date('2026-12-31T11:55:00Z'), { last })).not.toBeNull();
+  });
+
+  it('puts a ride on both ends of the bus', () => {
+    const first = choice(stop('a', 8.0, -62), stop('t', 8.05, -62), moto);
+    const last = choice(stop('d', 9.0, -63), stop('t2', 8.95, -63), taxi);
+    const plan = ridesPlan(bus(), now, { first, last })!;
+    expect(plan.legs.map((l) => l.kind)).toEqual(['ride', 'bus', 'ride']);
+    expect(plan).toMatchObject({
+      departsAt: '2026-12-31T07:20:00-04:00',
+      arrivesAt: '2026-12-31T12:25:00-04:00',
+      totalMinutes: 305,
+      changes: 2,
+      price: { currency: 'USD', min: '13.50', max: '15.50' },
+    });
   });
 
   it('orders by arrival, drops repeats, and marks the best of each kind', () => {
     const slowCheap = busPlan([bus({ amount: '5.00', arrivesAt: '2026-12-31T14:00:00-04:00' })]);
     slowCheap.id = 'slow';
     const direct = busPlan([bus({ scheduleId: 's2' })]);
-    const withRide = ridePlan(stop('a', 8.0, -62), stop('t', 8.05, -62), taxi, bus(), now)!;
+    const withRide = ridesPlan(bus(), now, {
+      first: choice(stop('a', 8.0, -62), stop('t', 8.05, -62), taxi),
+    })!;
     const ranked = rankPlans([slowCheap, direct, withRide, { ...direct }]);
     expect(ranked.map((p) => p.id)).toEqual([direct.id, withRide.id, 'slow']);
     const by = (id: string) => ranked.find((p) => p.id === id)!;
