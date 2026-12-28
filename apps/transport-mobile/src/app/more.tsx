@@ -1,5 +1,6 @@
 import {
   DeleteAccount,
+  LanguagePicker,
   NotificationPreferences,
   OptionCard,
   Screen,
@@ -12,6 +13,7 @@ import {
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 import { AppLockToggle } from '@/components/app-lock-toggle';
+import { useT } from '@/i18n/use-t';
 import { unsentWork } from '@/lib/local-data';
 
 /**
@@ -20,69 +22,67 @@ import { unsentWork } from '@/lib/local-data';
  */
 export default function More() {
   const { signOut } = useAuth();
+  const { t } = useT();
   return (
     <Screen>
-      <Subheading>Mi dinero</Subheading>
+      <Subheading>{t.more.money}</Subheading>
       <OptionCard
         icon="cash"
-        title="Mis cobros"
-        subtitle="Lo que se te debe y lo que cobraste"
+        title={t.more.earnings}
+        subtitle={t.more.earningsHint}
         onPress={() => router.push('/earnings')}
       />
       <OptionCard
         icon="trending-up"
         tone="brand"
-        title="Mi ganancia"
-        subtitle="Ingresos menos gastos"
+        title={t.more.profit}
+        subtitle={t.more.profitHint}
         onPress={() => router.push('/profit')}
       />
       <OptionCard
         icon="wallet"
-        title="Mi cuenta con la empresa"
-        subtitle="Lo que debes tras el reparto y los vales"
+        title={t.more.account}
+        subtitle={t.more.accountHint}
         onPress={() => router.push('/account')}
       />
       <OptionCard
         icon="car"
-        title="Mi carro"
-        subtitle="Mantenimiento y gastos"
+        title={t.more.car}
+        subtitle={t.more.carHint}
         onPress={() => router.push('/maintenance')}
       />
-      <Subheading>En el camino</Subheading>
+      <Subheading>{t.more.onTheRoad}</Subheading>
       <OptionCard
         icon="warning"
         tone="brand"
-        title="Estado de las vías"
-        subtitle="Mira y reporta problemas del camino"
+        title={t.more.roads}
+        subtitle={t.more.roadsHint}
         onPress={() => router.push('/roads')}
       />
       <OptionCard
         icon="help-circle"
-        title="Ayuda y soporte"
-        subtitle="Preguntas, guías y novedades"
+        title={t.more.help}
+        subtitle={t.more.helpHint}
         onPress={() => router.push('/help')}
       />
-      <Subheading>Mi cuenta</Subheading>
+      <Subheading>{t.more.myAccount}</Subheading>
+      <LanguagePicker />
       <AppLockToggle />
       <Button
         variant="secondary"
-        title="Cerrar sesión"
+        title={t.more.signOut}
         onPress={() => {
           const unsent = unsentWork();
           if (unsent === 0) return void signOut();
           // Without signal the sales, departures and boardings waiting here would be lost.
-          Alert.alert(
-            'Hay trabajo sin enviar',
-            `Tienes ${unsent} ${unsent === 1 ? 'registro' : 'registros'} hechos sin señal que aún no se enviaron. Si cierras sesión ahora se pierden. Espera a tener señal o cierra de todos modos.`,
-            [
-              { text: 'Esperar', style: 'cancel' },
-              {
-                text: 'Cerrar de todos modos',
-                style: 'destructive',
-                onPress: () => void signOut(),
-              },
-            ],
-          );
+          Alert.alert(t.more.unsentTitle, t.more.unsentBody(unsent), [
+            { text: t.more.wait, style: 'cancel' },
+            {
+              text: t.more.signOutAnyway,
+              style: 'destructive',
+              onPress: () => void signOut(),
+            },
+          ]);
         }}
       />
       <NotificationPreferences app="transport" />

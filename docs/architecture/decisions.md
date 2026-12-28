@@ -4557,6 +4557,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Mientras el reporte está abierto el pasajero no puede escribir otra vez: espera la respuesta. Tras la tercera réplica, o pasados los 7 días, lo que queda es soporte. Soporte de plataforma ve la conversación pero sigue sin responder por la empresa. Las apps de transporte no cambian: la empresa responde desde el portal web.
 
+## ADR-348 — La app de transportistas cambia de idioma, por tandas
+
+**Contexto.** La app de transportistas estaba fijada en español (`fixedLocale="es"`). Hace falta que conductores y operadores que no leen español bien puedan usarla en inglés o portugués, como la app de pasajeros.
+
+**Decisión.** `I18nProvider` de `@vtp/mobile-core` gana `autoLocale`: lo que significa «Automático» cuando la app está traducida solo en parte; la de transportistas usa `autoLocale="es"`, así que **sigue en español hasta que la persona elige otro idioma** (no cambia sola con el idioma del teléfono y no se mezclan idiomas por sorpresa). El selector (`LanguagePicker`) está en «Más». La app tiene su diccionario en `apps/transport-mobile/src/i18n/messages.ts` (es fuente; en y pt-BR no compilan si faltan claves) y `useT()`. Primera tanda: títulos de todas las pantallas, la barra inferior y «Más» (y el inicio de sesión, que ya venía traducido).
+
+**Consecuencias.** Quien elige inglés o portugués ve ese idioma en lo traducido y español en el resto hasta completar las demás pantallas (unas 40, por tandas). Cuando todas estén, `autoLocale` se quita y «Automático» vuelve a seguir al teléfono. El portal web (empresas y administración) sigue en español; si se traduce será otro ADR.
+
 ## ADR-346 — El mapa de asientos tiene la forma del vehículo, no la de un rectángulo
 
 **Contexto.** El pasajero veía los asientos en un rectángulo con cuatro por fila, también en un carro de cinco plazas (el conductor y cuatro pasajeros) o en una van: no coincidía con la realidad. Las salidas sin mapa propio caían en esa cuadrícula, y el editor de mapas de las empresas no dejaba decir dónde va el conductor ni qué vehículo es.

@@ -13,19 +13,25 @@ describe('hasWork', () => {
   });
 });
 
+const labels = { home: 'Inicio', work: 'Trabajo', notices: 'Avisos', more: 'Más' };
+
 describe('transportTabs', () => {
   it('offers Trabajo only when there is work', () => {
-    expect(transportTabs(true, 0).map((tab) => tab.href)).toEqual([
+    expect(transportTabs(true, 0, labels).map((tab) => tab.href)).toEqual([
       '/',
       '/work',
       '/notices',
       '/more',
     ]);
-    expect(transportTabs(false, 0).map((tab) => tab.href)).toEqual(['/', '/notices', '/more']);
+    expect(transportTabs(false, 0, labels).map((tab) => tab.href)).toEqual([
+      '/',
+      '/notices',
+      '/more',
+    ]);
   });
 
   it('carries the unread notices on the notices tab only', () => {
-    const tabs = transportTabs(true, 4);
+    const tabs = transportTabs(true, 4, labels);
     expect(tabs.filter((tab) => tab.badge).map((tab) => [tab.key, tab.badge])).toEqual([
       ['notices', 4],
     ]);
