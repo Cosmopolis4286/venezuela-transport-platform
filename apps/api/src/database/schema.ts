@@ -10,6 +10,7 @@ export * from '../modules/fleet/fleet.schema.js';
 export * from '../modules/fleet/vehicle-expenses.schema.js';
 export * from '../modules/fleet/vehicle-split.schema.js';
 export * from '../modules/fleet/vehicle-advances.schema.js';
+export * from '../modules/fleet/vehicle-settlements.schema.js';
 export * from '../modules/goals/goals.schema.js';
 export * from '../modules/network/network.schema.js';
 export * from '../modules/bookings/bookings.schema.js';

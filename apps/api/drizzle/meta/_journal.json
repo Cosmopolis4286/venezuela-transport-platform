@@ -1310,6 +1310,13 @@
       "when": 1798426661777,
       "tag": "0186_politica_cancelacion_equilibrada",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1798428299761,
+      "tag": "0187_saldo_del_conductor",
+      "breakpoints": true
     }
   ]
 }

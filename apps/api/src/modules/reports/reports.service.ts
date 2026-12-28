@@ -3,6 +3,8 @@ import type { DayClose, OrganizationReliability } from '@vtp/shared-types';
 import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import {
   addAmounts,
+  addDaysIso,
+  CARRY_DAYS_LIMIT,
   CURRENCIES,
   EXPENSE_MATCH_DAYS,
   MAX_REPORT_DAYS,
@@ -79,7 +81,8 @@ import { addDays } from '../network/departures.js';
 import { routeFares, routes, routeStops, stops } from '../network/network.schema.js';
 import { suggestFares, type CostedTrip, type RouteForFares } from './fare-suggestions.js';
 import { summarizePunctuality } from './punctuality.js';
-import { buildUnit, type TripFigures } from './day-close.js';
+import { buildUnit, withCarry, type TripFigures } from './day-close.js';
+import { vehicleBalanceSettlements } from '../fleet/vehicle-settlements.schema.js';
 import { vehicleDriverAdvances } from '../fleet/vehicle-advances.schema.js';
 import { vehicleSplitRules } from '../fleet/vehicle-split.schema.js';
 import { toRule } from '../fleet/vehicle-split.service.js';
@@ -490,6 +493,98 @@ export class ReportsService {
    * departure with no vehicle assigned gets its own line.
    */
   async dayClose(organizationId: string, date: string): Promise<DayClose> {
+    const close = await this.closeOfDay(organizationId, date);
+    const db = this.database.db;
+    // A vehicle with a rule shows up even on a day it did nothing when it carries a balance.
+    const rules = await db
+      .select({ vehicleId: vehicleSplitRules.vehicleId })
+      .from(vehicleSplitRules)
+      .where(eq(vehicleSplitRules.organizationId, organizationId));
+    if (rules.length === 0) return close;
+    const ruled = rules.map((r) => r.vehicleId);
+    // The account carries from the day after the latest settlement, looking back at most
+    // CARRY_DAYS_LIMIT days (ADR-329).
+    const settlements = await db
+      .select({
+        id: vehicleBalanceSettlements.id,
+        vehicleId: vehicleBalanceSettlements.vehicleId,
+        throughDay: vehicleBalanceSettlements.throughDay,
+      })
+      .from(vehicleBalanceSettlements)
+      .where(
+        and(
+          eq(vehicleBalanceSettlements.organizationId, organizationId),
+          lte(vehicleBalanceSettlements.throughDay, date),
+        ),
+      )
+      .orderBy(
+        desc(vehicleBalanceSettlements.throughDay),
+        desc(vehicleBalanceSettlements.createdAt),
+      );
+    const latest = new Map<string, { id: string; throughDay: string }>();
+    for (const s of settlements) if (!latest.has(s.vehicleId)) latest.set(s.vehicleId, s);
+    const earliest = addDaysIso(date, -CARRY_DAYS_LIMIT);
+    const carried = new Map<string, Amounts[]>();
+    for (let day = earliest; day < date; day = addDaysIso(day, 1)) {
+      const needed = ruled.filter((id) => day > (latest.get(id)?.throughDay ?? ''));
+      if (needed.length === 0) continue;
+      const past = await this.closeOfDay(organizationId, day);
+      for (const unit of past.units) {
+        if (!unit.vehicleId || !unit.split || !needed.includes(unit.vehicleId)) continue;
+        carried.set(unit.vehicleId, [
+          ...(carried.get(unit.vehicleId) ?? []),
+          unit.split.driverBalance,
+        ]);
+      }
+    }
+    const carriedOf = (id: string) => mergeAmounts(...(carried.get(id) ?? []));
+    const units = close.units.map((unit) =>
+      unit.split && unit.vehicleId
+        ? {
+            ...unit,
+            split: withCarry(
+              unit.split,
+              carriedOf(unit.vehicleId),
+              latest.get(unit.vehicleId) ?? null,
+            ),
+          }
+        : unit,
+    );
+    const shown = new Set(units.map((u) => u.vehicleId));
+    const missing = [...carried.keys()].filter(
+      (id) => !shown.has(id) && carriedOf(id).some((a) => Number(a.amount) !== 0),
+    );
+    if (missing.length) {
+      const [rows, ruleRows] = await Promise.all([
+        db
+          .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
+          .from(vehicles)
+          .where(and(eq(vehicles.organizationId, organizationId), inArray(vehicles.id, missing))),
+        db
+          .select()
+          .from(vehicleSplitRules)
+          .where(eq(vehicleSplitRules.organizationId, organizationId)),
+      ]);
+      for (const v of rows) {
+        const rule = ruleRows.find((r) => r.vehicleId === v.id);
+        if (!rule) continue;
+        const idle = buildUnit(
+          { vehicleId: v.id, plate: v.plate, label: v.label },
+          [],
+          [],
+          [],
+          toRule(rule),
+        );
+        units.push({
+          ...idle,
+          split: withCarry(idle.split!, carriedOf(v.id), latest.get(v.id) ?? null),
+        });
+      }
+    }
+    return { ...close, units };
+  }
+
+  private async closeOfDay(organizationId: string, date: string): Promise<DayClose> {
     const db = this.database.db;
     const dayTrips = await db
       .select({

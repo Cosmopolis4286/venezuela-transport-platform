@@ -32,6 +32,7 @@ import {
   type VehicleAvailabilityEntry,
   type MovePassengersResult,
   type Booking,
+  addDaysIso,
 } from '@vtp/shared-types';
 import { and, eq, sql } from 'drizzle-orm';
 import request from 'supertest';
@@ -652,6 +653,49 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .expect(204);
       await http()
         .delete(`${advancesUrl}/${advance.id}`)
+        .set('Authorization', owner.auth)
+        .expect(404);
+      // --- The account carries to the next day until it is squared up (ADR-329).
+      const settleUrl = `${org}/vehicles/${bus.id}/balance-settlements`;
+      const nextDay = (await dayClose(addDaysIso(date, 1)).expect(200)).body as DayClose;
+      // Today (no trips: the company's 20.00 cost falls on the driver) and the trip day (-27.50) carry.
+      const dayAfter = nextDay.units.find((u) => u.vehicleId === bus.id)!;
+      expect(dayAfter.split?.carried).toEqual([{ currency: 'USD', amount: '-47.50' }]);
+      await http()
+        .post(settleUrl)
+        .set('Authorization', dispatcher.auth)
+        .send({ throughDay: date })
+        .expect(403);
+      await http()
+        .post(settleUrl)
+        .set('Authorization', owner.auth)
+        .send({ throughDay: 'yesterday' })
+        .expect(400);
+      const settled = (
+        await http()
+          .post(settleUrl)
+          .set('Authorization', owner.auth)
+          .send({ throughDay: date })
+          .expect(201)
+      ).body as { id: string };
+      const clean = (await dayClose(date).expect(200)).body as DayClose;
+      // Squared up through that day: nothing carried into it, and the next day shows nothing.
+      expect(
+        ((await dayClose(addDaysIso(date, 1)).expect(200)).body as DayClose).units.find(
+          (u) => u.vehicleId === bus.id,
+        ),
+      ).toBeUndefined();
+      expect(clean.units.find((u) => u.vehicleId === bus.id)?.split).toMatchObject({
+        carried: [],
+        settledThrough: date,
+        settlementId: settled.id,
+      });
+      await http()
+        .delete(`${settleUrl}/${settled.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
+      await http()
+        .delete(`${settleUrl}/${settled.id}`)
         .set('Authorization', owner.auth)
         .expect(404);
       await http().delete(splitUrl).set('Authorization', dispatcher.auth).expect(403);
