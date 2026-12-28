@@ -5,10 +5,18 @@ import type { Payment } from './payments.js';
 /**
  * Trip packs (ADR-028): trips on one fixed stretch (two stops, both directions) in one kind of
  * vehicle, bought in advance from the platform and spent when booking a departure of any operator
- * that accepts them. Packs expire and are not refunded (decided by the product owner).
+ * that accepts them. Packs expire and are not refunded (decided by the product owner); support may
+ * extend one once for a justified reason (ADR-330).
  */
 
 export const DEFAULT_TRIP_PACK_VALIDITY_DAYS = 60;
+
+/**
+ * Support extends a pack's validity once (ADR-330): between `minDays` and `maxDays` more days,
+ * also when it expired less than `graceDays` ago. Always counted from the later of its expiry and
+ * now.
+ */
+export const TRIP_PACK_EXTENSION = { minDays: 7, maxDays: 60, graceDays: 7 } as const;
 
 /** Packs with trips left are reminded this many days before they expire. */
 export const TRIP_PACK_EXPIRY_NOTICE_DAYS = 3;
@@ -98,6 +106,8 @@ export interface TripPack {
   /** Set when it is paid: activation + `validityDays`. */
   expiresAt: string | null;
   activatedAt: string | null;
+  /** When support extended its validity (only once); null if never. */
+  extendedAt: string | null;
   /** The payment being made or verified, or the one that paid it. */
   payment: Payment | null;
   createdAt: string;
@@ -184,4 +194,44 @@ export function nextMonday(today: string): string {
   const date = new Date(`${today}T12:00:00Z`);
   const days = (8 - date.getUTCDay()) % 7 || 7;
   return new Date(date.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Why support cannot extend a pack now, or null: it was already extended, it is not active (or
+ * expired within `TRIP_PACK_EXTENSION.graceDays`), or no trips are left.
+ */
+export function tripPackExtensionProblem(
+  pack: {
+    status: TripPackStatus;
+    remaining: number;
+    expiresAt: string | null;
+    extendedAt: string | null;
+  },
+  now: Date,
+): 'PACK_ALREADY_EXTENDED' | 'PACK_NOT_EXTENDABLE' | null {
+  if (pack.extendedAt) return 'PACK_ALREADY_EXTENDED';
+  if (
+    (pack.status !== 'active' && pack.status !== 'expired') ||
+    pack.remaining < 1 ||
+    !pack.expiresAt
+  )
+    return 'PACK_NOT_EXTENDABLE';
+  const limit = Date.parse(pack.expiresAt) + TRIP_PACK_EXTENSION.graceDays * 86_400_000;
+  return pack.status === 'expired' && now.getTime() > limit ? 'PACK_NOT_EXTENDABLE' : null;
+}
+
+/** `POST /admin/trip-packs/:code/extend` (support). */
+export interface ExtendTripPackRequest {
+  days: number;
+  /** Why it is justified; kept in the audit log. */
+  reason: string;
+}
+
+/** `GET /admin/trip-packs/:code`: what support sees before extending. */
+export interface AdminTripPackLookup {
+  pack: TripPack;
+  /** Name of the passenger who owns it. */
+  holder: string;
+  /** Null when it can be extended; else the reason code. */
+  problem: 'PACK_ALREADY_EXTENDED' | 'PACK_NOT_EXTENDABLE' | null;
 }

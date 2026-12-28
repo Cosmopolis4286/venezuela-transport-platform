@@ -1,12 +1,13 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
-import type { TripPack, TripPackProduct } from '@vtp/shared-types';
+import type { AdminTripPackLookup, TripPack, TripPackProduct } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
   BuyTripPackDto,
+  ExtendTripPackDto,
   TripPackProductDto,
   TripPackProductsQueryDto,
   UpdateTripPackProductDto,
@@ -49,6 +50,30 @@ export class TripPacksController {
     @CurrentAuth() auth: Authenticated,
   ): Promise<TripPack> {
     return this.packs.getMine(auth.user.id, packId);
+  }
+}
+
+/** Support extends a pack's validity once, for a justified reason (ADR-330). */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('support.manage')
+@Controller({ path: 'admin/trip-packs', version: '1' })
+export class SupportTripPacksController {
+  constructor(private readonly packs: TripPacksService) {}
+
+  @Get(':code')
+  lookup(@Param('code') code: string): Promise<AdminTripPackLookup> {
+    return this.packs.lookup(code);
+  }
+
+  @Post(':code/extend')
+  extend(
+    @Param('code') code: string,
+    @Body() body: ExtendTripPackDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<AdminTripPackLookup> {
+    return this.packs.extend(code, body, auth, meta);
   }
 }
 

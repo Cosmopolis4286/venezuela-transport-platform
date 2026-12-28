@@ -171,6 +171,8 @@ export interface NotificationMessages {
   tripPackPaymentRejected: (code: string, reason: string) => NotificationText;
   /** A pack with trips left expires soon (`TRIP_PACK_EXPIRY_NOTICE_DAYS`); unused trips are lost. */
   tripPackExpiring: (code: string, remaining: number, expires: string) => NotificationText;
+  /** Support extended the pack's validity once, for a justified reason (ADR-330). */
+  tripPackExtended: (code: string, days: number, expires: string) => NotificationText;
   referralReward: (days: number) => NotificationText;
   /** A moderator verified a road report on the route of the passenger's upcoming trip (ADR-130). */
   roadReportVerified: (
@@ -638,6 +640,10 @@ const es: NotificationMessages = {
   tripPackExpiring: (code, remaining, expires) => ({
     title: 'Tu paquete está por vencer',
     body: `A tu paquete ${code} le quedan ${remaining} ${remaining === 1 ? 'viaje' : 'viajes'} y vence el ${expires}. Los viajes sin usar se pierden: resérvalos en la app.`,
+  }),
+  tripPackExtended: (code, days, expires) => ({
+    title: 'Ampliamos la vigencia de tu paquete',
+    body: `Tu paquete ${code} ahora vence el ${expires} (${days} días más). Es una sola ampliación: aprovecha los viajes que te quedan.`,
   }),
   tripPackActivated: (code, trips, stretch, expires) => ({
     title: 'Paquete activado',
@@ -1111,6 +1117,10 @@ const en: NotificationMessages = {
     title: 'Your trip pack expires soon',
     body: `Your trip pack ${code} has ${remaining} ${remaining === 1 ? 'trip' : 'trips'} left and expires on ${expires}. Unused trips are lost: book them in the app.`,
   }),
+  tripPackExtended: (code, days, expires) => ({
+    title: 'We extended your trip pack',
+    body: `Your trip pack ${code} now expires on ${expires} (${days} more days). It is a one-time extension: make the most of your remaining trips.`,
+  }),
   tripPackActivated: (code, trips, stretch, expires) => ({
     title: 'Trip pack activated',
     body: `Your trip pack ${code} (${trips} trips, ${stretch}) is paid and expires on ${expires}. Use it when booking in the app.`,
@@ -1579,6 +1589,10 @@ const ptBR: NotificationMessages = {
   tripPackExpiring: (code, remaining, expires) => ({
     title: 'Seu pacote está vencendo',
     body: `Seu pacote ${code} tem ${remaining} ${remaining === 1 ? 'viagem' : 'viagens'} e vence em ${expires}. Viagens não usadas se perdem: reserve-as no app.`,
+  }),
+  tripPackExtended: (code, days, expires) => ({
+    title: 'Estendemos a validade do seu pacote',
+    body: `Seu pacote ${code} agora vence em ${expires} (mais ${days} dias). É uma única extensão: aproveite as viagens que restam.`,
   }),
   tripPackActivated: (code, trips, stretch, expires) => ({
     title: 'Pacote ativado',

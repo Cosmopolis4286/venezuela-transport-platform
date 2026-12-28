@@ -4,7 +4,12 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   DEFAULT_TRIP_PACK_VALIDITY_DAYS,
   TRIP_PACK_LIMITS,
+  longDate,
+  toNetworkIso,
+  tripPackExtensionProblem,
   unitPriceOf,
+  type AdminTripPackLookup,
+  type ExtendTripPackRequest,
   type StopSummary,
   type TripPack,
   type TripPackProduct,
@@ -18,7 +23,9 @@ import {
   type Transaction,
 } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { operatingZones, stops as stopsTable } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { currentPayment, toPayment } from '../payments/payment-view.js';
@@ -48,6 +55,7 @@ export class TripPacksService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly stops: StopsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // --- Catalog -----------------------------------------------------------------------------
@@ -303,6 +311,112 @@ export class TripPacksService {
     return row;
   }
 
+  // --- Support: one extension per pack (ADR-330) ---------------------------------------------
+
+  /** What support sees for a pack code before extending it. */
+  async lookup(code: string): Promise<AdminTripPackLookup> {
+    await this.sweep();
+    const [row] = await this.database.db
+      .select()
+      .from(tripPacks)
+      .where(eq(tripPacks.code, code.trim().toUpperCase()));
+    if (!row) throw notFound('Trip pack not found');
+    return this.lookupOf(row);
+  }
+
+  private async lookupOf(row: TripPackRow): Promise<AdminTripPackLookup> {
+    const [holder] = await this.database.db
+      .select({ firstName: users.firstName, lastName: users.lastName })
+      .from(users)
+      .where(eq(users.id, row.userId));
+    const pack = (await this.toPacks([row]))[0]!;
+    return {
+      pack,
+      holder: `${holder?.firstName ?? ''} ${holder?.lastName ?? ''}`.trim(),
+      problem: tripPackExtensionProblem(pack, new Date()),
+    };
+  }
+
+  /**
+   * Extends the pack's validity once: `days` more from the later of its expiry and now, also when
+   * it expired less than a week ago (it becomes active again). The passenger is told.
+   */
+  async extend(
+    code: string,
+    input: ExtendTripPackRequest,
+    auth: Authenticated,
+    meta: RequestMeta,
+  ): Promise<AdminTripPackLookup> {
+    const now = new Date();
+    const extended = await this.database.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(tripPacks)
+        .where(eq(tripPacks.code, code.trim().toUpperCase()))
+        .for('update');
+      if (!row) throw notFound('Trip pack not found');
+      const problem = tripPackExtensionProblem(
+        {
+          status: row.status,
+          remaining: row.remaining,
+          expiresAt: row.expiresAt?.toISOString() ?? null,
+          extendedAt: row.extendedAt?.toISOString() ?? null,
+        },
+        now,
+      );
+      if (problem) {
+        throw ApiException.conflict(
+          problem === 'PACK_ALREADY_EXTENDED'
+            ? 'This pack was already extended once'
+            : 'This pack cannot be extended',
+          problem,
+        );
+      }
+      const from = Math.max(row.expiresAt!.getTime(), now.getTime());
+      const [updated] = await tx
+        .update(tripPacks)
+        .set({
+          status: 'active',
+          expiresAt: new Date(from + input.days * DAY_MS),
+          extendedAt: now,
+          // The reminder before it expires goes out again for the new date.
+          expiryNoticeSentAt: null,
+          updatedAt: now,
+        })
+        .where(eq(tripPacks.id, row.id))
+        .returning();
+      await this.audit.record({
+        action: 'trip_pack.extended',
+        actorUserId: auth.user.id,
+        targetType: 'trip_pack',
+        targetId: row.id,
+        ip: meta.ip,
+        metadata: {
+          code: row.code,
+          days: input.days,
+          reason: input.reason.trim(),
+          from: row.expiresAt!.toISOString(),
+          to: updated!.expiresAt!.toISOString(),
+        },
+      });
+      return updated!;
+    });
+    this.notifications.send({
+      kind: 'trip_pack_extended',
+      userIds: [extended.userId],
+      app: 'passenger',
+      email: true,
+      reference: { key: 'tripPackId', id: extended.id },
+      text: (m, locale) =>
+        m.tripPackExtended(
+          extended.code,
+          input.days,
+          longDate(toNetworkIso(extended.expiresAt!), locale),
+        ),
+    });
+    return this.lookupOf(extended);
+  }
+
   /** `"San Félix ↔ Puerto Ordaz"`, for notices and staff queues. */
   async stretch(pack: Pick<TripPackRow, 'stopAId' | 'stopBId'>): Promise<string> {
     const stops = await this.stops.summaries([pack.stopAId, pack.stopBId]);
@@ -399,6 +513,7 @@ export class TripPacksService {
             : null,
         expiresAt: row.expiresAt?.toISOString() ?? null,
         activatedAt: row.activatedAt?.toISOString() ?? null,
+        extendedAt: row.extendedAt?.toISOString() ?? null,
         payment: payment ? toPayment(payment) : null,
         createdAt: row.createdAt.toISOString(),
       };
