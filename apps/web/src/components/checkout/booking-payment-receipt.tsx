@@ -1,4 +1,4 @@
-import { formatPaymentAmount, localTime, type Locale, type Payment } from '@vtp/shared-types';
+import { formatPaymentAmount, networkClock, type Locale, type Payment } from '@vtp/shared-types';
 
 const copy: Record<
   Locale,
@@ -110,7 +110,7 @@ export function BookingPaymentReceipt({ payment, locale }: { payment: Payment; l
         {payment.confirmedAt ? (
           <div>
             <dt className="text-muted-foreground">{t.confirmedAt}</dt>
-            <dd className="font-medium">{localTime(payment.confirmedAt)}</dd>
+            <dd className="font-medium">{networkClock(payment.confirmedAt)}</dd>
           </div>
         ) : null}
         {hasRefund && payment.refundAmount ? (
@@ -122,7 +122,7 @@ export function BookingPaymentReceipt({ payment, locale }: { payment: Payment; l
         {payment.refundedAt ? (
           <div>
             <dt className="text-muted-foreground">{t.refundDate}</dt>
-            <dd className="font-medium">{localTime(payment.refundedAt)}</dd>
+            <dd className="font-medium">{networkClock(payment.refundedAt)}</dd>
           </div>
         ) : null}
         {payment.refundReference ? (
@@ -145,7 +145,7 @@ export function BookingPaymentReceipt({ payment, locale }: { payment: Payment; l
             {payment.excessRefundedAt ? (
               <div>
                 <dt className="text-muted-foreground">{t.excessDate}</dt>
-                <dd className="font-medium">{localTime(payment.excessRefundedAt)}</dd>
+                <dd className="font-medium">{networkClock(payment.excessRefundedAt)}</dd>
               </div>
             ) : null}
             {payment.excessRefundReference ? (
