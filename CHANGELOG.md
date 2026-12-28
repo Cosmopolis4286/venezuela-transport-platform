@@ -29,6 +29,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Soporte: cómo va el soporte, en la bandeja (ADR-346)**: arriba de las solicitudes se ven las que esperan ahora (con la más antigua y cuántas pasan de 24 y 72 horas), el tiempo mediano de la primera respuesta, las solicitudes de los últimos 30 días con el tema más frecuente y la valoración promedio.
 - **Incidencias: el pasajero puede contestar la respuesta de la empresa (ADR-345)**: si la respuesta no resolvió el problema, en su reserva (web y app) puede escribirle de nuevo a la empresa, hasta 3 veces y dentro de los 7 días de su respuesta. La incidencia vuelve a quedar pendiente, la empresa recibe un aviso y ve la conversación en su bandeja de Incidencias.
 - **Soporte: la solicitud de un operador dice de qué empresa es, y se limpian las cerradas (ADR-344)**: la bandeja y la ficha de soporte muestran la empresa en las solicitudes de «Mi empresa, línea o terminal» (la del portal desde donde escribe, o la única que tiene). Reabrir una solicitud cerrada respeta el máximo de 5 abiertas, y las cerradas hace más de 2 años se borran con sus mensajes.
 - **Incidencias de pasajeros: la empresa recibe un aviso al instante y soporte puede recordárselo (ADR-342)**: al reportar un problema, el dueño y quienes coordinan despachos reciben notificación y correo, sin tener que abrir el portal. En `/admin/problem-reports`, soporte tiene el botón «Recordar a la empresa» en las incidencias pendientes (una vez cada 24 horas por incidencia).

@@ -4,6 +4,7 @@ import {
   SUPPORT_TICKET_STATUSES,
   type AdminSupportTicketDetail,
   type AdminSupportCounts,
+  type AdminSupportMetrics,
   type AdminSupportTicketSummary,
   type SupportTicketDetail,
   type SupportTicketStatus,
@@ -87,6 +88,12 @@ export class AdminSupportTicketsController {
   @Get('counts')
   counts(): Promise<AdminSupportCounts> {
     return this.tickets.adminCounts();
+  }
+
+  /** How fast and how well support answers (ADR-346). */
+  @Get('metrics')
+  metrics(): Promise<AdminSupportMetrics> {
+    return this.tickets.adminMetrics();
   }
 
   @Get()

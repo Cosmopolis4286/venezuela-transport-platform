@@ -3,6 +3,8 @@ import { randomInt } from 'node:crypto';
 import {
   SUPPORT_MAX_OPEN_TICKETS,
   SUPPORT_MAX_UNANSWERED_MESSAGES,
+  SUPPORT_METRICS_DAYS,
+  type AdminSupportMetrics,
   type AdminSupportTicketDetail,
   type AdminSupportCounts,
   type AdminSupportTicketSummary,
@@ -14,7 +16,7 @@ import {
   type SupportTicketStatus,
   type SupportTicketSummary,
 } from '@vtp/shared-types';
-import { and, asc, count, desc, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, min, ne } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -342,6 +344,90 @@ export class SupportTicketsService {
       if (row.status in result) result[row.status as SupportTicketStatus] = row.total;
     }
     return result;
+  }
+
+  /** How fast and how well support answers: the last `SUPPORT_METRICS_DAYS` days (ADR-346). */
+  async adminMetrics(now = new Date()): Promise<AdminSupportMetrics> {
+    const since = new Date(now.getTime() - SUPPORT_METRICS_DAYS * 24 * 3_600_000);
+    const opened = await this.database.db
+      .select({
+        id: supportTickets.id,
+        category: supportTickets.category,
+        at: supportTickets.createdAt,
+      })
+      .from(supportTickets)
+      .where(gte(supportTickets.createdAt, since));
+    const firstAnswers = await this.database.db
+      .select({ id: supportTickets.id, at: min(supportMessages.createdAt) })
+      .from(supportTickets)
+      .innerJoin(
+        supportMessages,
+        and(eq(supportMessages.ticketId, supportTickets.id), eq(supportMessages.fromStaff, true)),
+      )
+      .where(gte(supportTickets.createdAt, since))
+      .groupBy(supportTickets.id);
+    const answeredAt = new Map(firstAnswers.map((row) => [row.id, row.at]));
+    const minutes = opened
+      .flatMap((ticket) => {
+        const answered = answeredAt.get(ticket.id);
+        return answered ? [Math.max(0, (answered.getTime() - ticket.at.getTime()) / 60_000)] : [];
+      })
+      .sort((a, b) => a - b);
+    const middle = Math.floor(minutes.length / 2);
+    const median =
+      minutes.length === 0
+        ? 0
+        : minutes.length % 2
+          ? minutes[middle]!
+          : (minutes[middle - 1]! + minutes[middle]!) / 2;
+    const ratings = await this.database.db
+      .select({ stars: supportTickets.ratingStars })
+      .from(supportTickets)
+      .where(and(isNotNull(supportTickets.ratingStars), gte(supportTickets.closedAt, since)));
+    const waiting = await this.database.db
+      .select({ at: supportTickets.updatedAt })
+      .from(supportTickets)
+      .where(eq(supportTickets.status, 'open'))
+      .orderBy(asc(supportTickets.updatedAt));
+    const waited = (hours: number) =>
+      waiting.filter((row) => now.getTime() - row.at.getTime() > hours * 3_600_000).length;
+    const perTopic = new Map<string, number>();
+    for (const ticket of opened) {
+      perTopic.set(ticket.category, (perTopic.get(ticket.category) ?? 0) + 1);
+    }
+    return {
+      days: SUPPORT_METRICS_DAYS,
+      opened: opened.length,
+      answered: minutes.length,
+      firstResponse:
+        minutes.length === 0
+          ? null
+          : {
+              medianMinutes: Math.round(median),
+              within24hPercent: Math.round(
+                (minutes.filter((value) => value <= 24 * 60).length / minutes.length) * 100,
+              ),
+            },
+      rating:
+        ratings.length === 0
+          ? null
+          : {
+              average:
+                Math.round(
+                  (ratings.reduce((sum, row) => sum + row.stars!, 0) / ratings.length) * 10,
+                ) / 10,
+              count: ratings.length,
+            },
+      waiting: {
+        total: waiting.length,
+        over24h: waited(24),
+        over72h: waited(72),
+        oldestAt: waiting[0]?.at.toISOString() ?? null,
+      },
+      byCategory: [...perTopic.entries()]
+        .map(([category, total]) => ({ category: category as SupportCategory, opened: total }))
+        .sort((a, b) => b.opened - a.opened),
+    };
   }
 
   async adminList(status?: SupportTicketStatus): Promise<AdminSupportTicketSummary[]> {

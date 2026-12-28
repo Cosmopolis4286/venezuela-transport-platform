@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type {
   AdminSupportCounts,
+  AdminSupportMetrics,
   AdminSupportTicketDetail,
   AdminSupportTicketSummary,
   AuthResponse,
@@ -332,5 +333,64 @@ describe.runIf(expectDatabase)('Support tickets (e2e)', () => {
       .from(supportTickets)
       .where(inArray(supportTickets.id, [about.id, payment.id]));
     expect(left).toEqual([{ id: payment.id }]);
+  });
+
+  it('measures how fast and how well support answers (ADR-346)', async () => {
+    const staff = await person('support');
+    const me = await person();
+    const metrics = async () =>
+      (
+        await http()
+          .get('/api/v1/admin/support/tickets/metrics')
+          .set('Authorization', staff.auth)
+          .expect(200)
+      ).body as AdminSupportMetrics;
+    await http()
+      .get('/api/v1/admin/support/tickets/metrics')
+      .set('Authorization', me.auth)
+      .expect(403);
+
+    const before = await metrics();
+    expect(before.days).toBe(30);
+    const ticket = await open(me.auth, { category: 'app' });
+    const waiting = await metrics();
+    expect(waiting.opened).toBe(before.opened + 1);
+    expect(waiting.answered).toBe(before.answered);
+    expect(waiting.waiting.total).toBe(before.waiting.total + 1);
+    expect(waiting.byCategory.find((row) => row.category === 'app')?.opened).toBe(
+      (before.byCategory.find((row) => row.category === 'app')?.opened ?? 0) + 1,
+    );
+
+    // Support answers 90 minutes after it was opened: it counts as answered, within a day.
+    await app
+      .get(DatabaseService)
+      .db.update(supportTickets)
+      .set({ createdAt: sql`now() - interval '90 minutes'` })
+      .where(eq(supportTickets.id, ticket.id));
+    await http()
+      .post(`/api/v1/admin/support/tickets/${ticket.id}/messages`)
+      .set('Authorization', staff.auth)
+      .send({ body: 'Ya lo revisamos' })
+      .expect(201);
+    const answered = await metrics();
+    expect(answered.answered).toBe(before.answered + 1);
+    expect(answered.waiting.total).toBe(before.waiting.total);
+    expect(answered.firstResponse).not.toBeNull();
+    expect(answered.firstResponse!.within24hPercent).toBeGreaterThan(0);
+
+    // A rating on a closed request enters the average.
+    await http()
+      .post(`/api/v1/me/support/tickets/${ticket.id}/close`)
+      .set('Authorization', me.auth)
+      .expect(201);
+    await http()
+      .post(`/api/v1/me/support/tickets/${ticket.id}/rating`)
+      .set('Authorization', me.auth)
+      .send({ stars: 5 })
+      .expect(201);
+    const rated = await metrics();
+    expect(rated.rating!.count).toBe((before.rating?.count ?? 0) + 1);
+    expect(rated.rating!.average).toBeGreaterThanOrEqual(1);
+    expect(rated.rating!.average).toBeLessThanOrEqual(5);
   });
 });

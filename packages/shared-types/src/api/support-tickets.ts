@@ -99,6 +99,30 @@ export interface SupportTicketDetail extends SupportTicketSummary {
   rating: { stars: number; comment: string | null } | null;
 }
 
+/** The last days the support figures cover (`GET /admin/support/tickets/metrics`). */
+export const SUPPORT_METRICS_DAYS = 30;
+
+/** How well support is answering (ADR-346); what people asked in the last `days` days. */
+export interface AdminSupportMetrics {
+  days: number;
+  /** Requests opened in the range. */
+  opened: number;
+  /** Of those, how many already have a first answer. */
+  answered: number;
+  /** Time from opening to the first answer; null while none was answered. */
+  firstResponse: {
+    medianMinutes: number;
+    /** Share of the answered ones that got their first answer within 24 hours (0-100). */
+    within24hPercent: number;
+  } | null;
+  /** Ratings left on requests closed in the range; null while there is none. */
+  rating: { average: number; count: number } | null;
+  /** Requests waiting for support now (any date), by how long they have waited. */
+  waiting: { total: number; over24h: number; over72h: number; oldestAt: string | null };
+  /** Requests opened in the range, by topic, the most asked first. */
+  byCategory: { category: SupportCategory; opened: number }[];
+}
+
 /** An inbox row for the support team (`GET /admin/support/tickets`). */
 /** `GET /admin/support/tickets/counts`: how many tickets are in each state (the tabs of the inbox). */
 export type AdminSupportCounts = Record<SupportTicketStatus, number>;
