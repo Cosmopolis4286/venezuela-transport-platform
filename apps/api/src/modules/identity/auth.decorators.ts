@@ -8,6 +8,14 @@ export const IS_PUBLIC = 'vtp:isPublic';
 /** Opts a route out of the global AuthGuard. Every other route requires a valid access token. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
+export const ALLOW_MFA_PENDING = 'vtp:allowMfaPending';
+
+/**
+ * A route a session may use before it passes the second factor (ADR-352): the profile, sign-out
+ * and the verification itself. Every other route answers 403 `MFA_REQUIRED` until then.
+ */
+export const AllowMfaPending = () => SetMetadata(ALLOW_MFA_PENDING, true);
+
 export type AuthenticatedRequest = Request & { auth?: Authenticated };
 
 /** The signed-in user and session. Only valid on routes that are not @Public(). */

@@ -347,7 +347,7 @@ export default async function AdminSettlementsPage() {
             </CardDescription>
           </div>
           {approval.financePeople < 2 ? (
-            <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="rounded-md border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 p-3 text-sm text-amber-900 dark:text-amber-300">
               Hoy solo hay {approval.financePeople} persona(s) de finanzas activa(s), así que esa
               misma persona puede aprobar. Se anota en la auditoría. Agrega a otra persona para que
               el control funcione.
