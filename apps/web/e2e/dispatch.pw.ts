@@ -14,7 +14,7 @@ test('dispatch: filter departures by state, pause the refresh and ask for a vehi
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.ownerEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Despacho' })).toBeVisible();
   // The board refreshes by itself and can be paused.

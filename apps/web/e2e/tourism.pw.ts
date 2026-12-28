@@ -101,7 +101,7 @@ test('a tourism operator saves an offer that waits for the platform to review it
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.tourismOwnerEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mis ofertas' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Nueva oferta' }).click();
@@ -145,7 +145,7 @@ test('a company reviews its payment methods and saves a collection account (ADR-
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.tourismOwnerEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Métodos de pago y cuentas de cobro' }),
   ).toBeVisible();
@@ -193,7 +193,7 @@ test('a company reads the exchange rates and their history but cannot edit them 
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.tourismOwnerEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Histórico y variación' })).toBeVisible();
   await expect(page.getByText('Día anterior').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Guardar tasas' })).toHaveCount(0);

@@ -27,7 +27,7 @@ test('the company sees the paid booking in its passenger list', async ({ page })
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.ownerEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'Salidas y pasajeros' })).toBeVisible();
   await expect(page.getByText('1 vendidos · 0 apartados · 11 libres de 12')).toBeVisible();
@@ -45,7 +45,7 @@ test("the owner lands on a panel of their organizations with today's figures", a
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.ownerEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'Mis organizaciones' })).toBeVisible();
   // Totals across organizations, and a card per organization with its day.
