@@ -81,6 +81,14 @@ export class PasswordLoginDto implements PasswordLoginRequest {
   @ApiProperty({ enum: AUTH_CLIENTS })
   @IsIn(AUTH_CLIENTS)
   client!: AuthClient;
+
+  @ApiPropertyOptional({
+    description: 'Cloudflare Turnstile answer, after several wrong passwords',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  captchaToken?: string;
 }
 
 export class OtpRequestDto implements OtpRequest {
