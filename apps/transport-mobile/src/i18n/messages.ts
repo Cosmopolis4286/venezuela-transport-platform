@@ -1,5 +1,6 @@
 import type {
   ApplicationStatus,
+  DriverPhotoStatus,
   Locale,
   OrganizationRole,
   OrganizationStatus,
@@ -156,6 +157,56 @@ const es = {
     scanQr: 'Escanear QR',
     credential: 'Mi credencial',
   },
+  photoStatus: {
+    pending: 'En revisión',
+    approved: 'Aprobada',
+    rejected: 'Rechazada',
+  } as Record<DriverPhotoStatus, string>,
+  when: {
+    today: 'Hoy',
+    tomorrow: 'Mañana',
+    todayLower: 'hoy',
+    tomorrowLower: 'mañana',
+    weekdaysShort: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
+    weekdays: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+    nowAt: (time: string) => `Ya (${time})`,
+    inMinutes: (minutes: number, time: string) => `En ${minutes} min (${time})`,
+  },
+  departNow: {
+    intro:
+      'Publica tu salida: los pasajeros la ven y reservan al momento, con la tarifa de la ruta. Tú quedas como conductor.',
+    noRoutes:
+      'Tu empresa todavía no permite publicar salidas en sus rutas. Pídeselo a tu despachador.',
+    route: '1. Ruta (sector)',
+    day: '2. ¿Qué día sales?',
+    clock: '3. ¿A qué hora sales? (HH:MM)',
+    clockHint: 'Hora del terminal de salida, por ejemplo 07:00.',
+    time: '2. ¿A qué hora sales?',
+    tooLate: 'Ya es muy tarde para publicar una salida hoy.',
+    seats: (step: number) => `${step}. Puestos libres`,
+    publish: 'Publicar salida',
+  },
+  openDepartures: {
+    intro:
+      'Salidas de los próximos días que todavía no tienen conductor. Toma la que te sirva: sale con tu vehículo y tus pasajeros ya pueden reservarla.',
+    none: 'No hay salidas libres por ahora. Vuelve a mirar más tarde.',
+    seats: (n: number) => `${n} puestos`,
+    withVehicle: (plate: string) => `Con tu vehículo ${plate}`,
+    needVehicle: 'Necesitas un vehículo tuyo de este tipo para tomarla.',
+    take: 'Tomar esta salida',
+  },
+  photo: {
+    intro:
+      'Tus pasajeros ven tu foto, tu nombre y la placa antes de subir: les da confianza. Tómatela de frente, con buena luz, sin lentes oscuros ni gorra. La revisa tu empresa (o VTP) antes de que la vean.',
+    noCamera: 'Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.',
+    forbidden: 'Solo los conductores de una empresa o de VTP envían su foto.',
+    yourPhoto: 'Tu foto',
+    rejected: (reason: string) => `No la aprobaron: ${reason}. Tómate otra.`,
+    keepsOld: 'Mientras la revisan, tus pasajeros siguen viendo la anterior.',
+    none: 'Todavía no tienes foto.',
+    retake: 'Tomarme otra foto',
+    take: 'Tomarme la foto',
+  },
 };
 
 type Messages = typeof es;
@@ -302,6 +353,52 @@ const en: Messages = {
     supervision: "Today's supervision",
     scanQr: 'Scan QR',
     credential: 'My credential',
+  },
+  photoStatus: { pending: 'In review', approved: 'Approved', rejected: 'Rejected' },
+  when: {
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    todayLower: 'today',
+    tomorrowLower: 'tomorrow',
+    weekdaysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    nowAt: (time) => `Now (${time})`,
+    inMinutes: (minutes, time) => `In ${minutes} min (${time})`,
+  },
+  departNow: {
+    intro:
+      'Publish your departure: passengers see it and book right away, at the route fare. You are the driver.',
+    noRoutes:
+      'Your company does not allow publishing departures on its routes yet. Ask your dispatcher.',
+    route: '1. Route (area)',
+    day: '2. Which day do you leave?',
+    clock: '3. What time do you leave? (HH:MM)',
+    clockHint: 'Time at the departure terminal, for example 07:00.',
+    time: '2. What time do you leave?',
+    tooLate: 'It is too late to publish a departure today.',
+    seats: (step) => `${step}. Free seats`,
+    publish: 'Publish departure',
+  },
+  openDepartures: {
+    intro:
+      'Departures in the coming days that do not have a driver yet. Take the one that suits you: it leaves with your vehicle and your passengers can already book it.',
+    none: 'There are no open departures right now. Check again later.',
+    seats: (n) => `${n} seats`,
+    withVehicle: (plate) => `With your vehicle ${plate}`,
+    needVehicle: 'You need a vehicle of your own of this type to take it.',
+    take: 'Take this departure',
+  },
+  photo: {
+    intro:
+      'Your passengers see your photo, your name and the plate before boarding: it gives them confidence. Take it facing the camera, in good light, without dark glasses or a cap. Your company (or VTP) reviews it before they see it.',
+    noCamera: 'No permission to use the camera. Turn it on in the phone settings.',
+    forbidden: 'Only drivers of a company or of VTP send their photo.',
+    yourPhoto: 'Your photo',
+    rejected: (reason) => `It was not approved: ${reason}. Take another.`,
+    keepsOld: 'While it is reviewed, your passengers keep seeing the previous one.',
+    none: 'You do not have a photo yet.',
+    retake: 'Take another photo',
+    take: 'Take my photo',
   },
 };
 
@@ -453,6 +550,60 @@ const ptBR: Messages = {
     supervision: 'Supervisão de hoje',
     scanQr: 'Ler QR',
     credential: 'Minha credencial',
+  },
+  photoStatus: { pending: 'Em análise', approved: 'Aprovada', rejected: 'Rejeitada' },
+  when: {
+    today: 'Hoje',
+    tomorrow: 'Amanhã',
+    todayLower: 'hoje',
+    tomorrowLower: 'amanhã',
+    weekdaysShort: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
+    weekdays: [
+      'domingo',
+      'segunda-feira',
+      'terça-feira',
+      'quarta-feira',
+      'quinta-feira',
+      'sexta-feira',
+      'sábado',
+    ],
+    nowAt: (time) => `Agora (${time})`,
+    inMinutes: (minutes, time) => `Em ${minutes} min (${time})`,
+  },
+  departNow: {
+    intro:
+      'Publique sua saída: os passageiros a veem e reservam na hora, com a tarifa da rota. Você fica como motorista.',
+    noRoutes:
+      'Sua empresa ainda não permite publicar saídas em suas rotas. Peça ao seu despachante.',
+    route: '1. Rota (setor)',
+    day: '2. Em que dia você sai?',
+    clock: '3. Que horas você sai? (HH:MM)',
+    clockHint: 'Horário do terminal de saída, por exemplo 07:00.',
+    time: '2. Que horas você sai?',
+    tooLate: 'Já é tarde demais para publicar uma saída hoje.',
+    seats: (step) => `${step}. Lugares livres`,
+    publish: 'Publicar saída',
+  },
+  openDepartures: {
+    intro:
+      'Saídas dos próximos dias que ainda não têm motorista. Pegue a que lhe servir: sai com seu veículo e seus passageiros já podem reservá-la.',
+    none: 'Não há saídas livres por enquanto. Volte a olhar mais tarde.',
+    seats: (n) => `${n} lugares`,
+    withVehicle: (plate) => `Com seu veículo ${plate}`,
+    needVehicle: 'Você precisa de um veículo seu deste tipo para pegá-la.',
+    take: 'Pegar esta saída',
+  },
+  photo: {
+    intro:
+      'Seus passageiros veem sua foto, seu nome e a placa antes de embarcar: isso dá confiança. Tire-a de frente, com boa luz, sem óculos escuros nem boné. Sua empresa (ou a VTP) a analisa antes de eles a verem.',
+    noCamera: 'Sem permissão para usar a câmera. Ative nas configurações do telefone.',
+    forbidden: 'Só os motoristas de uma empresa ou da VTP enviam sua foto.',
+    yourPhoto: 'Sua foto',
+    rejected: (reason) => `Não foi aprovada: ${reason}. Tire outra.`,
+    keepsOld: 'Enquanto é analisada, seus passageiros continuam vendo a anterior.',
+    none: 'Você ainda não tem foto.',
+    retake: 'Tirar outra foto',
+    take: 'Tirar minha foto',
   },
 };
 

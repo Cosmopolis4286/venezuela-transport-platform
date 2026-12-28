@@ -13,16 +13,18 @@ import {
   useAuth,
   userMessage,
 } from '@vtp/mobile-core';
-import { DRIVER_PHOTO_STATUS_LABELS, type MyDriverPhoto } from '@vtp/shared-types';
+import { type MyDriverPhoto } from '@vtp/shared-types';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 
 /**
  * The driver's photo ("Vecino verificado", ADR-053): a selfie that the company or VTP reviews
  * before the passengers of the driver's trips see it.
  */
 export default function PhotoScreen() {
+  const { t } = useT();
   const { api } = useAuth();
   const photo = useApi<MyDriverPhoto>('/me/driver-photo');
   const [busy, setBusy] = useState(false);
@@ -33,7 +35,7 @@ export default function PhotoScreen() {
     setError(null);
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      setError('Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.');
+      setError(t.photo.noCamera);
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -55,9 +57,7 @@ export default function PhotoScreen() {
       photo.mutate(await api.request<MyDriverPhoto>('/me/driver-photo', { method: 'PUT', form }));
     } catch (e) {
       setError(
-        e instanceof ApiError && e.code === 'FORBIDDEN'
-          ? 'Solo los conductores de una empresa o de VTP envían su foto.'
-          : userMessage(e),
+        e instanceof ApiError && e.code === 'FORBIDDEN' ? t.photo.forbidden : userMessage(e),
       );
     } finally {
       setBusy(false);
@@ -66,12 +66,8 @@ export default function PhotoScreen() {
 
   return (
     <Screen>
-      <Hero title="Mi foto" />
-      <Body muted>
-        Tus pasajeros ven tu foto, tu nombre y la placa antes de subir: les da confianza. Tómatela
-        de frente, con buena luz, sin lentes oscuros ni gorra. La revisa tu empresa (o VTP) antes de
-        que la vean.
-      </Body>
+      <Hero title={t.screens.photo} />
+      <Body muted>{t.photo.intro}</Body>
       {photo.error && !photo.data ? <Banner tone="error">{photo.error.userMessage}</Banner> : null}
       {shown ? (
         <Card>
@@ -80,11 +76,11 @@ export default function PhotoScreen() {
               path="/me/driver-photo/file"
               version={shown.id}
               size={160}
-              accessibilityLabel="Tu foto"
+              accessibilityLabel={t.photo.yourPhoto}
             />
             <Row>
               <Badge
-                label={DRIVER_PHOTO_STATUS_LABELS[shown.status]}
+                label={t.photoStatus[shown.status]}
                 tone={
                   shown.status === 'approved'
                     ? 'success'
@@ -96,18 +92,18 @@ export default function PhotoScreen() {
             </Row>
           </View>
           {shown.status === 'rejected' ? (
-            <Banner tone="error">No la aprobaron: {shown.rejectionReason}. Tómate otra.</Banner>
+            <Banner tone="error">{t.photo.rejected(shown.rejectionReason ?? '')}</Banner>
           ) : null}
           {shown.status === 'pending' && photo.data?.approved ? (
-            <Body muted>Mientras la revisan, tus pasajeros siguen viendo la anterior.</Body>
+            <Body muted>{t.photo.keepsOld}</Body>
           ) : null}
         </Card>
       ) : photo.data ? (
-        <Body muted>Todavía no tienes foto.</Body>
+        <Body muted>{t.photo.none}</Body>
       ) : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Button
-        title={shown ? 'Tomarme otra foto' : 'Tomarme la foto'}
+        title={shown ? t.photo.retake : t.photo.take}
         loading={busy}
         onPress={() => void take()}
       />

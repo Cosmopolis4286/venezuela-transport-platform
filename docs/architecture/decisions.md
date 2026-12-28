@@ -4701,6 +4701,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Nadie pierde una función ni cambia de permiso. Sin probar en teléfono: hace falta reconstruir la app o recargar Expo Go. Las pantallas internas (caja, finanzas, escáner, taxi) siguen con el kit nuevo solo en botones y tarjetas; rehacerlas queda para cuando se pruebe esta primera tanda.
 
+## ADR-362 — App de transportistas en 3 idiomas, tercera tanda: «Voy saliendo», «Salidas libres» y «Mi foto»
+
+**Contexto.** Siguen las tandas de ADR-348 y ADR-349.
+
+**Decisión.** Se traducen las tres pantallas de «Mi turno» (publicar salida, tomar una salida libre, foto del conductor). Los textos de fechas de `lib/depart-times.ts` y `lib/open-departure.ts` (hoy, mañana, días de la semana, «en 10 min») salen del diccionario y reciben el idioma (español por defecto, así las pruebas existentes no cambian). Los estados de la foto viven en el diccionario de la app.
+
+**Consecuencias.** Quedan en español: viaje y pasajeros, cobros, ganancia, cuenta, efectivo, operaciones, supervisión, ubicación, solicitud, escáner, mantenimiento, vías y ayuda. Traducciones en/pt-BR sin revisar por un hablante.
+
 ## ADR-361 — Resultados y boletos con el kit nuevo: filtros plegados y títulos sin bloque navy
 
 **Contexto.** Tras rehacer el inicio, Mis viajes, Avisos y Cuenta (ADR-358), las pantallas de compra seguían con el bloque navy de título y, en los resultados, cuatro grupos de chips (modo, hora, clase, orden) que empujaban las salidas fuera de la pantalla.
