@@ -29,6 +29,7 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { feedback } from '@/lib/feedback';
 import { newClientId } from '@/lib/outbox';
@@ -42,6 +43,9 @@ const QUICK_COUNTS = ['1', '2', '3', '4', '5', '6'] as const;
  * The amount is the published fare; reports count them apart from app sales.
  */
 export default function CashScreen() {
+  const { t, locale } = useT();
+  const money = (amount: string, currency: Parameters<typeof formatPaymentAmount>[1]) =>
+    formatPaymentAmount(amount, currency, locale);
   const { organizationId, name } = useLocalSearchParams<{
     organizationId: string;
     name?: string;
@@ -89,7 +93,12 @@ export default function CashScreen() {
       const sale = await withTimeout(api.request<CashSale>(`${base}/cash-sales`, { body }));
       setMessage({
         tone: 'success',
-        text: `Registrado: ${sale.passengers} × ${sale.from.name} → ${sale.to.name}, ${formatPaymentAmount(sale.amount, sale.currency)}.`,
+        text: t.cash.recorded(
+          sale.passengers,
+          sale.from.name,
+          sale.to.name,
+          money(sale.amount, sale.currency),
+        ),
       });
       setCount('1');
       feedback('success');
@@ -103,11 +112,11 @@ export default function CashScreen() {
           kind: 'cash',
           organizationId,
           body,
-          label: `${passengers} × ${from} → ${to}, ${formatPaymentAmount(amount, fare.currency)}`,
+          label: `${passengers} × ${from} → ${to}, ${money(amount, fare.currency)}`,
         });
         setMessage({
           tone: 'success',
-          text: 'Guardada sin señal. Se enviará sola cuando vuelva la señal.',
+          text: t.cash.savedOffline,
         });
         setCount('1');
         feedback('success');
@@ -124,7 +133,7 @@ export default function CashScreen() {
     setMessage(null);
     try {
       await api.request<CashSale>(`${base}/cash-sales/${sale.id}/void`, {
-        body: { reason: 'Anulado por el conductor' },
+        body: { reason: t.cash.voidReason },
       });
       await today.reload();
     } catch (e) {
@@ -155,17 +164,14 @@ export default function CashScreen() {
 
   return (
     <Screen>
-      <PageTitle title="Ventas en efectivo" />
-      <Body muted>
-        {name ? `${name} · ` : ''}Anota los pasajeros que te pagaron en efectivo. El monto es la
-        tarifa publicada; no lleva cargo de la plataforma.
-      </Body>
+      <PageTitle title={t.cash.title} />
+      <Body muted>{t.cash.intro(name)}</Body>
 
       {routes.savedAt ? <SavedAt savedAt={routes.savedAt} /> : null}
 
-      <Subheading>Ruta</Subheading>
+      <Subheading>{t.cash.route}</Subheading>
       {routes.loading && !routes.data ? <ActivityIndicator color={colors.text} /> : null}
-      {routes.data && !active.length ? <Body muted>No hay rutas publicadas.</Body> : null}
+      {routes.data && !active.length ? <Body muted>{t.cash.noRoutes}</Body> : null}
       <View style={{ gap: 8 }}>
         {active.map((r) =>
           choice(
@@ -182,13 +188,11 @@ export default function CashScreen() {
       </View>
 
       {routeId && !route.data && route.error ? (
-        <Banner tone="warning">
-          Sin señal y esta ruta no está guardada en el teléfono. Ábrela una vez con señal.
-        </Banner>
+        <Banner tone="warning">{t.cash.notSaved}</Banner>
       ) : null}
       {routeId && route.data ? (
         <>
-          <Subheading>Sube en</Subheading>
+          <Subheading>{t.cash.boardAt}</Subheading>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {stops.slice(0, -1).map((s) =>
               choice(
@@ -207,7 +211,7 @@ export default function CashScreen() {
 
       {fromId ? (
         <>
-          <Subheading>Baja en</Subheading>
+          <Subheading>{t.cash.alightAt}</Subheading>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {stops
               .slice(fromIndex + 1)
@@ -226,21 +230,24 @@ export default function CashScreen() {
       {toId ? (
         <>
           <Segmented
-            label="Pasajeros"
+            label={t.cash.passengers}
             options={QUICK_COUNTS.map((value) => ({ value, label: value }))}
             value={QUICK_COUNTS.includes(count as (typeof QUICK_COUNTS)[number]) ? count : '1'}
             onChange={setCount}
           />
           {fare && amount ? (
             <Body>
-              Cobraste {formatPaymentAmount(amount, fare.currency)} ({passengers} ×{' '}
-              {formatPaymentAmount(fare.amount, fare.currency)})
+              {t.cash.charged(
+                money(amount, fare.currency),
+                passengers,
+                money(fare.amount, fare.currency),
+              )}
             </Body>
           ) : (
-            <Banner tone="warning">Este tramo no tiene tarifa publicada.</Banner>
+            <Banner tone="warning">{t.cash.noFare}</Banner>
           )}
           <Button
-            title="Registrar venta en efectivo"
+            title={t.cash.record}
             size="large"
             loading={busy}
             disabled={!fare || passengers < 1}
@@ -253,12 +260,12 @@ export default function CashScreen() {
 
       {unsent.length ? (
         <>
-          <Subheading>Por enviar ({unsent.length})</Subheading>
+          <Subheading>{t.cash.toSend(unsent.length)}</Subheading>
           {unsent.map((item) => (
             <Card key={item.id}>
               <Row>
                 <Badge label={localTime(toNetworkIso(item.body.soldAt))} />
-                <Badge label="Sin enviar" tone="warning" />
+                <Badge label={t.cash.notSent} tone="warning" />
               </Row>
               <Body>{item.label}</Body>
             </Card>
@@ -266,17 +273,17 @@ export default function CashScreen() {
         </>
       ) : null}
 
-      <Subheading>Hoy</Subheading>
+      <Subheading>{t.cash.today}</Subheading>
       {today.data?.totals.length ? (
         <Card>
-          {today.data.totals.map((t) => (
-            <Body key={t.currency}>
-              {t.passengers} pasajeros · {formatPaymentAmount(t.amount, t.currency)}
+          {today.data.totals.map((total) => (
+            <Body key={total.currency}>
+              {t.cash.totalLine(total.passengers, money(total.amount, total.currency))}
             </Body>
           ))}
         </Card>
       ) : (
-        <Body muted>Todavía no registras ventas en efectivo hoy.</Body>
+        <Body muted>{t.cash.noneToday}</Body>
       )}
       {today.data?.sales
         .slice()
@@ -285,15 +292,15 @@ export default function CashScreen() {
           <Card key={sale.id}>
             <Row>
               <Badge label={localTime(toNetworkIso(sale.recordedAt))} />
-              {sale.voidedAt ? <Badge label="Anulada" tone="warning" /> : null}
+              {sale.voidedAt ? <Badge label={t.cash.voided} tone="warning" /> : null}
             </Row>
             <Body>
               {sale.passengers} × {sale.from.name} → {sale.to.name} ·{' '}
-              {formatPaymentAmount(sale.amount, sale.currency)}
+              {money(sale.amount, sale.currency)}
             </Body>
             <Body muted>{sale.route.name}</Body>
             {sale.voidedAt ? null : (
-              <Button title="Anular" variant="secondary" onPress={() => void voidSale(sale)} />
+              <Button title={t.cash.void} variant="secondary" onPress={() => void voidSale(sale)} />
             )}
           </Card>
         ))}
