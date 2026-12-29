@@ -4732,3 +4732,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traduce la pantalla del viaje del conductor: estado, marcar salida y llegada, cancelar o devolver una salida, mapa en vivo, encomiendas, validar con PIN y la lista de recogida parada por parada. También el aviso «Sin señal: ves lo guardado» (`SavedAt`, que usan varias pantallas) y el mensaje que el conductor envía por WhatsApp (`shareMessage`, que recibe el idioma). Los tamaños y estados de las encomiendas viven en el diccionario de la app. El enlace de reserva que va en ese mensaje abre la web pública en el mismo idioma.
 
 **Consecuencias.** Quedan en español la tarjeta de cierre del viaje, el resultado de validar un boleto (`ResultCard`), la línea de tiempo y el aviso de menores (`minorBoardingNotice`, de `shared-types`). Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-365 — App de transportistas en 3 idiomas, quinta tanda: «Mis cobros» y «Mi ganancia»
+
+**Contexto.** Siguen las tandas de ADR-348, 349, 362 y 363.
+
+**Decisión.** Se traducen `Mis cobros` (deuda de comisiones, recibos, dónde te pagamos) y `Mi ganancia` (resumen, gastos, carreras por tu cuenta). Los nombres de medios de cobro, tipos de gasto y modalidades y medios de pago de las carreras propias (que en `shared-types` solo existen en español) viven en el diccionario de la app; los medios de pago usan el diccionario compartido. Montos, fechas y porcentajes se formatean con el idioma activo; `tripPickerLabel` recibe el idioma (español por defecto).
+
+**Consecuencias.** Siguen en español los nombres de los campos de las cuentas de pago (`PAYMENT_ACCOUNT_FIELDS`, de `shared-types`) y los mensajes de error de la API sin `reason`. Quedan por traducir cuenta, efectivo, operaciones, supervisión, ubicación, solicitud, escáner, mantenimiento, vías y ayuda. Traducciones en/pt-BR sin revisar por un hablante.

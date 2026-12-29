@@ -1,4 +1,12 @@
-import { addAmounts, type Currency, type DriverExpense, type ExpenseTrip } from '@vtp/shared-types';
+import {
+  addAmounts,
+  DEFAULT_LOCALE,
+  INTL_LOCALES,
+  type Currency,
+  type DriverExpense,
+  type ExpenseTrip,
+  type Locale,
+} from '@vtp/shared-types';
 
 export interface TripCost {
   trip: ExpenseTrip;
@@ -25,8 +33,8 @@ export function costsByTrip(expenses: readonly DriverExpense[]): TripCost[] {
 }
 
 /** "Caracas → Mérida · 6:30 a. m." for the picker, in Venezuelan time. */
-export function tripPickerLabel(trip: ExpenseTrip): string {
-  const when = new Intl.DateTimeFormat('es-VE', {
+export function tripPickerLabel(trip: ExpenseTrip, locale: Locale = DEFAULT_LOCALE): string {
+  const when = new Intl.DateTimeFormat(INTL_LOCALES[locale], {
     weekday: 'short',
     day: 'numeric',
     hour: 'numeric',
