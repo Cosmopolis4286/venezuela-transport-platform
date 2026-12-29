@@ -231,6 +231,8 @@ export function CheckoutForm({
   const [together, setTogether] = useState(2);
   const [togetherNote, setTogetherNote] = useState('');
   // Ticked by default once something was saved before: the list keeps itself current.
+  // Passengers folded into a summary line (several passengers only).
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [rememberChoice, setRememberChoice] = useState<boolean | null>(null);
   const remember = rememberChoice ?? saved.length > 0;
   const [forgotten, setForgotten] = useState(false);
@@ -436,6 +438,14 @@ export function CheckoutForm({
             {keys.map((key, index) => {
               const person = personOf(key);
               const id = `p${index}`;
+              // With several passengers a finished one folds into a line; editing unfolds it.
+              const complete =
+                Object.keys(errors[index] ?? {}).length === 0 &&
+                person.firstName.trim() !== '' &&
+                person.documentNumber.trim() !== '' &&
+                (!person.minor ||
+                  (Boolean(person.birthDate) && ageOn(person.birthDate!) < MINOR_AGE));
+              const folded = keys.length > 1 && complete && folds[key] === true;
               return (
                 <fieldset
                   key={key}
@@ -455,143 +465,182 @@ export function CheckoutForm({
                     </span>
                   </legend>
                   {open ? null : <input type="hidden" name="seat" value={key} />}
-                  {index === 0 && selfPerson ? (
-                    <div className="flex flex-col gap-1 rounded-xl bg-teal/10 px-3 py-2.5 text-sm">
-                      <label className="flex cursor-pointer items-center gap-2.5 font-medium">
-                        <input
-                          type="checkbox"
-                          checked={selfOn}
-                          onChange={(event) => toggleSelf(event.target.checked)}
-                          className="h-4 w-4"
-                        />
-                        <UserRound className="h-4 w-4 text-teal" aria-hidden />
-                        {t.selfLabel}
-                        {selfOn ? <BadgeCheck className="h-4 w-4 text-teal" aria-hidden /> : null}
-                      </label>
-                      {selfOn ? (
-                        <p className="pl-6 text-xs text-muted-foreground">
-                          {person.documentNumber ? t.selfHint : `${t.selfHint} ${t.selfDocument}`}
-                        </p>
-                      ) : null}
+                  {folded ? (
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <BadgeCheck className="h-4 w-4 shrink-0 text-teal" aria-hidden />
+                        <span className="truncate font-medium">
+                          {person.firstName} {person.lastName}
+                        </span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {person.documentType === 'P' ? t.passport : person.documentType}-
+                          {person.documentNumber}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFolds((all) => ({ ...all, [key]: false }))}
+                        className="shrink-0 text-sm underline underline-offset-4"
+                      >
+                        {t.passengerEdit}
+                      </button>
                     </div>
                   ) : null}
-                  <SavedPicker
-                    saved={saved}
-                    used={keys.map(personOf)}
-                    label={t.savedUse}
-                    onPick={(traveler) => change(key, traveler)}
-                  />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label={t.firstName} htmlFor={`${id}-first`} hint={t.nameHint}>
-                      <CheckedInput
-                        id={`${id}-first`}
-                        name="firstName"
-                        required
-                        autoComplete="given-name"
-                        value={person.firstName}
-                        onChange={(event) =>
-                          change(key, { firstName: cleanName(event.target.value) })
-                        }
-                        {...checked(key, 'firstName')}
-                        onBlur={() => {
-                          change(key, { firstName: tidyName(person.firstName) });
-                          touch(`${key}.firstName`);
-                        }}
-                      />
-                    </Field>
-                    <Field label={t.lastName} htmlFor={`${id}-last`}>
-                      <CheckedInput
-                        id={`${id}-last`}
-                        name="lastName"
-                        required
-                        autoComplete="family-name"
-                        value={person.lastName}
-                        onChange={(event) =>
-                          change(key, { lastName: cleanName(event.target.value) })
-                        }
-                        {...checked(key, 'lastName')}
-                        onBlur={() => {
-                          change(key, { lastName: tidyName(person.lastName) });
-                          touch(`${key}.lastName`);
-                        }}
-                      />
-                    </Field>
-                    <Field label={t.documentType} htmlFor={`${id}-type`}>
-                      <Select
-                        id={`${id}-type`}
-                        name="documentType"
-                        value={person.documentType}
-                        onChange={(event) => {
-                          const documentType = event.target.value as IdentityDocumentType;
-                          change(key, {
-                            documentType,
-                            documentNumber: cleanDocument(documentType, person.documentNumber),
-                          });
-                        }}
+                  <div className={cn('flex flex-col gap-3', folded && 'hidden')}>
+                    {index === 0 && selfPerson ? (
+                      <div className="flex flex-col gap-1 rounded-xl bg-teal/10 px-3 py-2.5 text-sm">
+                        <label className="flex cursor-pointer items-center gap-2.5 font-medium">
+                          <input
+                            type="checkbox"
+                            checked={selfOn}
+                            onChange={(event) => toggleSelf(event.target.checked)}
+                            className="h-4 w-4"
+                          />
+                          <UserRound className="h-4 w-4 text-teal" aria-hidden />
+                          {t.selfLabel}
+                          {selfOn ? <BadgeCheck className="h-4 w-4 text-teal" aria-hidden /> : null}
+                        </label>
+                        {selfOn ? (
+                          <p className="pl-6 text-xs text-muted-foreground">
+                            {person.documentNumber ? t.selfHint : `${t.selfHint} ${t.selfDocument}`}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <SavedPicker
+                      saved={saved}
+                      used={keys.map(personOf)}
+                      label={t.savedUse}
+                      onPick={(traveler) => change(key, traveler)}
+                    />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field label={t.firstName} htmlFor={`${id}-first`} hint={t.nameHint}>
+                        <CheckedInput
+                          id={`${id}-first`}
+                          name="firstName"
+                          required
+                          autoComplete="given-name"
+                          value={person.firstName}
+                          onChange={(event) =>
+                            change(key, { firstName: cleanName(event.target.value) })
+                          }
+                          {...checked(key, 'firstName')}
+                          onBlur={() => {
+                            change(key, { firstName: tidyName(person.firstName) });
+                            touch(`${key}.firstName`);
+                          }}
+                        />
+                      </Field>
+                      <Field label={t.lastName} htmlFor={`${id}-last`}>
+                        <CheckedInput
+                          id={`${id}-last`}
+                          name="lastName"
+                          required
+                          autoComplete="family-name"
+                          value={person.lastName}
+                          onChange={(event) =>
+                            change(key, { lastName: cleanName(event.target.value) })
+                          }
+                          {...checked(key, 'lastName')}
+                          onBlur={() => {
+                            change(key, { lastName: tidyName(person.lastName) });
+                            touch(`${key}.lastName`);
+                          }}
+                        />
+                      </Field>
+                      <Field label={t.documentType} htmlFor={`${id}-type`}>
+                        <Select
+                          id={`${id}-type`}
+                          name="documentType"
+                          value={person.documentType}
+                          onChange={(event) => {
+                            const documentType = event.target.value as IdentityDocumentType;
+                            change(key, {
+                              documentType,
+                              documentNumber: cleanDocument(documentType, person.documentNumber),
+                            });
+                          }}
+                        >
+                          {IDENTITY_DOCUMENT_TYPES.map((type) => (
+                            <option key={type} value={type}>
+                              {type === 'P' ? t.passport : type}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                      <Field
+                        label={t.documentNumber}
+                        htmlFor={`${id}-number`}
+                        hint={t.documentHint}
                       >
-                        {IDENTITY_DOCUMENT_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {type === 'P' ? t.passport : type}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label={t.documentNumber} htmlFor={`${id}-number`} hint={t.documentHint}>
-                      <CheckedInput
-                        id={`${id}-number`}
-                        name="documentNumber"
-                        required
-                        inputMode={person.documentType === 'P' ? 'text' : 'numeric'}
-                        autoComplete="off"
-                        autoCapitalize="characters"
-                        value={person.documentNumber}
+                        <CheckedInput
+                          id={`${id}-number`}
+                          name="documentNumber"
+                          required
+                          inputMode={person.documentType === 'P' ? 'text' : 'numeric'}
+                          autoComplete="off"
+                          autoCapitalize="characters"
+                          value={person.documentNumber}
+                          onChange={(event) =>
+                            change(key, {
+                              documentNumber: cleanDocument(
+                                person.documentType,
+                                event.target.value,
+                              ),
+                            })
+                          }
+                          {...checked(key, 'documentNumber')}
+                        />
+                      </Field>
+                    </div>
+                    <label className="flex items-start gap-3 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={person.minor === true}
                         onChange={(event) =>
                           change(key, {
-                            documentNumber: cleanDocument(person.documentType, event.target.value),
+                            minor: event.target.checked,
+                            birthDate: event.target.checked ? person.birthDate : '',
                           })
                         }
-                        {...checked(key, 'documentNumber')}
+                        className="mt-1 h-4 w-4"
                       />
-                    </Field>
-                  </div>
-                  <label className="flex items-start gap-3 text-sm">
+                      <span>{t.minorLabel}</span>
+                    </label>
+                    {person.minor ? (
+                      <Field label={t.minorBirth} htmlFor={`${id}-birth`} hint={t.minorBirthHint}>
+                        <CheckedInput
+                          id={`${id}-birth`}
+                          type="date"
+                          required
+                          min={yearsBack(MINOR_AGE)}
+                          max={today()}
+                          value={person.birthDate ?? ''}
+                          onChange={(event) => change(key, { birthDate: event.target.value })}
+                          error={
+                            person.birthDate && ageOn(person.birthDate) >= MINOR_AGE
+                              ? t.minorBirthAdult
+                              : undefined
+                          }
+                          show
+                        />
+                      </Field>
+                    ) : null}
                     <input
-                      type="checkbox"
-                      checked={person.minor === true}
-                      onChange={(event) =>
-                        change(key, {
-                          minor: event.target.checked,
-                          birthDate: event.target.checked ? person.birthDate : '',
-                        })
-                      }
-                      className="mt-1 h-4 w-4"
+                      type="hidden"
+                      name="birthDate"
+                      value={person.minor ? (person.birthDate ?? '') : ''}
                     />
-                    <span>{t.minorLabel}</span>
-                  </label>
-                  {person.minor ? (
-                    <Field label={t.minorBirth} htmlFor={`${id}-birth`} hint={t.minorBirthHint}>
-                      <CheckedInput
-                        id={`${id}-birth`}
-                        type="date"
-                        required
-                        min={yearsBack(MINOR_AGE)}
-                        max={today()}
-                        value={person.birthDate ?? ''}
-                        onChange={(event) => change(key, { birthDate: event.target.value })}
-                        error={
-                          person.birthDate && ageOn(person.birthDate) >= MINOR_AGE
-                            ? t.minorBirthAdult
-                            : undefined
-                        }
-                        show
-                      />
-                    </Field>
-                  ) : null}
-                  <input
-                    type="hidden"
-                    name="birthDate"
-                    value={person.minor ? (person.birthDate ?? '') : ''}
-                  />
+                    {keys.length > 1 && complete ? (
+                      <button
+                        type="button"
+                        onClick={() => setFolds((all) => ({ ...all, [key]: true }))}
+                        className="h-9 w-fit rounded-md border bg-background px-3 text-sm font-medium hover:bg-accent"
+                      >
+                        {t.passengerDone}
+                      </button>
+                    ) : null}
+                  </div>
                 </fieldset>
               );
             })}
