@@ -4948,3 +4948,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) El comprobante muestra cada dato con la etiqueta pequeña arriba y el valor debajo en letra más grande y seleccionable, para que una referencia larga ocupe su propia línea y se pueda copiar. (2) El formulario de pasajeros y la consulta de reserva usan `PageTitle` (el texto de ayuda pasa a ser su subtítulo) y el botón principal es grande (`Apartar` / `Consultar` / `Compartir boletos`).
 
 **Consecuencias.** Sin cambios de comportamiento ni de textos: solo presentación. Sin probar en teléfono.
+
+## ADR-391 — «Tu reserva» como un pase de abordar
+
+**Contexto.** La pantalla de la reserva (app de pasajeros) abría con el código suelto, una pila de avisos y una tarjeta con el viaje, y los boletos con su QR quedaban hasta el final, debajo de la línea de tiempo, el conductor, el mapa y los botones.
+
+**Decisión.** `BookingHero`: un bloque con la empresa y la clase, el estado, el trayecto grande, la fecha y la hora, y el código de reserva separado por una línea de corte. Con la reserva pagada, los boletos con su QR van justo después de los avisos (lo que se usa al abordar); en una reserva por pagar siguen después del pago. Lo secundario (reportar un problema, calificar a la línea, factura, soporte) queda bajo «Más opciones» y cancelar al final. No cambia el API.
+
+**Consecuencias.** Sin probar en un teléfono real. El aviso de boleto abierto (frecuencia sin asiento) sigue como aviso informativo bajo el bloque. La web (`/reserva/[id]`) no cambia.

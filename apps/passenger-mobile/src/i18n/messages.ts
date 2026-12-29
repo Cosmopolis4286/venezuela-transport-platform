@@ -361,6 +361,8 @@ const es = {
     pickupLocationDenied: 'Sin permiso de ubicación: basta con el punto de referencia.',
   },
   booking: {
+    openRange: (first: string, last: string) => `Cualquier unidad entre ${first} y ${last}`,
+    more: 'Más opciones',
     code: 'Código de reserva',
     codeA11y: (code: string) => `Código ${code}`,
     openTicket: (date: string, first: string, last: string) =>
@@ -1289,6 +1291,8 @@ const en: Messages = {
     pickupLocationDenied: 'No location permission: the landmark is enough.',
   },
   booking: {
+    openRange: (first, last) => `Any unit between ${first} and ${last}`,
+    more: 'More options',
     code: 'Booking code',
     codeA11y: (code) => `Code ${code}`,
     openTicket: (date, first, last) =>
@@ -2194,6 +2198,8 @@ const ptBR: Messages = {
     pickupLocationDenied: 'Sem permissão de localização: o ponto de referência basta.',
   },
   booking: {
+    openRange: (first, last) => `Qualquer veículo entre ${first} e ${last}`,
+    more: 'Mais opções',
     code: 'Código da reserva',
     codeA11y: (code) => `Código ${code}`,
     openTicket: (date, first, last) =>
