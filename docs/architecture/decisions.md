@@ -4893,7 +4893,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un solo código para reservar en los dos sitios; la reserva sin cuenta sigue en la web pública. La acción confía en el campo `portal` solo para elegir a cuál de las dos páginas de la misma reserva (del propio usuario) redirige.
 
-## ADR-384 — Inicio de sesión y registro con el mismo estilo que el resto de las apps
+## ADR-384 — App de transportistas en 3 idiomas, duodécima tanda: «Mi localidad no está»
+
+**Contexto.** Siguen las tandas de ADR-348 a 381.
+
+**Decisión.** Se traducen `locality` (proponer una localidad en el mapa) y `locality-departure` (publicar una salida hacia ella). Los estados de la propuesta, que en `shared-types` solo existen en español, pasan al diccionario.
+
+**Consecuencias.** Siguen en español el escáner de vehículo, la solicitud (`application`, con `DocumentRow` y `ExceptionsCard`), finanzas, avisos, registro e inicio de sesión; `autoLocale="es"` se queda. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-385 — Inicio de sesión y registro con el mismo estilo que el resto de las apps
 
 **Contexto.** Las pantallas de entrada son lo primero que ve una persona nueva y quedaron fuera del rediseño (ADR-356…375): conservaban el bloque azul oscuro de arriba, los botones de tamaño normal, selectores en varias filas y una casilla de «Acepto los términos» de 22 pt, sin marca de verificación, difícil de tocar para quien tiene poca costumbre digital. Son pantallas compartidas (`@vtp/mobile-core`), así que el cambio llega a pasajeros y transportistas a la vez.
 
