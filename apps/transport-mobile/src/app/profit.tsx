@@ -6,7 +6,7 @@ import {
   Card,
   Field,
   HBarList,
-  Heading,
+  Row,
   LoadError,
   PageTitle,
   Screen,
@@ -34,7 +34,9 @@ import {
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { RefreshControl, View } from 'react-native';
+import { ProfitHero } from '@/components/profit-hero';
 import { useT } from '@/i18n/use-t';
+import { dayStats, incomeSources } from '@/lib/profit-insights';
 import { costsByTrip, tripPickerLabel } from '@/lib/trip-costs';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { newClientId } from '@/lib/outbox';
@@ -42,6 +44,7 @@ import { enqueue, useOutbox } from '@/lib/outbox-store';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 type Period = 'week' | 'month';
+type Form = 'ride' | 'expense' | null;
 
 /** "My profit" (ADR-075): what the app paid, the cash recorded, minus the driver's own expenses. */
 /** Every day from `from` to `to`, oldest first (a range of at most 30 days). */
@@ -61,12 +64,19 @@ export default function Profit() {
   const [period, setPeriod] = useState<Period>('week');
   const to = todayInVenezuela();
   const from = addDaysIso(to, period === 'week' ? -6 : -29);
+  const length = period === 'week' ? 7 : 30;
   const profit = useApi<ProfitSummary>(`/me/profit?from=${from}&to=${to}`);
+  // The same number of days just before, to say whether this period went better or worse.
+  const before = useApi<ProfitSummary>(
+    `/me/profit?from=${addDaysIso(from, -length)}&to=${addDaysIso(from, -1)}`,
+  );
+  const [form, setForm] = useState<Form>(null);
   const trips = useApi<ExpenseTrip[]>('/me/expenses/trips');
   const { reload } = profit;
+  const reloadBefore = before.reload;
   const reloadTrips = trips.reload;
   useRefreshOnFocus(async () => {
-    await Promise.all([reload(), reloadTrips()]);
+    await Promise.all([reload(), reloadBefore(), reloadTrips()]);
   });
 
   const [kind, setKind] = useState<ExpenseKind>('fuel');
@@ -213,29 +223,190 @@ export default function Profit() {
       ) : null}
       {data && data.byCurrency.length === 0 ? <Body muted>{t.profit.empty}</Body> : null}
       {(data?.byCurrency ?? []).map((f) => (
-        <Card key={f.currency}>
-          <Subheading>{t.profit.left(f.currency)}</Subheading>
-          <Heading>{money(f.net, f.currency)}</Heading>
-          <Body muted>
-            {t.profit.breakdown(
-              money(f.appEarned, f.currency),
-              money(f.own, f.currency),
-              money(f.cash, f.currency),
-              money(f.expenses, f.currency),
-            )}
-          </Body>
-        </Card>
+        <ProfitHero
+          key={f.currency}
+          figures={f}
+          previous={before.data?.byCurrency.find((p) => p.currency === f.currency)}
+          days={length}
+          locale={locale}
+        />
       ))}
-      {(data?.expensesByKind ?? []).length ? (
+
+      <Subheading>{t.profit.register}</Subheading>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Button
+            variant={form === 'ride' ? 'primary' : 'secondary'}
+            icon="add"
+            title={form === 'ride' ? t.profit.close : t.profit.registerRide}
+            onPress={() => setForm(form === 'ride' ? null : 'ride')}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button
+            variant={form === 'expense' ? 'primary' : 'secondary'}
+            icon="add"
+            title={form === 'expense' ? t.profit.close : t.profit.registerExpense}
+            onPress={() => setForm(form === 'expense' ? null : 'expense')}
+          />
+        </View>
+      </Row>
+      {form === 'ride' ? (
         <Card>
-          <Subheading>{t.profit.whatSpent}</Subheading>
-          {data!.expensesByKind.map((e) => (
-            <Body key={`${e.kind}:${e.currency}`}>
-              {t.expenseKind[e.kind]}: {money(e.amount, e.currency)}
-            </Body>
-          ))}
+          <Subheading>{t.profit.addOwn}</Subheading>
+          <Body muted>{t.profit.ownIntro}</Body>
+          <Segmented
+            label={t.profit.service}
+            options={OWN_RIDE_MODES.map((m) => ({ value: m, label: t.ownMode[m] }))}
+            value={ownMode}
+            onChange={setOwnMode}
+          />
+          <Segmented
+            label={t.profit.howPaid}
+            options={OWN_RIDE_METHODS.map((m) => ({ value: m, label: t.ownMethod[m] }))}
+            value={ownMethod}
+            onChange={setOwnMethod}
+          />
+          <Segmented
+            label={t.profit.currency}
+            options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+            value={ownCurrency}
+            onChange={setOwnCurrency}
+          />
+          <Field
+            label={t.profit.totalCharged}
+            value={ownAmount}
+            onChangeText={setOwnAmount}
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+          />
+          <Field
+            label={t.profit.passengers}
+            value={ownPassengers}
+            onChangeText={setOwnPassengers}
+            keyboardType="number-pad"
+            maxLength={2}
+          />
+          <Field
+            label={t.profit.optionalNote}
+            value={ownNote}
+            onChangeText={setOwnNote}
+            maxLength={120}
+          />
+          {ownMessage ? <Banner tone="success">{ownMessage}</Banner> : null}
+          {unsentOwn.length ? (
+            <Banner tone="info">
+              {t.profit.unsent(unsentOwn.length, unsentOwn.map((i) => i.label).join(' · '))}
+            </Banner>
+          ) : null}
+          <Button
+            title={t.profit.saveRide}
+            loading={ownBusy}
+            disabled={!validOwn}
+            onPress={() => void addOwn()}
+          />
         </Card>
       ) : null}
+      {form === 'expense' ? (
+        <Card>
+          <Subheading>{t.profit.addExpense}</Subheading>
+          <Segmented
+            label={t.profit.kind}
+            options={EXPENSE_KINDS.map((k) => ({ value: k, label: t.expenseKind[k] }))}
+            value={kind}
+            onChange={setKind}
+          />
+          <Segmented
+            label={t.profit.currency}
+            options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+            value={currency}
+            onChange={setCurrency}
+          />
+          <Field
+            label={t.profit.amount}
+            value={amount}
+            onChangeText={setAmount}
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+          />
+          <Field
+            label={t.profit.optionalNote}
+            value={note}
+            onChangeText={setNote}
+            maxLength={120}
+          />
+          {(trips.data ?? []).length ? (
+            <>
+              <Segmented
+                label={t.profit.whichTrip}
+                options={[
+                  { value: 'none', label: t.profit.none },
+                  ...(trips.data ?? []).map((trip) => ({
+                    value: trip.id,
+                    label: tripPickerLabel(trip, locale),
+                  })),
+                ]}
+                value={tripId}
+                onChange={setTripId}
+              />
+              {tripId !== 'none' ? (
+                <>
+                  <Segmented
+                    label={t.profit.companySeesIt}
+                    options={[
+                      { value: 'no', label: t.profit.onlyMe },
+                      { value: 'yes', label: t.profit.shareIt },
+                    ]}
+                    value={share}
+                    onChange={setShare}
+                  />
+                  <Body muted>{t.profit.shareHint}</Body>
+                </>
+              ) : null}
+            </>
+          ) : null}
+          {error ? <Banner tone="error">{error}</Banner> : null}
+          <Button
+            title={t.profit.saveExpense}
+            loading={busy}
+            disabled={!validAmount}
+            onPress={() => void add()}
+          />
+        </Card>
+      ) : null}
+
+      {(data?.byCurrency ?? []).map((f) => {
+        const sources = incomeSources(f);
+        return sources.length ? (
+          <Card key={`sources-${f.currency}`}>
+            <Subheading>{t.profit.sources(f.currency)}</Subheading>
+            <HBarList
+              rows={sources.map((x) => ({
+                label: t.profit.source[x.source],
+                value: Number(x.amount),
+                text: money(x.amount, f.currency),
+              }))}
+            />
+          </Card>
+        ) : null;
+      })}
+      {CURRENCIES.map((currency) => {
+        const rows = (data?.expensesByKind ?? []).filter((e) => e.currency === currency);
+        return rows.length ? (
+          <Card key={`spent-${currency}`}>
+            <Subheading>{t.profit.spentOn(currency)}</Subheading>
+            <HBarList
+              rows={[...rows]
+                .sort((x, y) => Number(y.amount) - Number(x.amount))
+                .map((e) => ({
+                  label: t.expenseKind[e.kind],
+                  value: Number(e.amount),
+                  text: money(e.amount, e.currency),
+                }))}
+            />
+          </Card>
+        ) : null;
+      })}
 
       {tripCosts.length ? (
         <Card>
@@ -256,6 +427,7 @@ export default function Profit() {
           return { date, income: Number(day?.income ?? 0) };
         });
         if (!days.some((d) => d.income > 0)) return null;
+        const stats = dayStats(days.map((d) => ({ date: d.date, income: String(d.income) })));
         return (
           <Card key={`chart-${f.currency}`}>
             <Subheading>{t.profit.perDay(f.currency)}</Subheading>
@@ -267,6 +439,19 @@ export default function Profit() {
                 text: money(d.income.toFixed(2), f.currency),
               }))}
             />
+            {stats ? (
+              <>
+                <Body muted>
+                  {t.profit.bestDay(
+                    stats.best.date.slice(5).replace('-', '/'),
+                    money(stats.best.income.toFixed(2), f.currency),
+                  )}
+                </Body>
+                <Body muted>
+                  {t.profit.averageDay(money(stats.average.toFixed(2), f.currency), stats.active)}
+                </Body>
+              </>
+            ) : null}
           </Card>
         );
       })}
@@ -294,61 +479,6 @@ export default function Profit() {
         </Card>
       ) : null}
 
-      <Card>
-        <Subheading>{t.profit.addOwn}</Subheading>
-        <Body muted>{t.profit.ownIntro}</Body>
-        <Segmented
-          label={t.profit.service}
-          options={OWN_RIDE_MODES.map((m) => ({ value: m, label: t.ownMode[m] }))}
-          value={ownMode}
-          onChange={setOwnMode}
-        />
-        <Segmented
-          label={t.profit.howPaid}
-          options={OWN_RIDE_METHODS.map((m) => ({ value: m, label: t.ownMethod[m] }))}
-          value={ownMethod}
-          onChange={setOwnMethod}
-        />
-        <Segmented
-          label={t.profit.currency}
-          options={CURRENCIES.map((c) => ({ value: c, label: c }))}
-          value={ownCurrency}
-          onChange={setOwnCurrency}
-        />
-        <Field
-          label={t.profit.totalCharged}
-          value={ownAmount}
-          onChangeText={setOwnAmount}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-        />
-        <Field
-          label={t.profit.passengers}
-          value={ownPassengers}
-          onChangeText={setOwnPassengers}
-          keyboardType="number-pad"
-          maxLength={2}
-        />
-        <Field
-          label={t.profit.optionalNote}
-          value={ownNote}
-          onChangeText={setOwnNote}
-          maxLength={120}
-        />
-        {ownMessage ? <Banner tone="success">{ownMessage}</Banner> : null}
-        {unsentOwn.length ? (
-          <Banner tone="info">
-            {t.profit.unsent(unsentOwn.length, unsentOwn.map((i) => i.label).join(' · '))}
-          </Banner>
-        ) : null}
-        <Button
-          title={t.profit.saveRide}
-          loading={ownBusy}
-          disabled={!validOwn}
-          onPress={() => void addOwn()}
-        />
-      </Card>
-
       {(data?.ownRides ?? []).length ? (
         <Card>
           <Subheading>{t.profit.myOwnRides}</Subheading>
@@ -366,67 +496,6 @@ export default function Profit() {
           ))}
         </Card>
       ) : null}
-
-      <Card>
-        <Subheading>{t.profit.addExpense}</Subheading>
-        <Segmented
-          label={t.profit.kind}
-          options={EXPENSE_KINDS.map((k) => ({ value: k, label: t.expenseKind[k] }))}
-          value={kind}
-          onChange={setKind}
-        />
-        <Segmented
-          label={t.profit.currency}
-          options={CURRENCIES.map((c) => ({ value: c, label: c }))}
-          value={currency}
-          onChange={setCurrency}
-        />
-        <Field
-          label={t.profit.amount}
-          value={amount}
-          onChangeText={setAmount}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-        />
-        <Field label={t.profit.optionalNote} value={note} onChangeText={setNote} maxLength={120} />
-        {(trips.data ?? []).length ? (
-          <>
-            <Segmented
-              label={t.profit.whichTrip}
-              options={[
-                { value: 'none', label: t.profit.none },
-                ...(trips.data ?? []).map((trip) => ({
-                  value: trip.id,
-                  label: tripPickerLabel(trip, locale),
-                })),
-              ]}
-              value={tripId}
-              onChange={setTripId}
-            />
-            {tripId !== 'none' ? (
-              <>
-                <Segmented
-                  label={t.profit.companySeesIt}
-                  options={[
-                    { value: 'no', label: t.profit.onlyMe },
-                    { value: 'yes', label: t.profit.shareIt },
-                  ]}
-                  value={share}
-                  onChange={setShare}
-                />
-                <Body muted>{t.profit.shareHint}</Body>
-              </>
-            ) : null}
-          </>
-        ) : null}
-        {error ? <Banner tone="error">{error}</Banner> : null}
-        <Button
-          title={t.profit.saveExpense}
-          loading={busy}
-          disabled={!validAmount}
-          onPress={() => void add()}
-        />
-      </Card>
 
       {(data?.expenses ?? []).length ? (
         <Card>

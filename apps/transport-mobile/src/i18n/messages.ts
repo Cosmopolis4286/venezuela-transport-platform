@@ -393,6 +393,23 @@ const es = {
       'Lo que te pagó la plataforma y lo que cobraste en efectivo, menos tus gastos. Solo tú lo ves.',
     days7: '7 días',
     days30: '30 días',
+    income: 'Entró',
+    spent: 'Gastaste',
+    margin: (percent: number) => `Te quedó el ${percent} % de lo que entró`,
+    vsPrevious: (percent: number, days: number) =>
+      percent === 0
+        ? `Igual que los ${days} días anteriores`
+        : `${percent > 0 ? '▲' : '▼'} ${Math.abs(percent)} % ${percent > 0 ? 'más' : 'menos'} que los ${days} días anteriores`,
+    bestDay: (day: string, amount: string) => `Mejor día: ${day} · ${amount}`,
+    averageDay: (amount: string, days: number) =>
+      `Promedio por día trabajado: ${amount} (${days} ${days === 1 ? 'día' : 'días'})`,
+    sources: (currency: string) => `De dónde viene lo que entró (${currency})`,
+    source: { app: 'Con la plataforma', own: 'Por tu cuenta', cash: 'Efectivo anotado' },
+    spentOn: (currency: string) => `En qué gastaste (${currency})`,
+    register: 'Anotar',
+    registerRide: 'Una carrera',
+    registerExpense: 'Un gasto',
+    close: 'Cerrar',
     empty: 'Todavía no hay movimientos en estos días. Anota tu primer gasto abajo.',
     left: (currency: string) => `Te quedó (${currency})`,
     breakdown: (app: string, own: string, cash: string, expenses: string) =>
@@ -1218,6 +1235,23 @@ const en: Messages = {
       'What the platform paid you and what you collected in cash, minus your expenses. Only you see it.',
     days7: '7 days',
     days30: '30 days',
+    income: 'Came in',
+    spent: 'You spent',
+    margin: (percent) => `You kept ${percent}% of what came in`,
+    vsPrevious: (percent, days) =>
+      percent === 0
+        ? `Same as the previous ${days} days`
+        : `${percent > 0 ? '▲' : '▼'} ${Math.abs(percent)}% ${percent > 0 ? 'more' : 'less'} than the previous ${days} days`,
+    bestDay: (day, amount) => `Best day: ${day} · ${amount}`,
+    averageDay: (amount, days) =>
+      `Average per working day: ${amount} (${days} ${days === 1 ? 'day' : 'days'})`,
+    sources: (currency) => `Where what came in comes from (${currency})`,
+    source: { app: 'Through the platform', own: 'On your own', cash: 'Cash recorded' },
+    spentOn: (currency) => `What you spent on (${currency})`,
+    register: 'Record',
+    registerRide: 'A ride',
+    registerExpense: 'An expense',
+    close: 'Close',
     empty: 'There is no activity in these days yet. Record your first expense below.',
     left: (currency) => `You kept (${currency})`,
     breakdown: (app, own, cash, expenses) =>
@@ -2047,6 +2081,23 @@ const ptBR: Messages = {
       'O que a plataforma pagou a você e o que você recebeu em dinheiro, menos suas despesas. Só você vê.',
     days7: '7 dias',
     days30: '30 dias',
+    income: 'Entrou',
+    spent: 'Você gastou',
+    margin: (percent) => `Ficou com ${percent}% do que entrou`,
+    vsPrevious: (percent, days) =>
+      percent === 0
+        ? `Igual aos ${days} dias anteriores`
+        : `${percent > 0 ? '▲' : '▼'} ${Math.abs(percent)}% ${percent > 0 ? 'mais' : 'menos'} que nos ${days} dias anteriores`,
+    bestDay: (day, amount) => `Melhor dia: ${day} · ${amount}`,
+    averageDay: (amount, days) =>
+      `Média por dia trabalhado: ${amount} (${days} ${days === 1 ? 'dia' : 'dias'})`,
+    sources: (currency) => `De onde vem o que entrou (${currency})`,
+    source: { app: 'Pela plataforma', own: 'Por conta própria', cash: 'Dinheiro anotado' },
+    spentOn: (currency) => `Em que você gastou (${currency})`,
+    register: 'Anotar',
+    registerRide: 'Uma corrida',
+    registerExpense: 'Uma despesa',
+    close: 'Fechar',
     empty: 'Ainda não há movimentos nestes dias. Registre sua primeira despesa abaixo.',
     left: (currency) => `Sobrou para você (${currency})`,
     breakdown: (app, own, cash, expenses) =>

@@ -4916,3 +4916,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `ThemeProvider` y `ThemePicker` en `@vtp/mobile-core`: la elección (`system`, `light`, `dark`) se guarda en el teléfono (`vtp.theme`, como el idioma) y se aplica con `Appearance.setColorScheme`, así que `useColors`, `useShadow` y los controles nativos la siguen sin tocar pantallas. Los avisos muestran un icono y color por tipo, los sin leer destacados con borde y punto, el contador `×N`, «N sin leer» con «Marcar todo» en una fila, y la entrada de la pantalla de inicio lleva el número sin leer sobre el icono. «Mi cuenta» (pasajero) y «Más» (transportista) se agrupan en Datos de contacto, Seguridad, Preferencias y Ayuda; cerrar sesión va al final y eliminar la cuenta último.
 
 **Consecuencias.** Sin probar en un teléfono real. En Android con pantallas ya abiertas el cambio se ve al instante; el color de la barra de estado sigue `StatusBar style="auto"`.
+
+## ADR-387 — «Mi ganancia» al siguiente nivel
+
+**Contexto.** La pantalla era una lista larga de tarjetas de texto con los dos formularios (carrera propia y gasto) abiertos siempre y los números en una sola línea; costaba ver si el periodo iba bien.
+
+**Decisión.** Un bloque grande por moneda con lo que le quedó al conductor, la comparación con los mismos días anteriores (una segunda consulta a `/me/profit`, sin cambios en el API), el porcentaje de lo que entró que le quedó, y lo que entró y gastó. Debajo, de dónde viene el ingreso (plataforma, por su cuenta, efectivo), en qué gastó (barras por moneda), el gráfico por día con su mejor día y el promedio por día trabajado. Los formularios se abren con dos botones (**Una carrera**, **Un gasto**) y se cierran con el mismo. Los cálculos viven en `lib/profit-insights.ts` con pruebas.
+
+**Consecuencias.** La comparación aparece solo si el periodo anterior tuvo ganancia distinta de cero. Los textos nuevos están en es/en/pt-BR. Sin probar en un teléfono real.

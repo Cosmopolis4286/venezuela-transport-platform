@@ -329,13 +329,17 @@ escribe el monto y el número de operación y toca **Ya pagué**. Te avisamos cu
 
 ## 8. Mi ganancia y Mi carro
 
-**Mi ganancia** te dice cuánto te queda. Elige 7 o 30 días: ves, por moneda, lo que te pagó la
-plataforma, el efectivo que anotaste y tus gastos, y abajo **Te quedó**. Para anotar un gasto elige
-el tipo (gasolina, repuestos, mantenimiento, comida u otro), la moneda y el monto, y toca **Guardar
+**Mi ganancia** te dice cuánto te queda. Elige 7 o 30 días: arriba, en un bloque grande, ves por
+moneda **Te quedó**, si fue mejor o peor que los mismos días anteriores (▲ / ▼ con el porcentaje), qué
+parte de lo que entró te quedó, y cuánto **entró** y cuánto **gastaste**. Más abajo: de dónde viene lo que
+entró (la plataforma, tus carreras por tu cuenta o el efectivo que anotaste), en qué gastaste, lo que
+entró cada día con tu **mejor día** y el **promedio por día trabajado**. Para anotar algo toca **Una
+carrera** o **Un gasto** (el formulario se abre ahí mismo y se cierra con el mismo botón). Para un gasto
+elige el tipo (gasolina, repuestos, mantenimiento, comida u otro), la moneda y el monto, y toca **Guardar
 gasto**; si te equivocas, **Borrar**. Solo tú ves tus gastos.
 
 **Carreras por mi cuenta.** Si trabajaste por fuera de la plataforma (un pasajero de la calle, una ruta
-tuya), en Mi ganancia toca **Anotar una carrera por mi cuenta**: elige el servicio (taxi, moto, bus u
+tuya), en Mi ganancia toca **Una carrera**: elige el servicio (taxi, moto, bus u
 otro), cómo te pagaron (efectivo, pago móvil, transferencia, Pix, USDT u otro), la moneda, el total y,
 si quieres, los pasajeros y una nota. Funciona sin señal: se guarda en el teléfono y se envía al volver.
 Esas carreras suman a **Te quedó** y se desglosan por medio de pago, pero son solo tuyas: no salen en
