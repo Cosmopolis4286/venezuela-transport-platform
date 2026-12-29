@@ -1,8 +1,20 @@
-import { BadgeCheck, Building2, ExternalLink, LogOut, ShieldCheck, User } from 'lucide-react';
+import {
+  BadgeCheck,
+  Bell,
+  Building2,
+  ExternalLink,
+  HelpCircle,
+  LogOut,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
 import Link from 'next/link';
+import type { MfaStatus } from '@vtp/shared-types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ThemeChoice } from '@/components/layout/theme-choice';
 import { TopMenu } from '@/components/layout/top-menu';
+import { apiFetch } from '@/lib/server/api';
 import { logout } from '@/app/(site)/portal/actions';
 import { getCurrentUser } from '@/lib/server/session';
 
@@ -109,7 +121,14 @@ export async function UserMenu({
   showAdminLink?: boolean;
   showPortalLink?: boolean;
 }) {
-  const { user, name, initials } = await profile();
+  const [{ user, name, initials }, mfa] = await Promise.all([
+    profile(),
+    // A failure here never breaks the menu: the dot just does not show.
+    apiFetch<MfaStatus>('/me/mfa').catch(() => null),
+  ]);
+  // Admin screens (the only ones with the portal link) have their own notices and help pages.
+  const admin = showPortalLink;
+  const needsTwoStep = Boolean(mfa?.available && !mfa.enabled && !user.guest);
   const item =
     'flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none';
   return (
@@ -130,6 +149,9 @@ export async function UserMenu({
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold">{name}</span>
+          {user.email ? (
+            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+          ) : null}
           {subtitle ? (
             <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>
           ) : null}
@@ -144,6 +166,24 @@ export async function UserMenu({
         <Link href="/portal/account" className={item}>
           <User className="h-4 w-4 text-muted-foreground" />
           Mi cuenta
+        </Link>
+        <Link href="/portal/account/security" className={item}>
+          <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+          Seguridad
+          {needsTwoStep ? (
+            <span className="ml-auto flex items-center gap-1.5 text-xs text-warning">
+              <span className="h-2 w-2 rounded-full bg-warning" aria-hidden />
+              Activa los dos pasos
+            </span>
+          ) : null}
+        </Link>
+        <Link href={admin ? '/admin/notices' : '/portal/notices'} className={item}>
+          <Bell className="h-4 w-4 text-muted-foreground" />
+          Mis avisos
+        </Link>
+        <Link href={admin ? '/admin/help' : '/portal/help'} className={item}>
+          <HelpCircle className="h-4 w-4 text-muted-foreground" />
+          Ayuda
         </Link>
         {showPortalLink ? (
           <Link href="/portal" className={item}>
@@ -162,9 +202,15 @@ export async function UserMenu({
           Ver el sitio público
         </Link>
       </div>
+      <div className="border-t">
+        <ThemeChoice />
+      </div>
       <form action={logout} className="border-t pt-2">
-        <button type="submit" className={`${item} w-full text-left`}>
-          <LogOut className="h-4 w-4 text-muted-foreground" />
+        <button
+          type="submit"
+          className={`${item} w-full text-left text-destructive hover:bg-destructive/10`}
+        >
+          <LogOut className="h-4 w-4" />
           Salir
         </button>
       </form>

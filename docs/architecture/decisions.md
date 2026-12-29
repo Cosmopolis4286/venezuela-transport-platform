@@ -4829,7 +4829,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Solo cambia la presentación; la búsqueda, la ubicación en el teléfono y los permisos no cambian. El selector de idioma sigue también al final del inicio (el boceto lo tenía solo en Cuenta) porque quien no ha entrado no tiene esa pestaña. Sin probar de nuevo en teléfono.
 
-## ADR-376 — App de transportistas en 3 idiomas, novena tanda: «Solicitudes de taxi»
+## ADR-376 — El menú de la cuenta reúne atajos y el tema
+
+**Contexto.** El menú de la cuenta tenía solo enlaces generales y el selector de tema (ADR-374) era un botón suelto junto a la campana. Para activar los dos pasos (ADR-352, ADR-369) había que entrar a Mi cuenta y buscar. El menú propio (`TopMenu`) no se manejaba con el teclado.
+
+**Decisión.** `UserMenu` muestra el correo, atajos a **Seguridad** (con un punto de aviso «Activa los dos pasos» si el servidor ofrece la verificación y el usuario no la tiene; si `/me/mfa` falla, no se muestra), **Mis avisos** y **Ayuda** (los de la administración dentro de `/admin`), el selector de tema como tres botones (`ThemeChoice`, reemplaza a `ThemeToggle` y al botón de la cabecera; misma clave guardada y mismo script) y **Salir** en rojo. `TopMenu` pasa el foco al primer elemento al abrir, mueve con flechas, Inicio y Fin, y con Esc devuelve el foco al botón; Tab fuera del panel lo cierra. No se añadió cambio de organización ni confirmación al salir: no hay datos que lo pidan hoy.
+
+**Consecuencias.** La cabecera queda sin el botón de tema; quien no ha iniciado sesión no tiene selector (como antes). Los demás menús de `TopMenu` (idioma, herramientas) ganan el manejo de teclado.
+
+## ADR-377 — App de transportistas en 3 idiomas, novena tanda: «Solicitudes de taxi»
 
 **Contexto.** Siguen las tandas de ADR-348 a 372.
 
