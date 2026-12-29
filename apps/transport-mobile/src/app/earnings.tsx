@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  Hero,
+  PageTitle,
   Notice,
   Screen,
   Segmented,
@@ -23,7 +23,6 @@ import {
   type DriverDebt,
   type DriverDebtReceipt,
   type DriverEarnings,
-  type Locale,
   type PaymentMethod,
   type DriverPayoutAccount,
 } from '@vtp/shared-types';
@@ -242,7 +241,7 @@ export default function EarningsScreen() {
     formatPaymentAmount(amount, currency, locale);
   return (
     <Screen refreshControl={<RefreshControl refreshing={earnings.loading} onRefresh={reload} />}>
-      <Hero title={t.earnings.title} />
+      <PageTitle title={t.earnings.title} />
       <Body muted>{t.earnings.intro}</Body>
       {earnings.error ? <Banner tone="error">{userMessage(earnings.error)}</Banner> : null}
       {commission ? (

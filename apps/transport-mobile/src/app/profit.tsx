@@ -7,7 +7,7 @@ import {
   Field,
   Heading,
   HBarList,
-  Hero,
+  PageTitle,
   Screen,
   Segmented,
   Subheading,
@@ -195,7 +195,7 @@ export default function Profit() {
     /^\d{1,10}([.,]\d{1,2})?$/.test(amount.trim()) && Number(amount.replace(',', '.')) > 0;
   return (
     <Screen refreshControl={<RefreshControl refreshing={profit.loading} onRefresh={reload} />}>
-      <Hero title={t.profit.title} />
+      <PageTitle title={t.profit.title} />
       <Body muted>{t.profit.intro}</Body>
       <Segmented
         options={[

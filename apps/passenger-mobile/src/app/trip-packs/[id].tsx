@@ -1,4 +1,14 @@
-import { Badge, Body, Button, Card, Hero, Row, Screen, useApi, useColors } from '@vtp/mobile-core';
+import {
+  Badge,
+  Body,
+  Button,
+  Card,
+  PageTitle,
+  Row,
+  Screen,
+  useApi,
+  useColors,
+} from '@vtp/mobile-core';
 import {
   formatMoney,
   longDate,
@@ -43,7 +53,7 @@ export default function TripPackScreen() {
         <RefreshControl refreshing={pack.loading} onRefresh={() => void pack.reload()} />
       }
     >
-      <Hero title={t.packs.product(data.trips, data.stops[0].city, data.stops[1].city)} />
+      <PageTitle title={t.packs.product(data.trips, data.stops[0].city, data.stops[1].city)} />
       <Row>
         <Badge label={t.packs.status[data.status]} tone={PACK_TONE[data.status]} />
         <Badge label={shared.transportMode[data.mode]} />

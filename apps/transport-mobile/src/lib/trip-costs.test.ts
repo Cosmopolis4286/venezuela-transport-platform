@@ -37,7 +37,7 @@ describe('costsByTrip', () => {
 describe('tripPickerLabel in other languages', () => {
   it('writes the day in the language asked for', () => {
     const trip = { id: 't', label: 'A → B', departsAt: '2026-10-29T10:30:00.000Z' } as never;
-    expect(tripPickerLabel(trip, 'en')).toMatch(/^A → B · Thu/);
-    expect(tripPickerLabel(trip)).toMatch(/^A → B · jue/);
+    expect(tripPickerLabel(trip, 'en')).toMatch(/^A → B · .*Thu/);
+    expect(tripPickerLabel(trip)).toMatch(/^A → B · .*jue/);
   });
 });

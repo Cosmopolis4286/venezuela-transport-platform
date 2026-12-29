@@ -12,7 +12,7 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  PageTitle,
   Row,
   Screen,
   Subheading,
@@ -203,7 +203,7 @@ export default function TripScreen() {
       ) : null}
       {trip ? (
         <>
-          <Hero title={trip.route.name} />
+          <PageTitle title={trip.route.name} />
           <Card>
             <Row>
               <InitialTile name={trip.organization.tradeName ?? trip.organization.legalName} />
