@@ -1,4 +1,10 @@
-import type { DispatchBoard, DispatchDeparture } from '@vtp/shared-types';
+import {
+  DEFAULT_LOCALE,
+  type DispatchBoard,
+  type DispatchDeparture,
+  type Locale,
+} from '@vtp/shared-types';
+import { MESSAGES } from '@/i18n/messages';
 
 /** The day after (or before) a `YYYY-MM-DD` date. */
 export function shiftDate(date: string, days: number): string {
@@ -21,20 +27,27 @@ export function fittingVehicles(
   );
 }
 
-export function driverName(d: { firstName: string | null; lastName: string | null }): string {
-  return [d.firstName, d.lastName].filter(Boolean).join(' ') || 'Sin nombre';
+export function driverName(
+  d: { firstName: string | null; lastName: string | null },
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  return [d.firstName, d.lastName].filter(Boolean).join(' ') || MESSAGES[locale].noName;
 }
 
 /** Where a departure stands, for the badge. */
-export function departureState(d: DispatchDeparture): {
+export function departureState(
+  d: DispatchDeparture,
+  locale: Locale = DEFAULT_LOCALE,
+): {
   label: string;
   tone: 'success' | 'warning' | 'danger' | 'neutral';
 } {
-  if (d.cancellation) return { label: 'Cancelada', tone: 'danger' };
-  if (d.arrivedAt) return { label: 'Llegó', tone: 'success' };
-  if (d.departedAt) return { label: 'En camino', tone: 'success' };
-  if (!d.vehicle || !d.driver) return { label: 'Sin asignar', tone: 'warning' };
-  return { label: 'Asignada', tone: 'neutral' };
+  const s = MESSAGES[locale].tripState;
+  if (d.cancellation) return { label: s.cancelled, tone: 'danger' };
+  if (d.arrivedAt) return { label: s.arrived, tone: 'success' };
+  if (d.departedAt) return { label: s.onRoad, tone: 'success' };
+  if (!d.vehicle || !d.driver) return { label: s.unassigned, tone: 'warning' };
+  return { label: s.assigned, tone: 'neutral' };
 }
 
 /** "Caracas → Valencia" as its two ends; a name without an arrow gives the whole name and ''. */

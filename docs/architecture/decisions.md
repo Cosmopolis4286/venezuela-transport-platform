@@ -4788,3 +4788,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Componente compartido `TwoStep` en `@vtp/mobile-core` (tarjeta en la cuenta de la app de pasajeros y en «Más» de la de transportistas): `GET /me/mfa`; **Activar** crea el secreto (`setup`), abre la app de autenticación con el enlace `otpauth://` o deja ver la clave para teclearla (no se dibuja un QR: no se puede escanear la pantalla del mismo teléfono), pide el primer código (`enable`) y muestra una sola vez los códigos de recuperación con **Compartir** (hoja del sistema, sin copiar al portapapeles). Con los dos pasos activos permite generar códigos nuevos o desactivar, siempre con un código. Se oculta a invitados y si el servidor no tiene `MFA_ENCRYPTION_KEY`. Textos en es/en/pt-BR en `core.twoStep`.
 
 **Consecuencias.** Sin cambios de API. No probado en un teléfono: solo tipos y las rutas que ya cubre el e2e de la web.
+
+## ADR-371 — App de transportistas en 3 idiomas, séptima tanda: «Salidas del día» y «Supervisión de hoy»
+
+**Contexto.** Siguen las tandas de ADR-348, 349, 362, 363, 367 y 368.
+
+**Decisión.** Se traducen el despacho móvil (asignar vehículo y conductor, pasar pasajeros, cancelar, aviso de «sin servicio», retraso) y la supervisión del día (salidas, abordajes, boletos con problema, reclamos abiertos). Los estados de una salida (`departureState`, `tripProgress`), el nombre de conductor sin datos y las etiquetas de problemas de abordaje y de reclamos (que en `shared-types` solo existen en español) salen del diccionario y reciben el idioma (español por defecto). Los motivos que escribe el despachador (cancelación, aviso, retraso) se mandan tal cual: los ven los pasajeros en su idioma solo si están escritos así.
+
+**Consecuencias.** Quedan en español ubicación, solicitud, escáner, mantenimiento, vías, ayuda, taxi, credencial, la tarjeta de cierre del viaje y el resultado de validar un boleto. Traducciones en/pt-BR sin revisar por un hablante.
