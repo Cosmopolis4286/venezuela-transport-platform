@@ -6,6 +6,7 @@ import {
   Field,
   LoadError,
   Screen,
+  SkeletonList,
   Subheading,
   useApi,
   useAuth,
@@ -14,7 +15,7 @@ import {
 } from '@vtp/mobile-core';
 import { normalizeReferralCode, type ReferralSummary } from '@vtp/shared-types';
 import { useState } from 'react';
-import { ActivityIndicator, Share } from 'react-native';
+import { Share } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
 /** The passenger's invitation code, the friends who used it and the fee-free bookings earned. */
@@ -53,7 +54,7 @@ export default function ReferralsScreen() {
           {summary.error.userMessage}
         </LoadError>
       ) : null}
-      {!data && summary.loading ? <ActivityIndicator /> : null}
+      {!data && summary.loading ? <SkeletonList count={3} /> : null}
       {data && !data.enabled ? (
         <Card>
           <Body muted>{t.referrals.unavailable}</Body>

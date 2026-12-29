@@ -10,10 +10,11 @@ import {
   PageTitle,
   PressableScale,
   Screen,
-  Segmented,
   SectionLabel,
-  spacing,
+  Segmented,
+  SkeletonList,
   Text,
+  spacing,
   useApi,
   useAuth,
   useColors,
@@ -27,8 +28,9 @@ import {
 } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { useT } from '@/i18n/use-t';
+import { feedback } from '@/lib/feedback';
 import { isClockTime, quickTimes, scheduleDays } from '@/lib/depart-times';
 
 /** One route to publish on: «from → to», with the company and the route's name under it. */
@@ -177,6 +179,7 @@ export default function DepartNowScreen() {
           ...(later ? { serviceDate: day } : {}),
         },
       });
+      feedback('success');
       router.replace({ pathname: '/trip/[tripId]', params: { tripId: trip.id } });
     } catch (e) {
       setError(userMessage(e));
@@ -188,7 +191,7 @@ export default function DepartNowScreen() {
     <Screen>
       <PageTitle title={t.screens.departNow} />
       <Body muted>{t.departNow.intro}</Body>
-      {routes.loading && !routes.data ? <ActivityIndicator /> : null}
+      {routes.loading && !routes.data ? <SkeletonList count={2} /> : null}
       {routes.error && !routes.data ? (
         <LoadError onRetry={routes.reload} loading={routes.loading}>
           {routes.error.userMessage}

@@ -5,6 +5,7 @@ import {
   Card,
   Field,
   Segmented,
+  SkeletonList,
   useApi,
   useAuth,
   userMessage,
@@ -22,7 +23,6 @@ import {
 } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { PendingFeesBanner } from '@/components/pending-fees';
 import { TerminalAvailabilityNote } from '@/components/terminal-availability';
 import { ShareLocation, type Coordinates } from '@/components/share-location';
@@ -173,7 +173,7 @@ export function StretchRideForm({ initial }: { initial?: LastStretch | null }) {
         </>
       ) : null}
       {from ? <TerminalAvailabilityNote stopId={from} stop /> : null}
-      {options.loading && !options.data ? <ActivityIndicator /> : null}
+      {options.loading && !options.data ? <SkeletonList count={2} /> : null}
       {options.data && options.data.length === 0 ? (
         <Banner tone="info">{t.ride.noVehicle}</Banner>
       ) : null}

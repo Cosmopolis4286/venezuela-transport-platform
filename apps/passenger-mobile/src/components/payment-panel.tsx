@@ -1,19 +1,20 @@
 import {
   Banner,
-  LoadError,
   Body,
   Button,
   Card,
   Field,
   Heading,
+  LoadError,
+  SkeletonList,
   Subheading,
+  Text,
   useApi,
   useAuth,
   useColors,
   usePolling,
   useShadow,
   userMessage,
-  Text,
 } from '@vtp/mobile-core';
 import {
   formatPaymentAmount,
@@ -27,6 +28,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
+import { feedback } from '@/lib/feedback';
 
 const CURRENCY_NAMES: Record<Payment['currency'], string> = {
   VES: 'Bs.',
@@ -109,6 +111,7 @@ export function PaymentPanel<T>({
         }),
       );
       setOperation('');
+      feedback('success');
     });
 
   const simulate = (payment: Payment) =>
@@ -224,7 +227,7 @@ function PaymentOptions({
         {loadingError}
       </LoadError>
     );
-  if (!options) return <ActivityIndicator color={colors.text} />;
+  if (!options) return <SkeletonList count={2} />;
   return (
     <>
       <Subheading>{t.payment.howToPay}</Subheading>

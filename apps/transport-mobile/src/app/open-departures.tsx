@@ -6,6 +6,7 @@ import {
   LoadError,
   PageTitle,
   Screen,
+  SkeletonList,
   Subheading,
   useApi,
   useAuth,
@@ -14,7 +15,6 @@ import {
 import type { DriverTrip, OpenDeparture } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { openDepartureWhen } from '@/lib/open-departure';
 
@@ -52,7 +52,7 @@ export default function OpenDeparturesScreen() {
     <Screen>
       <PageTitle title={t.screens.openDepartures} />
       <Body muted>{t.openDepartures.intro}</Body>
-      {open.loading && !open.data ? <ActivityIndicator /> : null}
+      {open.loading && !open.data ? <SkeletonList count={3} /> : null}
       {open.error && !open.data ? (
         <LoadError onRetry={open.reload} loading={open.loading}>
           {open.error.userMessage}

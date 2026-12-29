@@ -15,6 +15,7 @@ import {
   LoadError,
   Row,
   Screen,
+  SkeletonList,
   Subheading,
   formatDate,
   statusTone,
@@ -24,7 +25,7 @@ import {
 } from '@vtp/mobile-core';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl } from 'react-native';
+import { RefreshControl } from 'react-native';
 import { DocumentRow } from '@/components/document-row';
 import { ExceptionsCard } from '@/components/exceptions-card';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -52,7 +53,7 @@ export default function ApplicationScreen() {
             {resource.error.userMessage}
           </LoadError>
         ) : (
-          <ActivityIndicator />
+          <SkeletonList count={3} />
         )}
       </Screen>
     );
