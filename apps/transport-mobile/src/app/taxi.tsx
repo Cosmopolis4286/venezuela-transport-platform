@@ -349,7 +349,7 @@ export default function TaxiScreen() {
           {data.upcoming.map((ride) => (
             <Card key={ride.id}>
               <RouteLine {...rideEnds(ride)} />
-              <Body muted>{requestSummary(ride, Date.now(), locale)}</Body>
+              <Body muted>{requestSummary(ride, undefined, locale)}</Body>
               <Body muted>
                 {[ride.passenger.firstName, ride.passenger.lastName].filter(Boolean).join(' ') ||
                   t.taxi.passenger}
@@ -434,7 +434,7 @@ function RequestCard({
     <Card>
       <RouteLine {...rideEnds(request)} />
       <Body muted>
-        {requestSummary(request, Date.now(), locale)}
+        {requestSummary(request, undefined, locale)}
         {request.distanceKm !== null ? t.taxi.away(request.distanceKm.toLocaleString(intl)) : ''}
       </Body>
       {request.paidWithPack ? <Badge label={t.taxi.paidPack} tone="success" /> : null}
