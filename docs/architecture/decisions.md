@@ -4836,3 +4836,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `UserMenu` muestra el correo, atajos a **Seguridad** (con un punto de aviso «Activa los dos pasos» si el servidor ofrece la verificación y el usuario no la tiene; si `/me/mfa` falla, no se muestra), **Mis avisos** y **Ayuda** (los de la administración dentro de `/admin`), el selector de tema como tres botones (`ThemeChoice`, reemplaza a `ThemeToggle` y al botón de la cabecera; misma clave guardada y mismo script) y **Salir** en rojo. `TopMenu` pasa el foco al primer elemento al abrir, mueve con flechas, Inicio y Fin, y con Esc devuelve el foco al botón; Tab fuera del panel lo cierra. No se añadió cambio de organización ni confirmación al salir: no hay datos que lo pidan hoy.
 
 **Consecuencias.** La cabecera queda sin el botón de tema; quien no ha iniciado sesión no tiene selector (como antes). Los demás menús de `TopMenu` (idioma, herramientas) ganan el manejo de teclado.
+
+## ADR-377 — App de transportistas en 3 idiomas, novena tanda: «Solicitudes de taxi»
+
+**Contexto.** Siguen las tandas de ADR-348 a 372.
+
+**Decisión.** Se traduce la pantalla de taxi y mototaxi (conectarse, tomar viajes, recoger, terminar, liberar, no se presentó, emergencia) y los textos de `lib/taxi-board` (`rideRoute`, `requestSummary`, `feesNotice`), que reciben un idioma opcional con español por defecto. Los estados y direcciones salen del diccionario compartido.
+
+**Consecuencias.** Quedan en español el escáner de vehículo, ubicación, solicitud, mantenimiento, vías, ayuda y credencial, y los textos de `AnnounceCard` y `RatePassengerCard`. Traducciones en/pt-BR sin revisar por un hablante.

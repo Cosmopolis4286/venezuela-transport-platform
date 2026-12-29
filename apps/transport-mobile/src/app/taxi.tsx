@@ -22,7 +22,7 @@ import {
   DRIVER_RATING_MIN_COUNT,
   DRIVER_RATING_WARN_BELOW,
   EMERGENCY_PHONE,
-  TAXI_RIDE_STATUS_LABELS,
+  INTL_LOCALES,
   formatMoney,
   localPhone,
   vehicleName,
@@ -33,6 +33,7 @@ import {
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { Alert, Linking, RefreshControl } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { AnnounceCard } from '@/components/announce-card';
 import { RatePassengerCard } from '@/components/rate-passenger-card';
 import { RouteLine } from '@/components/trip-timeline';
@@ -56,6 +57,8 @@ const CURRENCY_OPTIONS = [
 /** Taxi drivers: take a request at the terminal, then pick up and drop off the passenger. */
 export default function TaxiScreen() {
   const { api } = useAuth();
+  const { t, locale, shared } = useT();
+  const intl = INTL_LOCALES[locale];
   const board = useApi<DriverTaxiBoard>('/me/taxi');
   const { reload } = board;
   useRefreshOnFocus(reload, 0);
@@ -127,20 +130,17 @@ export default function TaxiScreen() {
       {data?.suspension ? (
         // Suspended for low ratings (ADR-044): no lines to drive for until the team reviews it.
         <Banner tone="error">
-          Tu cuenta de conductor está suspendida porque tu calificación promedio bajó
-          {data.suspension.average !== null
-            ? ` a ${data.suspension.average.toLocaleString('es-VE')}`
-            : ''}
-          . VTP revisa tu caso y te escribirá; mientras tanto no puedes conectarte.
+          {t.taxi.suspended(
+            data.suspension.average !== null ? data.suspension.average.toLocaleString(intl) : null,
+          )}
         </Banner>
       ) : null}
       {data && data.rating.count > 0 ? (
         <Body muted>
-          Tu calificación: {data.rating.average?.toLocaleString('es-VE')} ★ (últimos{' '}
-          {data.rating.count} viajes calificados)
+          {t.taxi.rating(data.rating.average?.toLocaleString(intl) ?? '', data.rating.count)}
           {data.rating.count >= DRIVER_RATING_MIN_COUNT &&
           (data.rating.average ?? 5) < DRIVER_RATING_WARN_BELOW
-            ? '. Está bajando: cuida la puntualidad, el trato y la conducción.'
+            ? t.taxi.ratingDropping
             : ''}
         </Body>
       ) : null}
@@ -149,22 +149,15 @@ export default function TaxiScreen() {
         // "En línea" / "Desconectado": only online drivers see, take and hear about requests.
         <Card>
           <Badge
-            label={data.online ? 'En línea' : 'Desconectado'}
+            label={data.online ? t.taxi.online : t.taxi.offline}
             tone={data.online ? 'success' : 'neutral'}
           />
-          <Body muted>
-            {data.online
-              ? 'Recibes solicitudes y avisos. Si cierras la app un rato, te desconectamos solos.'
-              : 'No recibes solicitudes ni avisos. Conéctate cuando estés listo para trabajar.'}
-          </Body>
+          <Body muted>{data.online ? t.taxi.onlineHint : t.taxi.offlineHint}</Body>
           {data.online && (location === 'denied' || location === 'unavailable') ? (
-            <Banner tone="warning">
-              Activa la ubicación para recibir primero los viajes cercanos. Sin ella, solo ves las
-              solicitudes que nadie cerca tomó.
-            </Banner>
+            <Banner tone="warning">{t.taxi.enableLocation}</Banner>
           ) : null}
           <Button
-            title={data.online ? 'Desconectarme' : 'Conectarme'}
+            title={data.online ? t.taxi.disconnect : t.taxi.connect}
             variant={data.online ? 'secondary' : 'primary'}
             loading={busy}
             onPress={() =>
@@ -174,7 +167,7 @@ export default function TaxiScreen() {
                     method: 'PUT',
                     body: { online: !data.online },
                   }),
-                data.online ? 'Te desconectaste.' : 'Estás en línea: te llegarán las solicitudes.',
+                data.online ? t.taxi.disconnected : t.taxi.connected,
               )
             }
           />
@@ -183,34 +176,34 @@ export default function TaxiScreen() {
       {data && !data.suspension && data.lines.length ? <AnnounceCard /> : null}
       {current ? (
         <>
-          <Heading>Tu viaje</Heading>
+          <Heading>{t.taxi.yourRide}</Heading>
           <Card>
-            <Badge label={TAXI_RIDE_STATUS_LABELS[current.status]} tone="success" />
+            <Badge label={shared.taxiRideStatus[current.status]} tone="success" />
             <RouteLine {...rideEnds(current)} />
             <Body>
               {[current.passenger.firstName, current.passenger.lastName]
                 .filter(Boolean)
-                .join(' ') || 'Pasajero'}
+                .join(' ') || t.taxi.passenger}
               {current.passenger.phone ? ` · ${localPhone(current.passenger.phone)}` : ''}
             </Body>
             {current.passengerLocation ? (
               <>
                 <LiveMap
-                  label="Mapa del viaje"
-                  centerLabel="Centrar el mapa"
+                  label={t.taxi.rideMap}
+                  centerLabel={t.taxi.centerMap}
                   height={220}
                   markers={[
-                    ...(me ? [{ id: 'me', ...me, title: 'Tú' }] : []),
+                    ...(me ? [{ id: 'me', ...me, title: t.taxi.you }] : []),
                     {
                       id: 'passenger',
                       ...current.passengerLocation,
-                      title: 'Pasajero',
+                      title: t.taxi.passenger,
                       pin: '#16a34a',
                     },
                   ]}
                 />
                 <Button
-                  title="Cómo llegar"
+                  title={t.taxi.directions}
                   variant="secondary"
                   onPress={() => {
                     const { latitude, longitude } = current.passengerLocation!;
@@ -222,29 +215,26 @@ export default function TaxiScreen() {
               </>
             ) : null}
             <Body muted>
-              {current.passengers} {current.passengers === 1 ? 'pasajero' : 'pasajeros'}
+              {t.taxi.people(current.passengers)}
               {current.notes ? ` · ${current.notes}` : ''}
             </Body>
             <Body muted>
-              {vehicleName(current.vehicle)} · Tarifa{' '}
-              {formatMoney(current.fare.amount, current.fare.currency)}
+              {t.taxi.fareLine(
+                vehicleName(current.vehicle),
+                formatMoney(current.fare.amount, current.fare.currency, locale),
+              )}
             </Body>
-            {feesNotice(current.feesDue) ? (
-              <Banner tone="warning">{feesNotice(current.feesDue)}</Banner>
+            {feesNotice(current.feesDue, locale) ? (
+              <Banner tone="warning">{feesNotice(current.feesDue, locale)}</Banner>
             ) : null}
-            {current.paidWithPack ? (
-              <Banner tone="info">
-                Pagado con paquete de viajes: no le cobres al pasajero. La plataforma le paga la
-                tarifa a tu línea.
-              </Banner>
-            ) : null}
+            {current.paidWithPack ? <Banner tone="info">{t.taxi.paidWithPack}</Banner> : null}
             {current.status === 'accepted' ? (
               <>
                 {/* Paid with a pack: the passenger tells the code shown in their app. */}
                 {current.paidWithPack ? (
                   <Field
-                    label="Código del pasajero"
-                    placeholder="4 dígitos de su app"
+                    label={t.taxi.passengerCode}
+                    placeholder={t.taxi.codePlaceholder}
                     value={pickupCode}
                     onChangeText={setPickupCode}
                     keyboardType="number-pad"
@@ -252,54 +242,40 @@ export default function TaxiScreen() {
                   />
                 ) : null}
                 <Button
-                  title="Pasajero a bordo"
+                  title={t.taxi.onBoard}
                   loading={busy}
                   disabled={current.paidWithPack && !/^\d{4}$/.test(pickupCode)}
                   onPress={() =>
                     void step(
                       current,
                       'pickup',
-                      'Buen viaje.',
+                      t.taxi.goodTrip,
                       current.paidWithPack ? { pickupCode } : undefined,
                     )
                   }
                 />
                 <Button
                   variant="secondary"
-                  title="El pasajero no llegó"
+                  title={t.taxi.noShow}
                   disabled={busy}
-                  onPress={() =>
-                    void step(
-                      current,
-                      'no-show',
-                      'Viaje cancelado: el pasajero deberá pagar la tasa de cancelación.',
-                    )
-                  }
+                  onPress={() => void step(current, 'no-show', t.taxi.noShowDone)}
                 />
-                <Body muted>Disponible después de esperar 10 minutos en el punto de recogida.</Body>
+                <Body muted>{t.taxi.noShowHint}</Body>
                 <Button
                   variant="secondary"
-                  title="No puedo hacer este viaje"
+                  title={t.taxi.release}
                   disabled={busy}
-                  onPress={() =>
-                    void step(current, 'release', 'Liberaste el viaje; otro taxi lo puede tomar.')
-                  }
+                  onPress={() => void step(current, 'release', t.taxi.released)}
                 />
-                <Body muted>
-                  Pasados los primeros 3 minutos, liberar un viaje cuenta como cancelación tardía:
-                  en la línea de independientes se descuenta el 25 % de la tarifa y, con 3 en 24
-                  horas, no podrás tomar viajes por un tiempo.
-                </Body>
+                <Body muted>{t.taxi.releaseHint}</Body>
               </>
             ) : (
               <>
                 <Button
-                  title={
-                    current.feesDue.length ? 'Terminar viaje (cobré la tasa)' : 'Terminar viaje'
-                  }
+                  title={current.feesDue.length ? t.taxi.finishFee : t.taxi.finish}
                   loading={busy}
                   onPress={() =>
-                    void step(current, 'complete', 'Viaje terminado.').then((ride) => {
+                    void step(current, 'complete', t.taxi.finished).then((ride) => {
                       if (ride?.canRatePassenger) setFinished(ride);
                     })
                   }
@@ -308,15 +284,10 @@ export default function TaxiScreen() {
                 {current.feesDue.length ? (
                   <Button
                     variant="secondary"
-                    title="Terminar sin cobrar la tasa"
+                    title={t.taxi.finishNoFee}
                     disabled={busy}
                     onPress={() =>
-                      void step(
-                        current,
-                        'complete',
-                        'Viaje terminado. La tasa queda pendiente para el próximo viaje del pasajero.',
-                        { feesCollected: false },
-                      )
+                      void step(current, 'complete', t.taxi.finishedNoFee, { feesCollected: false })
                     }
                   />
                 ) : null}
@@ -325,52 +296,48 @@ export default function TaxiScreen() {
             {/* The emergency button (ADR-043): calls 911 and alerts the VTP team. */}
             <Button
               variant="danger"
-              title="Emergencia"
+              title={t.taxi.emergency}
               disabled={busy}
               onPress={() =>
-                Alert.alert(
-                  '¿Estás en peligro?',
-                  `Llamaremos al ${EMERGENCY_PHONE} y avisaremos al equipo de VTP con los datos del viaje y tu ubicación.`,
-                  [
-                    { text: 'Cancelar', style: 'cancel' },
-                    {
-                      text: `Llamar al ${EMERGENCY_PHONE} y avisar`,
-                      style: 'destructive',
-                      onPress: () => {
-                        void Linking.openURL(`tel:${EMERGENCY_PHONE}`);
-                        // No signal: keep trying for a while (ADR-095).
-                        void (async () => {
-                          try {
-                            const sent = await sendSosWithRetry(
-                              () =>
-                                api.request(`/me/taxi/rides/${current.id}/sos`, { method: 'POST' }),
-                              {
-                                onWaiting: () =>
-                                  setMessage({
-                                    tone: 'warning',
-                                    text: `No hay señal: aún no avisamos a VTP. Llama al ${EMERGENCY_PHONE} y no cierres la app; seguimos intentando unos minutos.`,
-                                  }),
-                              },
-                            ).done;
-                            setMessage(
-                              sent
-                                ? {
-                                    tone: 'success',
-                                    text: 'Avisamos al equipo de VTP: ya tienen los datos del viaje.',
-                                  }
-                                : {
-                                    tone: 'error',
-                                    text: `No pudimos avisar a VTP por falta de señal. Llama al ${EMERGENCY_PHONE}.`,
-                                  },
-                            );
-                          } catch (e) {
-                            setMessage({ tone: 'error', text: userMessage(e) });
-                          }
-                        })();
-                      },
+                Alert.alert(t.taxi.inDanger, t.taxi.sosBody(EMERGENCY_PHONE), [
+                  { text: t.taxi.cancel, style: 'cancel' },
+                  {
+                    text: t.taxi.callAndNotify(EMERGENCY_PHONE),
+                    style: 'destructive',
+                    onPress: () => {
+                      void Linking.openURL(`tel:${EMERGENCY_PHONE}`);
+                      // No signal: keep trying for a while (ADR-095).
+                      void (async () => {
+                        try {
+                          const sent = await sendSosWithRetry(
+                            () =>
+                              api.request(`/me/taxi/rides/${current.id}/sos`, { method: 'POST' }),
+                            {
+                              onWaiting: () =>
+                                setMessage({
+                                  tone: 'warning',
+                                  text: t.taxi.sosWaiting(EMERGENCY_PHONE),
+                                }),
+                            },
+                          ).done;
+                          setMessage(
+                            sent
+                              ? {
+                                  tone: 'success',
+                                  text: t.taxi.sosSent,
+                                }
+                              : {
+                                  tone: 'error',
+                                  text: t.taxi.sosFailed(EMERGENCY_PHONE),
+                                },
+                          );
+                        } catch (e) {
+                          setMessage({ tone: 'error', text: userMessage(e) });
+                        }
+                      })();
                     },
-                  ],
-                )
+                  },
+                ])
               }
             />
           </Card>
@@ -378,16 +345,16 @@ export default function TaxiScreen() {
       ) : null}
       {data?.upcoming.length ? (
         <>
-          <Heading>Viajes programados</Heading>
+          <Heading>{t.taxi.scheduled}</Heading>
           {data.upcoming.map((ride) => (
             <Card key={ride.id}>
               <RouteLine {...rideEnds(ride)} />
-              <Body muted>{requestSummary(ride)}</Body>
+              <Body muted>{requestSummary(ride, undefined, locale)}</Body>
               <Body muted>
                 {[ride.passenger.firstName, ride.passenger.lastName].filter(Boolean).join(' ') ||
-                  'Pasajero'}
+                  t.taxi.passenger}
                 {ride.passenger.phone ? ` · ${localPhone(ride.passenger.phone)}` : ''} ·{' '}
-                {formatMoney(ride.fare.amount, ride.fare.currency)}
+                {formatMoney(ride.fare.amount, ride.fare.currency, locale)}
               </Body>
             </Card>
           ))}
@@ -395,17 +362,13 @@ export default function TaxiScreen() {
       ) : null}
       {!current && data ? (
         <>
-          <PageTitle title="Solicitudes de taxi" />
+          <PageTitle title={t.taxi.requests} />
           {data.lines.length === 0 ? (
-            <Body muted>
-              Solo los conductores de una línea de taxis o de mototaxis activa ven las solicitudes.
-            </Body>
+            <Body muted>{t.taxi.noLines}</Body>
           ) : !data.online ? (
-            <Body muted>Estás desconectado: conéctate para ver y tomar solicitudes.</Body>
+            <Body muted>{t.taxi.youAreOffline}</Body>
           ) : data.requests.length === 0 ? (
-            <Body muted>
-              No hay solicitudes en tus terminales ni en tus tramos. Esta lista se actualiza sola.
-            </Body>
+            <Body muted>{t.taxi.noRequests}</Body>
           ) : (
             data.requests.map((request) => (
               <RequestCard
@@ -422,7 +385,7 @@ export default function TaxiScreen() {
                   run(
                     () =>
                       api.request(`/me/taxi/rides/${request.id}/accept`, { method: 'POST', body }),
-                    'Tomaste el viaje. El pasajero ya ve tu placa y la tarifa.',
+                    t.taxi.taken,
                   )
                 }
               />
@@ -454,6 +417,8 @@ function RequestCard({
     fareCurrency?: Currency;
   }) => Promise<void>;
 }) {
+  const { t, locale } = useT();
+  const intl = INTL_LOCALES[locale];
   const [lineId, setLineId] = useState(board.lines[0]?.organization.id ?? '');
   const line = board.lines.find((l) => l.organization.id === lineId) ?? board.lines[0];
   const [vehicleId, setVehicleId] = useState(line?.vehicles[0]?.id ?? '');
@@ -469,19 +434,19 @@ function RequestCard({
     <Card>
       <RouteLine {...rideEnds(request)} />
       <Body muted>
-        {requestSummary(request)}
-        {request.distanceKm !== null
-          ? ` · a ${request.distanceKm.toLocaleString('es-VE')} km de ti`
-          : ''}
+        {requestSummary(request, undefined, locale)}
+        {request.distanceKm !== null ? t.taxi.away(request.distanceKm.toLocaleString(intl)) : ''}
       </Body>
-      {request.paidWithPack ? <Badge label="Pagado con paquete" tone="success" /> : null}
-      {feesNotice(request.feesDue) ? <Body muted>{feesNotice(request.feesDue)}</Body> : null}
+      {request.paidWithPack ? <Badge label={t.taxi.paidPack} tone="success" /> : null}
+      {feesNotice(request.feesDue, locale) ? (
+        <Body muted>{feesNotice(request.feesDue, locale)}</Body>
+      ) : null}
       {request.passengerFirstName || request.notes ? (
         <Body muted>
           {[
             request.passengerFirstName,
             request.passengerRating?.average
-              ? `★ ${request.passengerRating.average.toLocaleString('es-VE')}`
+              ? `★ ${request.passengerRating.average.toLocaleString(intl)}`
               : null,
             request.notes,
           ]
@@ -493,7 +458,7 @@ function RequestCard({
         <>
           {board.lines.length > 1 ? (
             <Segmented
-              label="Línea"
+              label={t.taxi.line}
               options={board.lines.map((l) => ({
                 value: l.organization.id,
                 label: l.organization.tradeName ?? l.organization.legalName,
@@ -509,40 +474,36 @@ function RequestCard({
           ) : null}
           {line.vehicles.length ? (
             <Segmented
-              label="Vehículo"
+              label={t.taxi.vehicle}
               options={line.vehicles.map((v) => ({ value: v.id, label: v.plate }))}
               value={vehicle!.id}
               onChange={setVehicleId}
             />
           ) : (
-            <Banner tone="warning">Tu línea no tiene vehículos activos registrados.</Banner>
+            <Banner tone="warning">{t.taxi.noVehicles}</Banner>
           )}
           {fixedFare ? (
-            <Body muted>Se cobra la tarifa de tu línea para este tramo.</Body>
+            <Body muted>{t.taxi.fixedFare}</Body>
           ) : (
             <>
               <Segmented
-                label="Moneda"
+                label={t.taxi.currency}
                 options={CURRENCY_OPTIONS}
                 value={currency}
                 onChange={setCurrency}
               />
               <Field
-                label="Tarifa"
+                label={t.taxi.fare}
                 placeholder="8,00"
                 keyboardType="decimal-pad"
                 value={fare}
                 onChangeText={setFare}
-                error={
-                  fare && !amount
-                    ? 'Escribe un monto mayor que cero, con hasta dos decimales.'
-                    : undefined
-                }
+                error={fare && !amount ? t.taxi.fareError : undefined}
               />
             </>
           )}
           <Button
-            title="Tomar el viaje"
+            title={t.taxi.takeRide}
             size="large"
             loading={busy}
             disabled={(!fixedFare && !amount) || !vehicle}
@@ -554,12 +515,12 @@ function RequestCard({
               })
             }
           />
-          <Button variant="link" title="Cancelar" onPress={onOpen} />
+          <Button variant="link" title={t.taxi.cancel} onPress={onOpen} />
         </>
       ) : (
         <Button
           size="large"
-          title="Tomar"
+          title={t.taxi.take}
           disabled={busy}
           onPress={
             // One line, one vehicle and a fixed fare: nothing to choose, so one tap takes it.

@@ -91,3 +91,14 @@ describe('taxi board labels', () => {
     ).toEqual({ from: 'Caicara', to: 'Puerto Ordaz', meet: 'Av. Bolívar, Los Teques' });
   });
 });
+
+describe('in other languages', () => {
+  it('translates the fees notice', () => {
+    expect(feesNotice([{ amount: '2.00', currency: 'USD' }] as never, 'en')).toMatch(
+      /^Also collect US\$ 2\.00/,
+    );
+    expect(feesNotice([{ amount: '2.00', currency: 'USD' }] as never, 'pt-BR')).toMatch(
+      /^Cobre também/,
+    );
+  });
+});
