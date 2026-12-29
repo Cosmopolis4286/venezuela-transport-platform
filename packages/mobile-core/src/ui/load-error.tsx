@@ -1,8 +1,11 @@
-import { Banner, Button } from '@vtp/mobile-core';
 import type { ReactNode } from 'react';
-import { useT } from '@/i18n/use-t';
+import { useI18n } from '../i18n/i18n-context';
+import { Banner, Button } from './components';
 
-/** A failed load with a way out: the message and a "Try again" button (no dead ends without signal). */
+/**
+ * A failed load with a way out: the message and a «Try again» button, so that nobody is left
+ * on a dead end when the signal drops (ADR-380). Pass the resource's `reload` as `onRetry`.
+ */
 export function LoadError({
   children,
   onRetry,
@@ -12,13 +15,13 @@ export function LoadError({
   onRetry: () => void | Promise<unknown>;
   loading?: boolean;
 }) {
-  const { t } = useT();
+  const { core } = useI18n();
   return (
     <>
       <Banner tone="error">{children}</Banner>
       <Button
         variant="secondary"
-        title={t.common.retry}
+        title={core.loadError.retry}
         loading={loading}
         onPress={() => void onRetry()}
       />

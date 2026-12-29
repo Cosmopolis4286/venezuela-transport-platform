@@ -165,6 +165,7 @@ const es = {
     deleted: 'Borramos tu cuenta y tus datos personales.',
   },
   splash: { retry: 'Reintentar', signOut: 'Cerrar sesión' },
+  loadError: { retry: 'Intentar de nuevo' },
   connection: {
     offline: 'Sin conexión a internet.',
     offlineSaving: 'Sin conexión. Lo que anotes se guarda y se envía al volver la señal.',
@@ -364,6 +365,7 @@ const en: CoreMessages = {
     deleted: 'We deleted your account and your personal data.',
   },
   splash: { retry: 'Try again', signOut: 'Sign out' },
+  loadError: { retry: 'Try again' },
   connection: {
     offline: 'No internet connection.',
     offlineSaving: 'No connection. What you record is saved and sent when the signal returns.',
@@ -561,6 +563,7 @@ const ptBR: CoreMessages = {
     deleted: 'Excluímos sua conta e seus dados pessoais.',
   },
   splash: { retry: 'Tentar novamente', signOut: 'Sair' },
+  loadError: { retry: 'Tentar de novo' },
   connection: {
     offline: 'Sem conexão com a internet.',
     offlineSaving: 'Sem conexão. O que você registrar é salvo e enviado quando o sinal voltar.',

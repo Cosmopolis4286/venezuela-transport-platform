@@ -12,6 +12,7 @@ import {
   Body,
   Button,
   Card,
+  LoadError,
   PageTitle,
   Row,
   Screen,
@@ -199,7 +200,9 @@ export default function TripScreen() {
       {manifest.savedAt ? (
         <SavedAt savedAt={manifest.savedAt} />
       ) : manifest.error ? (
-        <Banner tone="error">{manifest.error.userMessage}</Banner>
+        <LoadError onRetry={manifest.reload} loading={manifest.loading}>
+          {manifest.error.userMessage}
+        </LoadError>
       ) : null}
       {trip ? (
         <>
@@ -307,7 +310,11 @@ export default function TripScreen() {
 
           <Card>
             <Subheading>{t.tripScreen.parcels(cargo.data?.length ?? 0)}</Subheading>
-            {cargo.error ? <Banner tone="error">{cargo.error.userMessage}</Banner> : null}
+            {cargo.error ? (
+              <LoadError onRetry={cargo.reload} loading={cargo.loading}>
+                {cargo.error.userMessage}
+              </LoadError>
+            ) : null}
             {cargo.data && cargo.data.length > 0 ? (
               cargo.data.map((parcel) => (
                 <Card key={parcel.id}>

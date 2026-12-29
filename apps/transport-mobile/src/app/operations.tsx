@@ -16,15 +16,16 @@ import {
   Button,
   Card,
   Field,
-  PageTitle,
+  LoadError,
   Notice,
+  PageTitle,
   Row,
   Screen,
   Segmented,
   Subheading,
   useApi,
-  useToast,
   useAuth,
+  useToast,
   userMessage,
 } from '@vtp/mobile-core';
 import { useLocalSearchParams } from 'expo-router';
@@ -561,7 +562,11 @@ export default function Operations() {
         onChange={setDay}
       />
       {board.savedAt ? <SavedAt savedAt={board.savedAt} /> : null}
-      {board.error && !board.data ? <Banner tone="error">{board.error.userMessage}</Banner> : null}
+      {board.error && !board.data ? (
+        <LoadError onRetry={board.reload} loading={board.loading}>
+          {board.error.userMessage}
+        </LoadError>
+      ) : null}
       {board.data ? (
         board.data.departures.length ? (
           <>

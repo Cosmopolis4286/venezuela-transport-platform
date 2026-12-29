@@ -4,15 +4,16 @@ import {
   Button,
   Card,
   Field,
+  LoadError,
   PageTitle,
   Screen,
   Segmented,
   Subheading,
+  Text,
   useApi,
   useAuth,
   useColors,
   userMessage,
-  Text,
 } from '@vtp/mobile-core';
 import {
   TAXI_DIRECTIONS,
@@ -30,7 +31,6 @@ import { contactPhoneOk, mustAskPhone } from '@/lib/ride-contact';
 import { StartWithoutAccount } from '@/components/start-without-account';
 import { PendingFeesBanner } from '@/components/pending-fees';
 import { TerminalAvailabilityNote } from '@/components/terminal-availability';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { isOpenRide, ridePlace } from '@/lib/taxi';
 import { useOlder } from '@/lib/use-older';

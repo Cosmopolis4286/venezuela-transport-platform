@@ -1,7 +1,7 @@
 import {
-  Banner,
   Body,
   Card,
+  LoadError,
   PageTitle,
   Screen,
   Subheading,
@@ -84,7 +84,11 @@ export default function Account() {
     <Screen refreshControl={<RefreshControl refreshing={accounts.loading} onRefresh={reload} />}>
       <PageTitle title={t.account.title} />
       <Body muted>{t.account.intro}</Body>
-      {accounts.error ? <Banner tone="error">{userMessage(accounts.error)}</Banner> : null}
+      {accounts.error ? (
+        <LoadError onRetry={accounts.reload} loading={accounts.loading}>
+          {userMessage(accounts.error)}
+        </LoadError>
+      ) : null}
       {(accounts.data ?? []).map((a) => (
         <AccountCard key={a.vehicleId} account={a} />
       ))}

@@ -8,11 +8,11 @@ import {
 } from '@vtp/shared-types';
 import {
   Badge,
-  Banner,
   Body,
   Button,
   Card,
   Heading,
+  LoadError,
   PageTitle,
   Row,
   Screen,
@@ -89,7 +89,9 @@ export default function Finances() {
       <PageTitle title="Cobros" subtitle={name} />
       {settlement.savedAt ? <SavedAt savedAt={settlement.savedAt} /> : null}
       {settlement.error && !settlement.data ? (
-        <Banner tone="error">{settlement.error.userMessage}</Banner>
+        <LoadError onRetry={settlement.reload} loading={settlement.loading}>
+          {settlement.error.userMessage}
+        </LoadError>
       ) : null}
 
       <Subheading>Saldo con VTP</Subheading>

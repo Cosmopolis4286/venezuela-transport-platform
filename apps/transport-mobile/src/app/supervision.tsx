@@ -8,10 +8,10 @@ import {
 } from '@vtp/shared-types';
 import {
   Badge,
-  Banner,
   Body,
   Button,
   Card,
+  LoadError,
   PageTitle,
   Row,
   Screen,
@@ -35,7 +35,11 @@ function Boarding({ organizationId, tripId }: { organizationId: string; tripId: 
     `/organizations/${organizationId}/trips/${tripId}/manifest`,
   );
   if (manifest.error && !manifest.data)
-    return <Banner tone="error">{manifest.error.userMessage}</Banner>;
+    return (
+      <LoadError onRetry={manifest.reload} loading={manifest.loading}>
+        {manifest.error.userMessage}
+      </LoadError>
+    );
   if (!manifest.data) return <Body muted>{t.supervision.loading}</Body>;
   const { boarded, total } = boardingCount(manifest.data);
   return <Body>{t.supervision.boarded(boarded, total)}</Body>;
@@ -113,7 +117,11 @@ export default function Supervision() {
     >
       <PageTitle title={t.supervision.title} subtitle={name} />
       {trips.savedAt ? <SavedAt savedAt={trips.savedAt} /> : null}
-      {trips.error && !trips.data ? <Banner tone="error">{trips.error.userMessage}</Banner> : null}
+      {trips.error && !trips.data ? (
+        <LoadError onRetry={trips.reload} loading={trips.loading}>
+          {trips.error.userMessage}
+        </LoadError>
+      ) : null}
 
       <Subheading>{t.supervision.departures}</Subheading>
       {trips.data?.length ? (

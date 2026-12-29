@@ -1,12 +1,12 @@
 import { type OpenDeparture, type OrganizationMembershipSummary } from '@vtp/shared-types';
 import {
-  Banner,
   Body,
   Button,
   Card,
   Heading,
   ListGroup,
   ListItem,
+  LoadError,
   Row,
   Screen,
   SectionLabel,
@@ -45,7 +45,9 @@ export default function Work() {
       }
     >
       {organizations.error && !organizations.data ? (
-        <Banner tone="error">{organizations.error.userMessage}</Banner>
+        <LoadError onRetry={organizations.reload} loading={organizations.loading}>
+          {organizations.error.userMessage}
+        </LoadError>
       ) : null}
       <Heading>{t.tabs.work}</Heading>
       {drives ? (

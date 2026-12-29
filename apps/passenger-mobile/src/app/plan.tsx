@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   EmptyState,
+  LoadError,
   PageTitle,
   Screen,
   Segmented,
@@ -28,7 +29,6 @@ import {
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { useSearch } from '@/lib/search-context';
 

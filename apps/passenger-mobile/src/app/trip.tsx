@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Heading,
+  LoadError,
   PageTitle,
   Screen,
   Segmented,
@@ -31,7 +32,6 @@ import { ActivityIndicator } from 'react-native';
 import { PaymentMethodsNotice } from '@/components/payment-methods-notice';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { SeatMap } from '@/components/seat-map';
-import { LoadError } from '@/components/load-error';
 import { StartWithoutAccount } from '@/components/start-without-account';
 import { useT } from '@/i18n/use-t';
 import { useBookingDraft } from '@/lib/booking-draft';

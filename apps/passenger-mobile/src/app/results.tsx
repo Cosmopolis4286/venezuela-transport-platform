@@ -4,19 +4,20 @@ import {
   Body,
   Button,
   Card,
+  EmptyState,
   ListScreen,
+  LoadError,
   PageTitle,
   Row,
   Segmented,
+  SkeletonList,
+  Text,
   spacing,
   useApi,
   useAuth,
   useColors,
   useToast,
   userMessage,
-  EmptyState,
-  SkeletonList,
-  Text,
 } from '@vtp/mobile-core';
 import {
   daysBetween,
@@ -36,7 +37,6 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 import { useRateText } from '@/components/price-breakdown';
-import { LoadError } from '@/components/load-error';
 import { TripMap } from '@/components/trip-map';
 import { useT } from '@/i18n/use-t';
 import {

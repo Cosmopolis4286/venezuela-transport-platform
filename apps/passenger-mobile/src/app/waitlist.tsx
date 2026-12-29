@@ -5,6 +5,7 @@ import {
   Card,
   EmptyState,
   Heading,
+  LoadError,
   Screen,
   SkeletonList,
   Subheading,
@@ -17,7 +18,6 @@ import { WAITLIST_MAX_ENTRIES } from '@vtp/shared-types';
 import type { WaitlistEntry, WaitlistResumedEntry, WaitlistSuggestion } from '@vtp/shared-types';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { daysSince } from '@/lib/waitlist-view';
 

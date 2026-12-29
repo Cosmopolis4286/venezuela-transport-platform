@@ -6,11 +6,12 @@ import {
   Card,
   Field,
   Heading,
+  LoadError,
   PageTitle,
   Screen,
   Segmented,
-  sendSosWithRetry,
   Subheading,
+  sendSosWithRetry,
   useApi,
   useAuth,
   useEventStream,
@@ -36,7 +37,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, RefreshControl, Share } from 'react-native';
 import { DriverMap } from '@/components/driver-map';
 import { useFeeTotal } from '@/components/pending-fees';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { LineReviewCard } from '@/components/line-review-card';
 import { RideAlternatives } from '@/components/ride-alternatives';

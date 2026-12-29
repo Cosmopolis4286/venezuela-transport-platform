@@ -3,12 +3,13 @@ import {
   Body,
   Button,
   Card,
+  LoadError,
   PageTitle,
   Row,
   Screen,
+  Text,
   useApi,
   useColors,
-  Text,
 } from '@vtp/mobile-core';
 import {
   formatMoney,
@@ -20,7 +21,6 @@ import {
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, RefreshControl } from 'react-native';
 import { PaymentPanel } from '@/components/payment-panel';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { safeRouteId } from '@/lib/route-id';
 import { PACK_TONE } from '@/lib/trip-packs';
