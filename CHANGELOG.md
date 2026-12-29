@@ -30,7 +30,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
-- **Menú de la cuenta con atajos y tema (ADR-375)**: trae el correo, atajos a Seguridad (con aviso si faltan los dos pasos), Mis avisos y Ayuda, y el selector de tema; «Salir» va en rojo. Los menús de la cabecera se manejan con teclado (flechas, Inicio, Fin, Esc).
+- **Menú de la cuenta con atajos y tema (ADR-376)**: trae el correo, atajos a Seguridad (con aviso si faltan los dos pasos), Mis avisos y Ayuda, y el selector de tema; «Salir» va en rojo. Los menús de la cabecera se manejan con teclado (flechas, Inicio, Fin, Esc).
 - **El tema se elige en un menú (ADR-374)**: el botón de tema de los paneles abre un menú con Claro, Oscuro y Sistema (igual que tu dispositivo), en vez de rotar entre iconos.
 - **Activar los dos pasos desde las apps (ADR-370)**: en la cuenta de la app de pasajeros y en «Más» de la de transportistas puedes activar la verificación en dos pasos, guardar los códigos de recuperación, generar nuevos o desactivarla.
 - **Dos pasos en las apps y obligatorio para el personal (ADR-366)**: las apps de pasajeros y de transportistas piden el código de verificación en dos pasos al entrar; si la contraseña pide captcha, ofrecen entrar con un código. El personal de la plataforma ve un aviso si no tiene los dos pasos, y se puede exigir con `MFA_REQUIRED_FOR_STAFF`.

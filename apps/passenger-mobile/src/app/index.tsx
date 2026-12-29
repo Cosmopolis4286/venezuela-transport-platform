@@ -27,7 +27,7 @@ import type {
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { NearMeButton } from '@/components/near-me';
+import { useNearMe } from '@/components/near-me';
 import { useT } from '@/i18n/use-t';
 import { isOpenRide } from '@/lib/taxi';
 import { saveRecentRoute, useRecentRoutes } from '@/lib/recent-routes-store';
@@ -165,6 +165,7 @@ export default function SearchScreen() {
   const { state } = useAuth();
   const zones = useSellingZones();
   const { from, to, date, setDate, swap, setStop, scope, setScope } = useSearch();
+  const nearMe = useNearMe();
   const usual = useRecentRoutes();
   const { t, locale } = useT();
   const days = upcomingDays(7, undefined, locale, t.home);
@@ -194,7 +195,13 @@ export default function SearchScreen() {
       <OpenRide />
       {/* The search comes first: it is what almost everyone opens the app for. */}
       <Card>
-        <Segmented label={t.home.need} options={needs} value={need} onChange={choose} />
+        <Segmented
+          variant="tabs"
+          label={t.home.need}
+          options={needs}
+          value={need}
+          onChange={choose}
+        />
         {need === 'taxi' ? (
           <>
             <Body muted>{t.home.taxiHint}</Body>
@@ -210,15 +217,19 @@ export default function SearchScreen() {
           </>
         ) : (
           <>
-            <Body muted>{need === 'zone' ? t.home.zoneHint : t.home.longHint}</Body>
             <StopButton
               label={t.home.origin}
               stop={from}
               marker="origin"
               onPress={() => router.push({ pathname: '/stop-picker', params: { field: 'from' } })}
             />
-            <NearMeButton />
-            <View style={styles.swap}>
+            <View style={styles.between}>
+              <Button
+                variant="link"
+                title={t.home.nearMe}
+                onPress={nearMe.locate}
+                disabled={nearMe.disabled}
+              />
               <Button variant="link" title={t.home.swap} onPress={swap} disabled={!from && !to} />
             </View>
             <StopButton
@@ -243,6 +254,11 @@ export default function SearchScreen() {
                 router.push('/results');
               }}
             />
+            {/* What the two modes mean and the location promise: small, below the button. */}
+            <Body muted small>
+              {need === 'zone' ? t.home.zoneHint : t.home.longHint}{' '}
+              {nearMe.note ?? t.home.nearPrivacy}
+            </Body>
           </>
         )}
       </Card>
@@ -301,11 +317,11 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   titles: { gap: 2, marginTop: 4 },
-  stop: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 14 },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12 },
   stopText: { flex: 1, gap: 2 },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 4 },
   square: { width: 12, height: 12, borderRadius: 3 },
   stopLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
-  stopValue: { fontSize: 18, fontWeight: '700' },
-  swap: { alignItems: 'center', marginVertical: -8 },
+  stopValue: { fontSize: 17, fontWeight: '700' },
+  between: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: -6 },
 });

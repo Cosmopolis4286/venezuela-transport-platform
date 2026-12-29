@@ -40,7 +40,7 @@ function subscribe(onChange: () => void): () => void {
 
 /**
  * The portal's theme as three buttons inside the account menu: light, dark, or the same as the
- * device (ADR-345, ADR-375). The choice is kept in this browser; a script in the page head applies
+ * device (ADR-345, ADR-376). The choice is kept in this browser; a script in the page head applies
  * it before the first paint.
  */
 export function ThemeChoice() {

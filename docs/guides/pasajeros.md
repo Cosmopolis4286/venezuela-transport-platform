@@ -2,7 +2,7 @@
 
 Cómo comprar un boleto, viajar, cancelar y pedir un taxi con la app **VTP Pasajeros** (o buscar
 salidas en la web). La app está en español, inglés y portugués: toma el idioma del teléfono y se
-cambia en **Idioma**, en el inicio o en **Mi cuenta**.
+cambia en **Idioma**, en el inicio o en **Mi cuenta**: es una fila que muestra el idioma actual y, al tocarla, abre la lista con una marca en el elegido (**Automático** sigue al teléfono).
 
 ## Descargar la app
 
@@ -44,7 +44,7 @@ En **Rutas** (`/es/rutas`) las rutas aparecen agrupadas por recorrido (por ejemp
 
 ## 1. Buscar una salida
 
-En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ciudades, interurbano), **Bus de mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Con una sesión iniciada, arriba ves tu nombre y el viaje de moto o taxi en curso (para abrirlo); la búsqueda va primero y debajo están los **Atajos** (consultar una reserva, estado de las vías, ayuda, lista de espera e invitar amigos). **Mis viajes** está en la barra de abajo. En **Mis viajes** cada reserva se ve como un boleto, con las pestañas **Próximos** y **Pasados**; **Avisos** aparecen agrupados por día. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.
+En el inicio, tres pestañas en una sola fila separan tres cosas: **Viaje largo** (entre ciudades, interurbano), **Mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Debajo van el origen y el destino; **Usar mi ubicación** e **Intercambiar** comparten una fila, y la explicación de cada pestaña y la promesa de que tu ubicación no se envía están en letra pequeña bajo el botón de buscar. Con una sesión iniciada, arriba ves tu nombre y el viaje de moto o taxi en curso (para abrirlo); la búsqueda va primero y debajo están los **Atajos** (consultar una reserva, estado de las vías, ayuda, lista de espera e invitar amigos). **Mis viajes** está en la barra de abajo. En **Mis viajes** cada reserva se ve como un boleto, con las pestañas **Próximos** y **Pasados**; **Avisos** aparecen agrupados por día. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.
 
 1. En el inicio, elige el **origen** y el **destino** (terminales o paradas) y el día.
 2. **Buscar salidas** muestra cada salida con su hora, la empresa, la clase, los puestos libres y

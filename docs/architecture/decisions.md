@@ -4821,7 +4821,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un toque más para cambiar de tema; a cambio, se ve qué opciones hay.
 
-## ADR-375 — El menú de la cuenta reúne atajos y el tema
+## ADR-375 — Inicio de pasajeros más parecido al boceto: pestañas en una fila, búsqueda compacta e idioma como fila
+
+**Contexto.** Al probar el inicio rediseñado (ADR-358) en un teléfono real, la tarjeta de búsqueda no se parecía al boceto aprobado: los tres modos eran píldoras que saltaban a dos filas, una frase explicativa, «Usar mi ubicación» con su aviso de privacidad e «Intercambiar» ocupaban tres bloques sueltos, y el botón «Buscar salidas» quedaba fuera de la primera pantalla.
+
+**Decisión.** (1) `Segmented` gana la variante `tabs`: una fila de partes iguales sobre una pista gris, con la elegida elevada en blanco; solo la usa el selector de modo del inicio (las demás siguen como píldoras). (2) Las etiquetas pasan a «Viaje largo / Mi zona / Moto o taxi» (en inglés «Long trip / My area / Taxi or moto»; en portugués «Viagem longa / Minha zona / Moto ou táxi») para que quepan en una fila. (3) «Usar mi ubicación» e «Intercambiar» comparten una fila entre origen y destino. (4) La frase de cada modo y el aviso de que la ubicación no se envía pasan a una nota en letra pequeña (`Body small`) debajo del botón; el aviso se mantiene porque es la promesa de privacidad del ADR-064. (5) Los campos de parada son algo más bajos. (6) `useNearMe` reemplaza al botón `NearMeButton` para que la pantalla decida dónde mostrar la ubicación y su nota. (7) `LanguagePicker` deja de ser una fila de botones (que se partía en varias filas al agregar idiomas) y pasa a una fila «Idioma · Español» que despliega la lista de idiomas, cada uno con su propio nombre y una marca en el elegido; es el mismo componente en el inicio y Cuenta de pasajeros y en «Más» de transportistas, y agregar un idioma es una línea en `LOCALES`.
+
+**Consecuencias.** Solo cambia la presentación; la búsqueda, la ubicación en el teléfono y los permisos no cambian. El selector de idioma sigue también al final del inicio (el boceto lo tenía solo en Cuenta) porque quien no ha entrado no tiene esa pestaña. Sin probar de nuevo en teléfono.
+
+## ADR-376 — El menú de la cuenta reúne atajos y el tema
 
 **Contexto.** El menú de la cuenta tenía solo enlaces generales y el selector de tema (ADR-374) era un botón suelto junto a la campana. Para activar los dos pasos (ADR-352, ADR-369) había que entrar a Mi cuenta y buscar. El menú propio (`TopMenu`) no se manejaba con el teclado.
 
