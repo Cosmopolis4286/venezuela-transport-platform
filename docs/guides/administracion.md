@@ -29,6 +29,10 @@ aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca d
 `pnpm platform:grant --email persona@ejemplo.com --role admin` (o `reviewer`, `finance`,
 `support`, `none`).
 
+## Tu verificación en dos pasos (todo el personal)
+
+Si tu cuenta da acceso a la administración y no tiene verificación en dos pasos, arriba aparece un aviso con el enlace **Actívala ahora** (Mi cuenta → Seguridad). Si la plataforma la exige (`MFA_REQUIRED_FOR_STAFF`), al entrar te lleva a una pantalla para activarla antes de seguir: escanea el código con tu app de autenticación, escribe los 6 dígitos y guarda los códigos de recuperación.
+
 ## Revisiones (`/admin`)
 
 El **Resumen** es la pantalla de inicio y se lee de arriba abajo:
