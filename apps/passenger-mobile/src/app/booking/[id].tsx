@@ -5,23 +5,20 @@ import {
   Button,
   Card,
   LoadError,
-  PageTitle,
   Row,
   Screen,
+  SectionLabel,
   SkeletonList,
   Subheading,
   SupportButton,
-  Text,
   VerifyPhone,
   useApi,
   useAuth,
-  useColors,
   useCurrentUser,
   useEventStream,
   userMessage,
 } from '@vtp/mobile-core';
 import {
-  daysBetween,
   formatMoney,
   apiErrorText,
   formatPaymentAmount,
@@ -37,6 +34,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ConnectionWarning } from '@/components/connection-warning';
 import { DriverCard } from '@/components/driver-card';
+import { BookingHero } from '@/components/booking-hero';
 import { BookingTimeline } from '@/components/booking-timeline';
 import { LiveCar } from '@/components/live-car';
 import { OnwardRide } from '@/components/onward-ride';
@@ -53,7 +51,6 @@ import { TicketCard } from '@/components/ticket-card';
 import { TicketLockGate } from '@/components/ticket-lock-gate';
 import { TicketPin } from '@/components/ticket-pin';
 import { useT } from '@/i18n/use-t';
-import { BOOKING_TONE } from '@/lib/booking-labels';
 import { saveBooking, useSavedTickets } from '@/lib/saved-tickets-store';
 import { safeRouteId } from '@/lib/route-id';
 import { formatClock, useSecondsLeft } from '@/lib/use-countdown';
@@ -62,7 +59,6 @@ export default function BookingScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = safeRouteId(params.id);
   const { api } = useAuth();
-  const colors = useColors();
   const { t, shared, locale } = useT();
   const user = useCurrentUser();
   const booking = useApi<Booking>(id ? `/me/bookings/${id}` : null);
@@ -135,7 +131,6 @@ export default function BookingScreen() {
     !operatorCancelled;
   const refundText = (payment: NonNullable<Booking['payment']>) =>
     formatPaymentAmount(payment.refundAmount ?? payment.amount, payment.currency, locale);
-  const extraDays = daysBetween(data.trip.departsAt, data.trip.arrivesAt);
   // Open tickets (frequency service) are numbered for the day, not tied to a seat.
   const open = data.trip.headwayMinutes !== null;
   const seatLabel = (number: string) => (open ? t.ticket(number) : t.seat(number));
@@ -154,17 +149,53 @@ export default function BookingScreen() {
     }
   };
 
+  const ticketsBlock = (
+    <>
+      <Subheading>{status === 'confirmed' ? t.booking.tickets : t.booking.passengers}</Subheading>
+      {data.passengers.map((p) =>
+        p.ticket ? (
+          <TicketCard
+            key={p.seatNumber}
+            seat={seatLabel(p.seatNumber)}
+            name={`${p.firstName} ${p.lastName}`}
+            document={`${p.documentType}-${p.documentNumber}`}
+            badge={p.ticket.boardedAt ? <Badge label={t.booking.boarded} tone="success" /> : null}
+          >
+            <TicketLockGate>
+              <TicketQr
+                value={p.ticket.qr}
+                pin={p.ticket.pin}
+                name={`${p.firstName} ${p.lastName}`}
+                seat={seatLabel(p.seatNumber)}
+              />
+              {p.ticket.pin ? <TicketPin pin={p.ticket.pin} /> : null}
+            </TicketLockGate>
+          </TicketCard>
+        ) : (
+          <Row key={p.seatNumber}>
+            <Badge label={seatLabel(p.seatNumber)} />
+            <Body>
+              {p.firstName} {p.lastName} · {p.documentType}-{p.documentNumber}
+            </Body>
+          </Row>
+        ),
+      )}
+    </>
+  );
+
   return (
     <Screen>
       {justConfirmed ? <PaymentConfirmed /> : null}
-      <Body muted>{t.booking.code}</Body>
-      <Text
-        accessibilityLabel={t.booking.codeA11y(data.code)}
-        style={{ color: colors.text, fontSize: 30, fontWeight: '800', letterSpacing: 2 }}
-      >
-        {data.code}
-      </Text>
-      <Badge label={shared.bookingStatus[status]} tone={BOOKING_TONE[status]} />
+      <BookingHero booking={data} status={status} />
+      {open ? (
+        <Banner tone="info">
+          {t.booking.openTicket(
+            longDate(data.trip.departsAt, locale),
+            localTime(data.trip.departsAt),
+            localTime(data.trip.arrivesAt),
+          )}
+        </Banner>
+      ) : null}
       {status === 'held' && data.payment?.status !== 'reported' ? (
         <Banner tone="warning">{t.booking.held(formatClock(secondsLeft))}</Banner>
       ) : null}
@@ -205,32 +236,7 @@ export default function BookingScreen() {
         </Banner>
       ) : null}
 
-      <PageTitle title={`${data.from.city} → ${data.to.city}`} />
-      <Card>
-        {open ? (
-          <Body>
-            {t.booking.openTicket(
-              longDate(data.trip.departsAt, locale),
-              localTime(data.trip.departsAt),
-              localTime(data.trip.arrivesAt),
-            )}
-          </Body>
-        ) : (
-          <Subheading>
-            {longDate(data.trip.departsAt, locale)} · {localTime(data.trip.departsAt)} →{' '}
-            {localTime(data.trip.arrivesAt)}
-            {extraDays ? t.dayOffset(extraDays) : ''}
-          </Subheading>
-        )}
-        <Body muted>
-          {data.operator.tradeName ?? data.operator.legalName} ·{' '}
-          {shared.serviceClass[data.trip.serviceClass]}
-        </Body>
-        <Body muted>
-          {data.from.name} → {data.to.name}
-        </Body>
-      </Card>
-
+      {status === 'confirmed' ? ticketsBlock : null}
       {status === 'confirmed' ? <BookingTimeline booking={data} locale={locale} /> : null}
       {data.tripPack && status === 'cancelled' && !operatorCancelled ? (
         <Banner tone="info">{t.booking.cancelledPack(data.tripPack.code)}</Banner>
@@ -267,6 +273,7 @@ export default function BookingScreen() {
         </Banner>
       ) : null}
 
+      {status !== 'confirmed' ? ticketsBlock : null}
       {data.pickup && status !== 'cancelled' && status !== 'expired' ? (
         <Banner tone="info">
           {t.booking.pickupAt(
@@ -281,6 +288,7 @@ export default function BookingScreen() {
       ) : null}
       {status === 'confirmed' && !operatorCancelled ? <OnwardRide stop={data.to} /> : null}
       {status === 'confirmed' && !operatorCancelled ? <ShareTickets booking={data} /> : null}
+      <SectionLabel>{t.booking.more}</SectionLabel>
       <ProblemReport booking={data} />
       <LineReviewCard
         path={`/me/bookings/${data.id}/review`}
@@ -289,35 +297,6 @@ export default function BookingScreen() {
         onDone={booking.reload}
       />
 
-      <Subheading>{status === 'confirmed' ? t.booking.tickets : t.booking.passengers}</Subheading>
-      {data.passengers.map((p) =>
-        p.ticket ? (
-          <TicketCard
-            key={p.seatNumber}
-            seat={seatLabel(p.seatNumber)}
-            name={`${p.firstName} ${p.lastName}`}
-            document={`${p.documentType}-${p.documentNumber}`}
-            badge={p.ticket.boardedAt ? <Badge label={t.booking.boarded} tone="success" /> : null}
-          >
-            <TicketLockGate>
-              <TicketQr
-                value={p.ticket.qr}
-                pin={p.ticket.pin}
-                name={`${p.firstName} ${p.lastName}`}
-                seat={seatLabel(p.seatNumber)}
-              />
-              {p.ticket.pin ? <TicketPin pin={p.ticket.pin} /> : null}
-            </TicketLockGate>
-          </TicketCard>
-        ) : (
-          <Row key={p.seatNumber}>
-            <Badge label={seatLabel(p.seatNumber)} />
-            <Body>
-              {p.firstName} {p.lastName} · {p.documentType}-{p.documentNumber}
-            </Body>
-          </Row>
-        ),
-      )}
       {data.serviceFee ? (
         <>
           <PriceBreakdown

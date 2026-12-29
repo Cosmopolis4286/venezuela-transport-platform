@@ -4949,7 +4949,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin cambios de comportamiento ni de textos: solo presentación. Sin probar en teléfono.
 
-## ADR-391 — Esqueletos de carga en lugar de la ruedita y vibración al confirmar los pasos importantes
+## ADR-391 — «Tu reserva» como un pase de abordar
+
+**Contexto.** La pantalla de la reserva (app de pasajeros) abría con el código suelto, una pila de avisos y una tarjeta con el viaje, y los boletos con su QR quedaban hasta el final, debajo de la línea de tiempo, el conductor, el mapa y los botones.
+
+**Decisión.** `BookingHero`: un bloque con la empresa y la clase, el estado, el trayecto grande, la fecha y la hora, y el código de reserva separado por una línea de corte. Con la reserva pagada, los boletos con su QR van justo después de los avisos (lo que se usa al abordar); en una reserva por pagar siguen después del pago. Lo secundario (reportar un problema, calificar a la línea, factura, soporte) queda bajo «Más opciones» y cancelar al final. No cambia el API.
+
+**Consecuencias.** Sin probar en un teléfono real. El aviso de boleto abierto (frecuencia sin asiento) sigue como aviso informativo bajo el bloque. La web (`/reserva/[id]`) no cambia.
+
+## ADR-392 — Esqueletos de carga en lugar de la ruedita y vibración al confirmar los pasos importantes
 
 **Contexto.** La auditoría de UI/UX de las apps encontró que 16 pantallas mostraban una ruedita sola mientras cargaban (cobros, rutas, salidas, paquetes, referidos, viaje, reserva, solicitud…), aunque el kit ya tiene un esqueleto (`SkeletonList`) que usaban otras pantallas. También eran pocos los pasos que confirmaban con una vibración corta: solo escanear, tomar un taxi, la caja y el pago confirmado.
 
