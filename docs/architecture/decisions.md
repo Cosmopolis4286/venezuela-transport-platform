@@ -4892,3 +4892,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** La página de reserva es un componente servidor compartido, `BookTrip` (`components/checkout/book-trip.tsx`), que usan `/es/reservar` y la nueva `/portal/search/book` (bajo `/portal/search` para que «Buscar viajes» siga marcado en el menú). `DepartureCard` recibe la ruta base de reserva según el contexto (`embedded`). El formulario (`CheckoutForm`) y la acción `reserveSeats` son los mismos; con `portal` la acción redirige a `/portal/bookings/<id>` (la vista de reserva ya existía) en vez de `/es/reserva/<id>`, y «Volver» regresa a la búsqueda del portal con los mismos filtros. La búsqueda de varios tramos (`/es/buscar/plan`) sigue pública. No cambia la API.
 
 **Consecuencias.** Un solo código para reservar en los dos sitios; la reserva sin cuenta sigue en la web pública. La acción confía en el campo `portal` solo para elegir a cuál de las dos páginas de la misma reserva (del propio usuario) redirige.
+
+## ADR-384 — App de transportistas en 3 idiomas, duodécima tanda: «Mi localidad no está»
+
+**Contexto.** Siguen las tandas de ADR-348 a 381.
+
+**Decisión.** Se traducen `locality` (proponer una localidad en el mapa) y `locality-departure` (publicar una salida hacia ella). Los estados de la propuesta, que en `shared-types` solo existen en español, pasan al diccionario.
+
+**Consecuencias.** Siguen en español el escáner de vehículo, la solicitud (`application`, con `DocumentRow` y `ExceptionsCard`), finanzas, avisos, registro e inicio de sesión; `autoLocale="es"` se queda. Traducciones en/pt-BR sin revisar por un hablante.
