@@ -4,7 +4,8 @@ import { ApiError, userMessage } from '../api/errors';
 import { useAuth } from '../auth/auth-context';
 import { useI18n } from '../i18n/i18n-context';
 import { LegalLinks } from '../legal/legal-links';
-import { Banner, Button, Field, Hero, Screen } from '../ui/components';
+import { Ionicons } from '@expo/vector-icons';
+import { Banner, Button, Field, PageTitle, Screen } from '../ui/components';
 import { Pressable, View } from 'react-native';
 import { StrengthMeter } from '../ui/strength-meter';
 import { useColors } from '../ui/theme';
@@ -47,7 +48,7 @@ export function RegisterScreen({ onSignIn }: { onSignIn: () => void }) {
 
   return (
     <Screen safeTop>
-      <Hero title={t.title} subtitle={t.intro} />
+      <PageTitle title={t.title} subtitle={t.intro} />
       <Field
         label={t.firstName}
         value={form.firstName}
@@ -85,22 +86,26 @@ export function RegisterScreen({ onSignIn }: { onSignIn: () => void }) {
           accessibilityRole="checkbox"
           accessibilityState={{ checked: accepted }}
           onPress={() => setAccepted((a) => !a)}
+          hitSlop={10}
           style={{
-            width: 22,
-            height: 22,
-            marginTop: 1,
-            borderRadius: 4,
+            width: 28,
+            height: 28,
+            borderRadius: 8,
             borderWidth: 2,
-            borderColor: colors.text,
-            backgroundColor: accepted ? colors.text : 'transparent',
+            borderColor: accepted ? colors.primary : colors.text,
+            backgroundColor: accepted ? colors.primary : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
-        />
+        >
+          {accepted ? <Ionicons name="checkmark" size={20} color={colors.primaryText} /> : null}
+        </Pressable>
         <View style={{ flex: 1 }}>
           <LegalLinks prefix="accept" />
         </View>
       </View>
       {error ? <Banner tone="error">{error}</Banner> : null}
-      <Button title={t.submit} onPress={submit} loading={busy} disabled={!complete} />
+      <Button size="large" title={t.submit} onPress={submit} loading={busy} disabled={!complete} />
       <Button variant="link" title={t.haveAccount} onPress={onSignIn} />
     </Screen>
   );
