@@ -4909,7 +4909,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un campo más en la respuesta pública de disponibilidad. Los textos del cuadro están en es/en/pt-BR.
 
-## ADR-386 — Inicio de sesión y registro con el mismo estilo que el resto de las apps
+## ADR-386 — Tema claro, oscuro o del teléfono en las apps móviles, avisos más claros y «Mi cuenta» ordenada
+
+**Contexto.** Las apps seguían siempre al teléfono (`userInterfaceStyle: automatic`) y no había cómo elegir. La bandeja de avisos era una lista plana de filas iguales y «Mi cuenta» (pasajero) y «Más» (transportista) juntaban todo sin orden, con «Eliminar mi cuenta» a mitad de camino.
+
+**Decisión.** `ThemeProvider` y `ThemePicker` en `@vtp/mobile-core`: la elección (`system`, `light`, `dark`) se guarda en el teléfono (`vtp.theme`, como el idioma) y se aplica con `Appearance.setColorScheme`, así que `useColors`, `useShadow` y los controles nativos la siguen sin tocar pantallas. Los avisos muestran un icono y color por tipo, los sin leer destacados con borde y punto, el contador `×N`, «N sin leer» con «Marcar todo» en una fila, y la entrada de la pantalla de inicio lleva el número sin leer sobre el icono. «Mi cuenta» (pasajero) y «Más» (transportista) se agrupan en Datos de contacto, Seguridad, Preferencias y Ayuda; cerrar sesión va al final y eliminar la cuenta último.
+
+**Consecuencias.** Sin probar en un teléfono real. En Android con pantallas ya abiertas el cambio se ve al instante; el color de la barra de estado sigue `StatusBar style="auto"`.
+
+## ADR-387 — Inicio de sesión y registro con el mismo estilo que el resto de las apps
 
 **Contexto.** Las pantallas de entrada son lo primero que ve una persona nueva y quedaron fuera del rediseño (ADR-356…375): conservaban el bloque azul oscuro de arriba, los botones de tamaño normal, selectores en varias filas y una casilla de «Acepto los términos» de 22 pt, sin marca de verificación, difícil de tocar para quien tiene poca costumbre digital. Son pantallas compartidas (`@vtp/mobile-core`), así que el cambio llega a pasajeros y transportistas a la vez.
 

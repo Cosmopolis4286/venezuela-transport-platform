@@ -374,12 +374,15 @@ export function OptionCard({
   subtitle,
   onPress,
   tone = 'primary',
+  badge = 0,
 }: {
   icon: IconName;
   title: string;
   subtitle?: string;
   onPress: () => void;
   tone?: 'primary' | 'brand';
+  /** A count shown on the icon (unread notices): nothing when 0. */
+  badge?: number;
 }) {
   const colors = useColors();
   const shadow = useShadow();
@@ -397,6 +400,29 @@ export function OptionCard({
           { backgroundColor: tone === 'brand' ? colors.brand : colors.primarySoft },
         ]}
       >
+        {badge > 0 ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: -6,
+              right: -6,
+              minWidth: 22,
+              height: 22,
+              borderRadius: 11,
+              paddingHorizontal: 5,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.danger,
+              borderWidth: 2,
+              borderColor: colors.card,
+              zIndex: 1,
+            }}
+          >
+            <Text style={{ color: '#ffffff', fontSize: 11, fontWeight: '800' }}>
+              {badge > 99 ? '99+' : badge}
+            </Text>
+          </View>
+        ) : null}
         <Ionicons
           name={icon}
           size={24}

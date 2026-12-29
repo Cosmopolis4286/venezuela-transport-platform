@@ -197,6 +197,7 @@ const es = {
     anyBiometric: 'tu huella o tu cara',
   },
   language: { label: 'Idioma', automatic: 'Automático' },
+  theme: { label: 'Tema', system: 'Como el teléfono', light: 'Claro', dark: 'Oscuro' },
 };
 
 export type CoreMessages = typeof es;
@@ -397,6 +398,7 @@ const en: CoreMessages = {
     anyBiometric: 'your fingerprint or face',
   },
   language: { label: 'Language', automatic: 'Automatic' },
+  theme: { label: 'Theme', system: 'Like the phone', light: 'Light', dark: 'Dark' },
 };
 
 const ptBR: CoreMessages = {
@@ -594,6 +596,7 @@ const ptBR: CoreMessages = {
     anyBiometric: 'sua digital ou seu rosto',
   },
   language: { label: 'Idioma', automatic: 'Automático' },
+  theme: { label: 'Tema', system: 'Como o telefone', light: 'Claro', dark: 'Escuro' },
 };
 
 export const CORE_MESSAGES: Record<Locale, CoreMessages> = { es, en, 'pt-BR': ptBR };
