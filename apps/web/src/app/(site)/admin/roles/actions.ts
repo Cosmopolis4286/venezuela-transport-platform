@@ -22,7 +22,7 @@ export async function saveRolePermissions(_: FormState, form: FormData): Promise
   return { success: 'Permisos guardados. Rigen desde ya.' };
 }
 
-/** Turns «two-step verification is required for staff» on or off (ADR-367). */
+/** Turns «two-step verification is required for staff» on or off (ADR-368). */
 export async function setStaffMfaRequired(_: FormState, form: FormData): Promise<FormState> {
   const mfaRequired = text(form, 'required') === 'yes';
   try {

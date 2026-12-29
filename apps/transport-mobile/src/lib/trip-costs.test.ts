@@ -1,5 +1,5 @@
 import type { DriverExpense } from '@vtp/shared-types';
-import { costsByTrip } from './trip-costs';
+import { costsByTrip, tripPickerLabel } from './trip-costs';
 
 const expense = (over: Partial<DriverExpense>): DriverExpense => ({
   id: Math.random().toString(),
@@ -31,5 +31,13 @@ describe('costsByTrip', () => {
     ]);
     expect(result[1]!.shared).toBe(true);
     expect(result[0]!.shared).toBe(false);
+  });
+});
+
+describe('tripPickerLabel in other languages', () => {
+  it('writes the day in the language asked for', () => {
+    const trip = { id: 't', label: 'A → B', departsAt: '2026-10-29T10:30:00.000Z' } as never;
+    expect(tripPickerLabel(trip, 'en')).toMatch(/^A → B · .*Thu/);
+    expect(tripPickerLabel(trip)).toMatch(/^A → B · .*jue/);
   });
 });

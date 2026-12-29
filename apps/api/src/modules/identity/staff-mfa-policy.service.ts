@@ -13,7 +13,7 @@ import type { Authenticated, RequestMeta } from './sessions.service.js';
 const CACHE_MS = 10_000;
 
 /**
- * Whether platform staff must have two-step verification (ADR-367). An admin turns it on or off
+ * Whether platform staff must have two-step verification (ADR-368). An admin turns it on or off
  * in the roles screen; it is off by default (the pilot does not use it). It can only be on when the
  * server can encrypt the secrets (`MFA_ENCRYPTION_KEY`).
  */

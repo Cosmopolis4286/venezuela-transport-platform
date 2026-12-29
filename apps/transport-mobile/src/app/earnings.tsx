@@ -17,19 +17,18 @@ import {
   DRIVER_DEBT_LIMIT,
   DRIVER_PAYOUT_MINIMUM,
   formatPaymentAmount,
+  INTL_LOCALES,
   PAYMENT_ACCOUNT_FIELDS,
-  PAYMENT_METHOD_LABELS,
-  PAYOUT_METHOD_LABELS,
   PAYOUT_METHODS,
   type DriverDebt,
   type DriverDebtReceipt,
   type DriverEarnings,
   type PaymentMethod,
   type DriverPayoutAccount,
-  type PayoutMethod,
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { RefreshControl, Share } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { documentForm, pickDocument } from '@/lib/upload';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
@@ -39,11 +38,12 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
  */
 /** A confirmed commission payment: the proof the driver can share (ADR-143). */
 function Receipt({ receipt }: { receipt: DriverDebtReceipt }) {
-  const when = new Date(receipt.confirmedAt).toLocaleDateString('es-VE');
-  const amount = formatPaymentAmount(receipt.amount, receipt.currency);
+  const { t, locale } = useT();
+  const when = new Date(receipt.confirmedAt).toLocaleDateString(INTL_LOCALES[locale]);
+  const amount = formatPaymentAmount(receipt.amount, receipt.currency, locale);
   const share = () =>
     void Share.share({
-      message: `Recibo ${receipt.code}\nPago de comisiones a VTP · ${receipt.line}\nMonto: ${amount}\nOperación: ${receipt.reference}\nConfirmado: ${when}`,
+      message: t.earnings.receiptShare(receipt.code, receipt.line, amount, receipt.reference, when),
     });
   return (
     <Card>
@@ -51,16 +51,15 @@ function Receipt({ receipt }: { receipt: DriverDebtReceipt }) {
       <Body>
         {amount} · {receipt.line}
       </Body>
-      <Body muted>
-        Operación {receipt.reference} · confirmado el {when}
-      </Body>
-      <Button variant="link" title="Compartir recibo" onPress={share} />
+      <Body muted>{t.earnings.receiptDetail(receipt.reference, when)}</Body>
+      <Button variant="link" title={t.earnings.shareReceipt} onPress={share} />
     </Card>
   );
 }
 
 function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => void }) {
   const { api } = useAuth();
+  const { t, shared, locale } = useT();
   const [method, setMethod] = useState<PaymentMethod | null>(debt.accounts[0]?.method ?? null);
   const [amount, setAmount] = useState(debt.amount);
   const [reference, setReference] = useState('');
@@ -113,13 +112,15 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
 
   return (
     <Card>
-      <Subheading>Pagar mi deuda con {debt.organization.name}</Subheading>
-      <Body>Debes {formatPaymentAmount(debt.amount, debt.currency)} de comisiones.</Body>
+      <Subheading>{t.earnings.payDebt(debt.organization.name)}</Subheading>
+      <Body>{t.earnings.youOwe(formatPaymentAmount(debt.amount, debt.currency, locale))}</Body>
       {waiting ? (
         <Banner tone="info">
-          Reportaste {formatPaymentAmount(debt.report!.amount, debt.currency)} (operación{' '}
-          {debt.report!.reference}). Lo estamos verificando: te avisamos al confirmarlo.
-          {debt.report!.hasReceipt ? ' Ya adjuntaste el comprobante.' : ''}
+          {t.earnings.reported(
+            formatPaymentAmount(debt.report!.amount, debt.currency, locale),
+            debt.report!.reference,
+            debt.report!.hasReceipt,
+          )}
         </Banner>
       ) : null}
       {waiting ? (
@@ -127,11 +128,7 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button
             variant="secondary"
-            title={
-              debt.report!.hasReceipt
-                ? 'Cambiar el comprobante'
-                : 'Adjuntar comprobante (foto o PDF)'
-            }
+            title={debt.report!.hasReceipt ? t.earnings.changeProof : t.earnings.attachProof}
             onPress={() => void attach()}
             loading={busy}
           />
@@ -140,21 +137,17 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
       {waiting ? null : (
         <>
           {debt.report?.status === 'rejected' ? (
-            <Banner tone="error">
-              No confirmamos tu pago anterior: {debt.report.rejectionReason}
-            </Banner>
+            <Banner tone="error">{t.earnings.notConfirmed(debt.report.rejectionReason)}</Banner>
           ) : null}
           {debt.accounts.length === 0 ? (
-            <Body muted>
-              Todavía no hay una cuenta de VTP para pagar en esta moneda: escríbenos para pagarla.
-            </Body>
+            <Body muted>{t.earnings.noAccount}</Body>
           ) : (
             <>
               <Segmented
-                label="Paga por"
+                label={t.earnings.payBy}
                 options={debt.accounts.map((a) => ({
                   value: a.method,
-                  label: PAYMENT_METHOD_LABELS[a.method],
+                  label: shared.paymentMethod[a.method],
                 }))}
                 value={method ?? debt.accounts[0]!.method}
                 onChange={setMethod}
@@ -167,13 +160,13 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
                   ))
                 : null}
               <Field
-                label="Monto que pagaste"
+                label={t.earnings.amountPaid}
                 value={amount}
                 onChangeText={setAmount}
                 keyboardType="decimal-pad"
               />
               <Field
-                label="Número de operación"
+                label={t.earnings.reference}
                 value={reference}
                 onChangeText={setReference}
                 autoCapitalize="characters"
@@ -181,7 +174,7 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
               />
               {error ? <Banner tone="error">{error}</Banner> : null}
               <Button
-                title="Ya pagué"
+                title={t.earnings.paid}
                 loading={busy}
                 disabled={reference.trim().length < 3 || !account}
                 onPress={() => void send()}
@@ -202,18 +195,13 @@ const EMPTY: DriverPayoutAccount = {
   holderName: '',
 };
 
-const ACCOUNT_LABEL: Record<PayoutMethod, string> = {
-  pago_movil: 'Teléfono del pago móvil',
-  bank_transfer: 'Número de cuenta',
-  usdt: 'Dirección de la billetera',
-};
-
 /**
  * What the driver earned on routes that pay their drivers (ADR-030), and where the platform pays
  * them. Interurban routes usually pay the line instead; then there is nothing here.
  */
 export default function EarningsScreen() {
   const { api } = useAuth();
+  const { t, locale } = useT();
   const earnings = useApi<DriverEarnings>('/me/earnings');
   const { reload } = earnings;
   useRefreshOnFocus(reload);
@@ -234,7 +222,7 @@ export default function EarningsScreen() {
     setMessage(null);
     try {
       await api.request('/me/payout-account', { method: 'PUT', body: account });
-      setMessage({ tone: 'success', text: 'Guardamos tu cuenta de cobro.' });
+      setMessage({ tone: 'success', text: t.earnings.saved });
       await reload();
       setDraft(null);
     } catch (error) {
@@ -248,41 +236,38 @@ export default function EarningsScreen() {
   const receipts = useApi<DriverDebtReceipt[]>('/me/debt-receipts');
   const balances = earnings.data?.balances ?? [];
   const commission = earnings.data?.commission ?? null;
-  const pct = (rate: string) => `${Number(rate).toLocaleString('es-VE')} %`;
+  const pct = (rate: string) => `${Number(rate).toLocaleString(INTL_LOCALES[locale])} %`;
+  const money = (amount: string, currency: 'USD' | 'VES') =>
+    formatPaymentAmount(amount, currency, locale);
   return (
     <Screen refreshControl={<RefreshControl refreshing={earnings.loading} onRefresh={reload} />}>
-      <PageTitle title="Mis cobros" />
-      <Body muted>
-        En las rutas que les pagan a sus conductores (por lo general las urbanas y suburbanas), lo
-        que pagan los pasajeros de tus viajes es tuyo. La plataforma te lo transfiere a la cuenta
-        que indiques abajo.
-      </Body>
+      <PageTitle title={t.earnings.title} />
+      <Body muted>{t.earnings.intro}</Body>
       {earnings.error ? <Banner tone="error">{userMessage(earnings.error)}</Banner> : null}
       {commission ? (
         // Independent drivers (ADR-045): commission, weekly payouts and the debt limit.
         <Card>
-          <Subheading>Conduces con VTP</Subheading>
+          <Subheading>{t.earnings.driveWithVtp}</Subheading>
           <Body>
-            Comisión de VTP: {pct(commission.rate)} de cada viaje
-            {commission.next
-              ? `. Desde el ${new Date(commission.next.from).toLocaleDateString('es-VE')}: ${pct(commission.next.rate)}`
-              : ''}
-            .
+            {t.earnings.commission(
+              pct(commission.rate),
+              commission.next
+                ? new Date(commission.next.from).toLocaleDateString(INTL_LOCALES[locale])
+                : null,
+              commission.next ? pct(commission.next.rate) : null,
+            )}
           </Body>
           <Body muted>
-            Los viajes que te pagan en efectivo te dejan la comisión como deuda; los pagados con
-            paquete te los acreditamos sin ella. Cada lunes te transferimos lo que te debemos (desde{' '}
-            {formatPaymentAmount(DRIVER_PAYOUT_MINIMUM.USD, 'USD')} o{' '}
-            {formatPaymentAmount(DRIVER_PAYOUT_MINIMUM.VES, 'VES')}). Si debes más de{' '}
-            {formatPaymentAmount(DRIVER_DEBT_LIMIT.USD, 'USD')} o{' '}
-            {formatPaymentAmount(DRIVER_DEBT_LIMIT.VES, 'VES')}, no puedes conectarte hasta pagarla:
-            págala aquí abajo y repórtala.
+            {t.earnings.commissionRules(
+              money(DRIVER_PAYOUT_MINIMUM.USD, 'USD'),
+              money(DRIVER_PAYOUT_MINIMUM.VES, 'VES'),
+              money(DRIVER_DEBT_LIMIT.USD, 'USD'),
+              money(DRIVER_DEBT_LIMIT.VES, 'VES'),
+            )}
           </Body>
         </Card>
       ) : null}
-      {balances.length === 0 && !earnings.loading ? (
-        <Body muted>Todavía no tienes ventas en rutas que paguen al conductor.</Body>
-      ) : null}
+      {balances.length === 0 && !earnings.loading ? <Body muted>{t.earnings.noSales}</Body> : null}
       {(debts.data ?? []).map((debt) => (
         <PayDebt
           key={`${debt.organization.id}:${debt.currency}`}
@@ -298,72 +283,70 @@ export default function EarningsScreen() {
           <Subheading>{b.organization.name}</Subheading>
           {b.balance.startsWith('-') ? (
             <Banner tone="warning">
-              Debes {formatPaymentAmount(b.balance.slice(1), b.currency)} de comisiones.
+              {t.earnings.youOwe(money(b.balance.slice(1), b.currency))}
             </Banner>
           ) : (
-            <Body>Por cobrar: {formatPaymentAmount(b.balance, b.currency)}</Body>
+            <Body>{t.earnings.toCollect(money(b.balance, b.currency))}</Body>
           )}
           <Body muted>
-            Ganado {formatPaymentAmount(b.earned, b.currency)} · ya pagado{' '}
-            {formatPaymentAmount((Number(b.paidOut) - Number(b.pending)).toFixed(2), b.currency)}
-            {b.collected !== '0.00'
-              ? ` · pagaste de comisiones ${formatPaymentAmount(b.collected, b.currency)}`
-              : ''}
+            {t.earnings.earned(
+              money(b.earned, b.currency),
+              money((Number(b.paidOut) - Number(b.pending)).toFixed(2), b.currency),
+              b.collected !== '0.00' ? money(b.collected, b.currency) : null,
+            )}
           </Body>
           {b.pending !== '0.00' ? (
-            <Body muted>
-              En camino a tu cuenta: {formatPaymentAmount(b.pending, b.currency)} (pago semanal).
-            </Body>
+            <Body muted>{t.earnings.onItsWay(money(b.pending, b.currency))}</Body>
           ) : null}
         </Card>
       ))}
 
       {receipts.data?.length ? (
         <>
-          <Subheading>Recibos de comisiones pagadas</Subheading>
+          <Subheading>{t.earnings.receipts}</Subheading>
           {receipts.data.slice(0, 10).map((receipt) => (
             <Receipt key={receipt.id} receipt={receipt} />
           ))}
         </>
       ) : null}
 
-      <Subheading>Dónde te pagamos</Subheading>
+      <Subheading>{t.earnings.whereTitle}</Subheading>
       <Segmented
-        label="Medio"
+        label={t.earnings.method}
         options={PAYOUT_METHODS.map((method) => ({
           value: method,
-          label: PAYOUT_METHOD_LABELS[method],
+          label: t.payoutMethod[method],
         }))}
         value={account.method}
         onChange={(method) => update({ method })}
       />
       <Field
-        label={account.method === 'usdt' ? 'Red' : 'Banco'}
+        label={account.method === 'usdt' ? t.earnings.network : t.earnings.bank}
         value={account.bank}
         onChangeText={(bank) => update({ bank })}
         placeholder={account.method === 'usdt' ? 'TRC-20' : '0102 – Banco de Venezuela'}
       />
       <Field
-        label={ACCOUNT_LABEL[account.method]}
+        label={t.payoutAccountLabel[account.method]}
         value={account.account}
         onChangeText={(value) => update({ account: value })}
         keyboardType={account.method === 'usdt' ? 'default' : 'phone-pad'}
         autoCapitalize="none"
       />
       <Field
-        label="Cédula del titular"
+        label={t.earnings.holderId}
         value={account.holderId}
         onChangeText={(holderId) => update({ holderId })}
         placeholder="V-12345678"
         autoCapitalize="characters"
       />
       <Field
-        label="Nombre del titular"
+        label={t.earnings.holderName}
         value={account.holderName}
         onChangeText={(holderName) => update({ holderName })}
       />
       <Notice message={message} />
-      <Button title="Guardar cuenta" loading={busy} disabled={!complete} onPress={save} />
+      <Button title={t.earnings.save} loading={busy} disabled={!complete} onPress={save} />
     </Screen>
   );
 }

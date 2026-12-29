@@ -67,7 +67,7 @@ export const platformSettings = pgTable(
     independentCommissionRate: numeric({ precision: 5, scale: 2 }).notNull().default('0.00'),
     independentCommissionNextRate: numeric({ precision: 5, scale: 2 }),
     independentCommissionNextFrom: timestamp({ withTimezone: true }),
-    /** Platform staff must have two-step verification on to use the API (ADR-367); off for the pilot. */
+    /** Platform staff must have two-step verification on to use the API (ADR-368); off for the pilot. */
     staffMfaRequired: boolean().notNull().default(false),
     /** Low-fare detector thresholds (ADR-080). */
     lowFareRatioPercent: smallint().notNull().default(50),

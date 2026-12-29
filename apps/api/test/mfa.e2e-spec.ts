@@ -205,7 +205,7 @@ describe.runIf(expectDatabase)('Two-step verification (e2e, ADR-352)', () => {
     expect((await me(second).expect(200)).body.mfaPending).toBeUndefined();
   });
 
-  it('keeps platform staff out of everything but the set-up while an admin requires it (ADR-367)', async () => {
+  it('keeps platform staff out of everything but the set-up while an admin requires it (ADR-368)', async () => {
     const { db } = app.get(DatabaseService);
     const admin = (await newAccount()).auth;
     await db.update(users).set({ platformRole: 'admin' }).where(eq(users.id, admin.user.id));

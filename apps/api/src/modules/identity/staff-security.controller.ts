@@ -12,7 +12,7 @@ class StaffSecurityDto {
   mfaRequired!: boolean;
 }
 
-/** Admins decide whether platform staff must use two-step verification (ADR-367). */
+/** Admins decide whether platform staff must use two-step verification (ADR-368). */
 @ApiTags('admin')
 @ApiBearerAuth()
 @RequirePlatformPermission('staff.manage')
