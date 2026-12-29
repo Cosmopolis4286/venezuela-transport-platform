@@ -12,23 +12,19 @@ import {
   formatPaymentAmount,
   type CashAmount,
   type DriverVehicleAccount,
-  type SplitRule,
+  type Locale,
 } from '@vtp/shared-types';
 import { RefreshControl } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
-const money = (rows: CashAmount[]) =>
-  rows.map((r) => formatPaymentAmount(r.amount.replace('-', ''), r.currency)).join(' + ');
-
-/** «60 % del neto para el dueño» or «Cuota de US$ 15,00 por día»: what was agreed. */
-function ruleText(rule: SplitRule): string {
-  return rule.mode === 'percent'
-    ? `Acuerdo: ${Number(rule.ownerPercent)} % del neto del día para el dueño.`
-    : `Acuerdo: cuota de ${formatPaymentAmount(rule.quotaAmount ?? '0', rule.quotaCurrency ?? 'USD')} por día de trabajo para el dueño.`;
-}
+const money = (rows: CashAmount[], locale: Locale) =>
+  rows.map((r) => formatPaymentAmount(r.amount.replace('-', ''), r.currency, locale)).join(' + ');
 
 /** Where the account of one vehicle stands: what the driver owes the company, or is owed. */
 function AccountCard({ account }: { account: DriverVehicleAccount }) {
+  const { t, locale } = useT();
+  const { rule } = account;
   const owes = account.accumulated.filter((r) => Number(r.amount) < 0);
   const owed = account.accumulated.filter((r) => Number(r.amount) > 0);
   return (
@@ -38,30 +34,36 @@ function AccountCard({ account }: { account: DriverVehicleAccount }) {
       </Subheading>
       <Body muted>{account.organizationName}</Body>
       {owes.length ? (
-        <Body>Debes {money(owes)}</Body>
+        <Body>{t.account.youOwe(money(owes, locale))}</Body>
       ) : owed.length ? (
-        <Body>La empresa te debe {money(owed)}</Body>
+        <Body>{t.account.theyOwe(money(owed, locale))}</Body>
       ) : (
-        <Body>Estás al día.</Body>
+        <Body>{t.account.upToDate}</Body>
       )}
       {account.carried.length ? (
-        <Body muted>Incluye {money(account.carried)} de días anteriores sin saldar.</Body>
+        <Body muted>{t.account.carried(money(account.carried, locale))}</Body>
       ) : null}
       {account.settledThrough ? (
-        <Body muted>Cuentas saldadas hasta el {account.settledThrough}.</Body>
+        <Body muted>{t.account.settledThrough(account.settledThrough)}</Body>
       ) : null}
       {account.myAdvances.length ? (
         <>
-          <Body muted>Vales que te dieron este mes:</Body>
+          <Body muted>{t.account.advances}</Body>
           {account.myAdvances.map((a) => (
             <Body key={a.id} muted>
-              {a.givenOn} · {formatPaymentAmount(a.amount, a.currency)}
+              {a.givenOn} · {formatPaymentAmount(a.amount, a.currency, locale)}
               {a.note ? ` · ${a.note}` : ''}
             </Body>
           ))}
         </>
       ) : null}
-      <Body muted>{ruleText(account.rule)}</Body>
+      <Body muted>
+        {rule.mode === 'percent'
+          ? t.account.ruleFixed(Number(rule.ownerPercent))
+          : t.account.ruleQuota(
+              formatPaymentAmount(rule.quotaAmount ?? '0', rule.quotaCurrency ?? 'USD', locale),
+            )}
+      </Body>
     </Card>
   );
 }
@@ -72,6 +74,7 @@ function AccountCard({ account }: { account: DriverVehicleAccount }) {
  * it from the day close; the driver only reads.
  */
 export default function Account() {
+  const { t } = useT();
   const accounts = useApi<DriverVehicleAccount[]>('/me/vehicle-accounts');
   const { reload } = accounts;
   useRefreshOnFocus(async () => {
@@ -79,21 +82,14 @@ export default function Account() {
   });
   return (
     <Screen refreshControl={<RefreshControl refreshing={accounts.loading} onRefresh={reload} />}>
-      <PageTitle title="Mi cuenta con la empresa" />
-      <Body muted>
-        Lo que debes (o te deben) por los carros que manejaste este último mes, después del reparto
-        y de los vales que te dieron (los que la empresa anotó a tu nombre aparecen en cada carro).
-        La empresa salda las cuentas cuando se ponen al día.
-      </Body>
+      <PageTitle title={t.account.title} />
+      <Body muted>{t.account.intro}</Body>
       {accounts.error ? <Banner tone="error">{userMessage(accounts.error)}</Banner> : null}
       {(accounts.data ?? []).map((a) => (
         <AccountCard key={a.vehicleId} account={a} />
       ))}
       {accounts.data?.length === 0 && !accounts.loading ? (
-        <Body muted>
-          No manejaste carros con reparto acordado este mes. Si tu empresa lo configura, tu cuenta
-          aparece aquí.
-        </Body>
+        <Body muted>{t.account.none}</Body>
       ) : null}
     </Screen>
   );
