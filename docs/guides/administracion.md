@@ -1,6 +1,6 @@
 # Manual de administración de la plataforma
 
-Para el personal de VTP. El panel está en `/admin` de la web y en español. En la cabecera, junto a la campana, el botón de **tema** abre un menú con **Claro**, **Oscuro** y **Sistema** (igual que tu dispositivo, y cambia solo si el dispositivo cambia); se guarda en ese navegador y por defecto es claro. El portal de las empresas lo trae igual. Hay dos roles
+Para el personal de VTP. El panel está en `/admin` de la web y en español. En la cabecera, junto a la campana, el menú de tu cuenta (tu nombre, arriba a la derecha) trae atajos a **Seguridad** (con un aviso si aún no activas los dos pasos), **Mis avisos** y **Ayuda**, y el selector de **tema**: **Claro**, **Oscuro** o **Sistema** (igual que tu dispositivo, y cambia solo si el dispositivo cambia); se guarda en ese navegador y por defecto es claro. El menú se maneja con el teclado: flechas, Inicio, Fin y Esc. El portal de las empresas lo trae igual. Hay dos roles
 ([organizaciones](../architecture/organizations.md#personal-de-la-plataforma)):
 
 - **Revisión**: aprueba organizaciones y solicitudes KYC (con sus documentos), mantiene el
