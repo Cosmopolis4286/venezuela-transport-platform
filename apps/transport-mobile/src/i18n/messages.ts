@@ -219,6 +219,8 @@ const es = {
     take: 'Tomar esta salida',
   },
   photo: {
+    profileNote:
+      'Esta foto es solo tuya. La que ven tus pasajeros es la de conductor, que revisa tu empresa o VTP.',
     intro:
       'Tus pasajeros ven tu foto, tu nombre y la placa antes de subir: les da confianza. Tómatela de frente, con buena luz, sin lentes oscuros ni gorra. La revisa tu empresa (o VTP) antes de que la vean.',
     noCamera: 'Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.',
@@ -1072,6 +1074,8 @@ const en: Messages = {
     take: 'Take this departure',
   },
   photo: {
+    profileNote:
+      'This photo is only yours. The one your passengers see is the driver photo, which your company or VTP reviews.',
     intro:
       'Your passengers see your photo, your name and the plate before boarding: it gives them confidence. Take it facing the camera, in good light, without dark glasses or a cap. Your company (or VTP) reviews it before they see it.',
     noCamera: 'No permission to use the camera. Turn it on in the phone settings.',
@@ -1916,6 +1920,8 @@ const ptBR: Messages = {
     take: 'Pegar esta saída',
   },
   photo: {
+    profileNote:
+      'Esta foto é só sua. A que seus passageiros veem é a de motorista, que sua empresa ou a VTP revisa.',
     intro:
       'Seus passageiros veem sua foto, seu nome e a placa antes de embarcar: isso dá confiança. Tire-a de frente, com boa luz, sem óculos escuros nem boné. Sua empresa (ou a VTP) a analisa antes de eles a verem.',
     noCamera: 'Sem permissão para usar a câmera. Ative nas configurações do telefone.',

@@ -25,6 +25,7 @@ import {
   useAuth,
   useCurrentUser,
   userMessage,
+  ProfilePhotoCard,
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -34,7 +35,6 @@ import { AdvanceCard } from '@/components/advance-card';
 import { DriverLevelCard } from '@/components/driver-level-card';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
 import { DriverSummaryCard } from '@/components/driver-summary-card';
-import { ProfilePhotoCard } from '@/components/profile-photo-card';
 import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
 import { dismissFailed, useOutbox } from '@/lib/outbox-store';
 import { useKeepRoutesSaved } from '@/lib/keep-routes';
@@ -113,7 +113,18 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reloadAll()} />}
     >
       <Heading>{t.home.greeting(user.firstName ?? null)}</Heading>
-      <ProfilePhotoCard />
+      <ProfilePhotoCard
+        name={[user.firstName, user.lastName].filter(Boolean).join(' ') || (user.email ?? '')}
+        subtitle={user.email}
+      >
+        <Body muted>{t.photo.profileNote}</Body>
+        <Button
+          variant="outline"
+          icon="shield-checkmark-outline"
+          title={t.screens.photo}
+          onPress={() => router.push('/photo')}
+        />
+      </ProfilePhotoCard>
       <TermsPrompt />
       {offline ? <Banner tone="warning">{t.home.offline}</Banner> : null}
       {outbox.pending.length ? (
