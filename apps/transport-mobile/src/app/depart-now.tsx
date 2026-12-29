@@ -12,6 +12,7 @@ import {
   Segmented,
   SectionLabel,
   spacing,
+  Text,
   useApi,
   useAuth,
   useColors,
@@ -25,7 +26,7 @@ import {
 } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { isClockTime, quickTimes, scheduleDays } from '@/lib/depart-times';
 
