@@ -503,7 +503,12 @@ function RequestCard({
             </>
           )}
           <Button
+<<<<<<< HEAD
             title={t.taxi.takeRide}
+=======
+            title="Tomar el viaje"
+            size="large"
+>>>>>>> origin/main
             loading={busy}
             disabled={(!fixedFare && !amount) || !vehicle}
             onPress={() =>
@@ -518,8 +523,13 @@ function RequestCard({
         </>
       ) : (
         <Button
+<<<<<<< HEAD
           variant="secondary"
           title={t.taxi.take}
+=======
+          size="large"
+          title="Tomar"
+>>>>>>> origin/main
           disabled={busy}
           onPress={
             // One line, one vehicle and a fixed fare: nothing to choose, so one tap takes it.

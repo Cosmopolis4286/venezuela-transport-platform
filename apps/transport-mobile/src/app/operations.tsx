@@ -331,7 +331,7 @@ function CancelPanel({
       />
       <Button
         title={t.operations.cancelTitle}
-        variant="secondary"
+        variant="danger"
         loading={busy}
         disabled={!valid}
         onPress={() =>
