@@ -4812,3 +4812,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) En las solicitudes de taxi, «Tomar» y «Tomar el viaje» son botones grandes (64 pt) y «Tomar» pasa de secundario a principal: es la acción de la pantalla. (2) «Ya pagué» (cobros del conductor) es grande. (3) «Cancelar la salida» usa la variante `danger` (rojo), como las demás acciones que no se pueden deshacer.
 
 **Consecuencias.** Solo cambia el aspecto; los permisos y las confirmaciones no cambian. Sin probar en teléfono.
+
+## ADR-374 — El tema se elige en un menú
+
+**Contexto.** El botón de tema (ADR-345) rotaba entre sol, luna y monitor con cada toque: el icono mostraba el modo actual, no lo que pasaría, y «Sistema» se confundía con «Claro» porque se ven igual cuando el dispositivo está en claro.
+
+**Decisión.** El botón abre un menú «Tema» con tres opciones con nombre y explicación (Claro: siempre claro; Oscuro: siempre oscuro; Sistema: igual que tu dispositivo) y la actual marcada. Solo cambia la interfaz: la clave guardada, el valor por defecto (claro) y el script de la cabecera siguen igual. Se elimina la función `nextTheme`, que ya no se usa.
+
+**Consecuencias.** Un toque más para cambiar de tema; a cambio, se ve qué opciones hay.
