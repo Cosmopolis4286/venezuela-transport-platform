@@ -8,9 +8,27 @@ import {
   useCurrentUser,
   userMessage,
 } from '@vtp/mobile-core';
+import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { View } from 'react-native';
+
+/** An avatar needs no more than this many pixels: a 12 MP gallery photo is ~5 MB on a weak signal. */
+const PHOTO_SIDE = 720;
+
+/** Shrinks the chosen photo to a light JPEG; if that fails the original goes as it is. */
+async function lighten(asset: ImagePicker.ImagePickerAsset) {
+  try {
+    const resize = asset.width > PHOTO_SIDE ? [{ resize: { width: PHOTO_SIDE } }] : [];
+    const out = await ImageManipulator.manipulateAsync(asset.uri, resize, {
+      compress: 0.8,
+      format: ImageManipulator.SaveFormat.JPEG,
+    });
+    return { uri: out.uri, type: 'image/jpeg' };
+  } catch {
+    return { uri: asset.uri, type: asset.mimeType ?? 'image/jpeg' };
+  }
+}
 
 /** One authenticated profile photo shared by the passenger and transport apps and the web portal. */
 export function ProfilePhotoCard() {
@@ -36,11 +54,12 @@ export function ProfilePhotoCard() {
     if (!asset) return;
     setBusy(true);
     try {
+      const photo = await lighten(asset);
       const form = new FormData();
       form.append('file', {
-        uri: asset.uri,
+        uri: photo.uri,
         name: 'profile-photo.jpg',
-        type: asset.mimeType ?? 'image/jpeg',
+        type: photo.type,
       } as unknown as Blob);
       await api.request('/me/profile-photo', { method: 'PUT', form });
       await reload();

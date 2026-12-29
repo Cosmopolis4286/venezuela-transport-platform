@@ -4,7 +4,7 @@ import { Banner, Button } from './components';
 
 /**
  * A failed load with a way out: the message and a «Try again» button, so that nobody is left
- * on a dead end when the signal drops (ADR-380). Pass the resource's `reload` as `onRetry`.
+ * on a dead end when the signal drops (ADR-381). Pass the resource's `reload` as `onRetry`.
  */
 export function LoadError({
   children,
