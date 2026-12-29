@@ -4861,7 +4861,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Con la letra normal casi no cambia nada visible (algunas etiquetas de 12 pt pasan a 13). Con la letra grande el texto crece hasta el tope y las piezas fijas no se desbordan. Sin probar en teléfono: hay que revisar con la letra del sistema al máximo, sobre todo en asientos, pestañas del inicio y barra de abajo.
 
-## ADR-380 — App de transportistas en 3 idiomas, undécima tanda: credencial, «Hoy voy a…» y calificar al pasajero
+## ADR-380 — «Voy saliendo» más claro: rutas en tarjetas, puestos con botones y resumen
+
+**Contexto.** La pantalla de ADR-056 elegía la ruta con chips que se cortaban con nombres largos, los puestos con una fila de números, y cuando la empresa no había habilitado rutas mostraba solo un aviso gris sin salida.
+
+**Decisión.** Cada ruta es una tarjeta seleccionable («origen → destino», empresa y nombre; si hay una sola, se muestra sin selección). Los puestos se eligen con un selector − / + (1 a `DRIVER_DEPARTURE_MAX_SEATS`). Antes del botón hay un resumen (ruta, día y hora, puestos y que los pasajeros reservan al momento). Sin rutas habilitadas, un estado vacío explica qué hacer y ofrece **Salidas libres** y **Ayuda y soporte**. Textos nuevos en es/en/pt-BR; la API y las reglas no cambian.
+
+**Consecuencias.** Sin cambios de API. No se recuerda la última ruta ni los últimos puestos entre sesiones. Pantalla no probada en un teléfono.
+
+## ADR-381 — App de transportistas en 3 idiomas, undécima tanda: credencial, «Hoy voy a…» y calificar al pasajero
 
 **Contexto.** Siguen las tandas de ADR-348 a 378.
 

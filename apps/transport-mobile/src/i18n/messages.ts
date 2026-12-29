@@ -185,9 +185,19 @@ const es = {
   departNow: {
     intro:
       'Publica tu salida: los pasajeros la ven y reservan al momento, con la tarifa de la ruta. Tú quedas como conductor.',
-    noRoutes:
-      'Tu empresa todavía no permite publicar salidas en sus rutas. Pídeselo a tu despachador.',
+    emptyTitle: 'Aún no puedes publicar salidas',
+    emptyHint:
+      'Tu empresa debe habilitarte una ruta. Pídeselo a tu despachador; mientras, mira las salidas libres que puedes tomar.',
+    seeOpen: 'Ver salidas libres',
+    getHelp: 'Ayuda y soporte',
     route: '1. Ruta (sector)',
+    summary: 'Así quedará tu salida',
+    summaryWhen: (day: string, time: string) => `${day}, ${time}`,
+    summarySeats: (n: number) => `${n} ${n === 1 ? 'puesto libre' : 'puestos libres'}`,
+    summaryHint: 'Los pasajeros la ven y reservan al momento, con la tarifa de la ruta.',
+    fewer: 'Un puesto menos',
+    more: 'Un puesto más',
+    max: (n: number) => `Máximo ${n}`,
     day: '2. ¿Qué día sales?',
     clock: '3. ¿A qué hora sales? (HH:MM)',
     clockHint: 'Hora del terminal de salida, por ejemplo 07:00.',
@@ -968,9 +978,19 @@ const en: Messages = {
   departNow: {
     intro:
       'Publish your departure: passengers see it and book right away, at the route fare. You are the driver.',
-    noRoutes:
-      'Your company does not allow publishing departures on its routes yet. Ask your dispatcher.',
+    emptyTitle: 'You cannot publish departures yet',
+    emptyHint:
+      'Your company has to enable a route for you. Ask your dispatcher; meanwhile, see the open departures you can take.',
+    seeOpen: 'See open departures',
+    getHelp: 'Help and support',
     route: '1. Route (area)',
+    summary: 'This is how your departure will look',
+    summaryWhen: (day, time) => `${day}, ${time}`,
+    summarySeats: (n) => `${n} free ${n === 1 ? 'seat' : 'seats'}`,
+    summaryHint: 'Passengers see it and book right away, at the route fare.',
+    fewer: 'One seat less',
+    more: 'One seat more',
+    max: (n) => `Up to ${n}`,
     day: '2. Which day do you leave?',
     clock: '3. What time do you leave? (HH:MM)',
     clockHint: 'Time at the departure terminal, for example 07:00.',
@@ -1742,9 +1762,19 @@ const ptBR: Messages = {
   departNow: {
     intro:
       'Publique sua saída: os passageiros a veem e reservam na hora, com a tarifa da rota. Você fica como motorista.',
-    noRoutes:
-      'Sua empresa ainda não permite publicar saídas em suas rotas. Peça ao seu despachante.',
+    emptyTitle: 'Você ainda não pode publicar saídas',
+    emptyHint:
+      'Sua empresa precisa habilitar uma rota para você. Peça ao seu despachante; enquanto isso, veja as saídas livres que você pode pegar.',
+    seeOpen: 'Ver saídas livres',
+    getHelp: 'Ajuda e suporte',
     route: '1. Rota (setor)',
+    summary: 'Assim ficará sua saída',
+    summaryWhen: (day, time) => `${day}, ${time}`,
+    summarySeats: (n) => `${n} ${n === 1 ? 'lugar livre' : 'lugares livres'}`,
+    summaryHint: 'Os passageiros a veem e reservam na hora, com a tarifa da rota.',
+    fewer: 'Um lugar a menos',
+    more: 'Um lugar a mais',
+    max: (n) => `No máximo ${n}`,
     day: '2. Em que dia você sai?',
     clock: '3. Que horas você sai? (HH:MM)',
     clockHint: 'Horário do terminal de saída, por exemplo 07:00.',
