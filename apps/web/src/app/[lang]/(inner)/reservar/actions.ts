@@ -52,7 +52,12 @@ export async function reserveSeats(_state: FormState, form: FormData): Promise<F
   } catch (error) {
     return checkoutFailure(error, locale, { failed: t.failed, expired: t.sessionExpired });
   }
-  redirect(`/${localeSegment(locale)}/reserva/${booking.id}`);
+  // The portal's own booking page when the person booked from inside it (ADR-380).
+  redirect(
+    form.get('portal') === '1'
+      ? `/portal/bookings/${booking.id}`
+      : `/${localeSegment(locale)}/reserva/${booking.id}`,
+  );
 }
 
 /**
