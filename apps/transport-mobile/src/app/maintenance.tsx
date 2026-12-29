@@ -15,39 +15,43 @@ import {
 } from '@vtp/mobile-core';
 import {
   MAINTENANCE_DEFAULTS,
-  MAINTENANCE_KIND_LABELS,
   MAINTENANCE_KINDS,
   type MaintenanceItem,
   type MaintenanceKind,
+  type Locale,
   type MaintenanceOverview,
+  INTL_LOCALES,
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
+import { MESSAGES } from '@/i18n/messages';
+import { useT } from '@/i18n/use-t';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 const TONE = { ok: 'success', soon: 'warning', overdue: 'danger' } as const;
-const STATUS_LABEL = { ok: 'Al día', soon: 'Ya casi', overdue: 'Vencido' } as const;
 
 /** How far it is, in the words a driver uses. */
-function whenText(item: MaintenanceItem): string {
+function whenText(item: MaintenanceItem, locale: Locale): string {
+  const t = MESSAGES[locale].maintenance;
+  const intl = INTL_LOCALES[locale];
   const parts: string[] = [];
   if (item.daysLeft !== null) {
     parts.push(
       item.daysLeft < 0
-        ? `pasó hace ${-item.daysLeft} días`
+        ? t.daysAgo(-item.daysLeft)
         : item.daysLeft === 0
-          ? 'toca hoy'
-          : `faltan ${item.daysLeft} días`,
+          ? t.today
+          : t.daysLeft(item.daysLeft),
     );
   }
   if (item.kmLeft !== null) {
     parts.push(
       item.kmLeft < 0
-        ? `pasaste ${(-item.kmLeft).toLocaleString('es-VE')} km`
-        : `faltan ${item.kmLeft.toLocaleString('es-VE')} km`,
+        ? t.kmOver((-item.kmLeft).toLocaleString(intl))
+        : t.kmLeft(item.kmLeft.toLocaleString(intl)),
     );
   } else if (item.dueKm !== null) {
-    parts.push(`toca a los ${item.dueKm.toLocaleString('es-VE')} km (anota tu kilometraje)`);
+    parts.push(t.dueAt(item.dueKm.toLocaleString(intl)));
   }
   return parts.join(' · ');
 }
@@ -55,6 +59,8 @@ function whenText(item: MaintenanceItem): string {
 /** Maintenance reminders of the driver's car (ADR-075): by date and by kilometres. */
 export default function Maintenance() {
   const { api } = useAuth();
+  const { t, locale } = useT();
+  const intl = INTL_LOCALES[locale];
   const overview = useApi<MaintenanceOverview>('/me/maintenance');
   const { reload } = overview;
   useRefreshOnFocus(reload);
@@ -86,30 +92,27 @@ export default function Maintenance() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={overview.loading} onRefresh={reload} />}>
-      <PageTitle title="Mi carro" />
-      <Body muted>
-        Anota cuándo hiciste cada cosa y te avisamos antes de que toque. Un carro parado no gana.
-        Solo tú lo ves.
-      </Body>
+      <PageTitle title={t.maintenance.title} />
+      <Body muted>{t.maintenance.intro}</Body>
       {overview.error ? <Banner tone="error">{userMessage(overview.error)}</Banner> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
       <Card>
-        <Subheading>Mi kilometraje</Subheading>
+        <Subheading>{t.maintenance.odometer}</Subheading>
         <Body>
           {overview.data?.odometerKm !== null && overview.data?.odometerKm !== undefined
-            ? `${overview.data.odometerKm.toLocaleString('es-VE')} km`
-            : 'Todavía no lo has anotado.'}
+            ? `${overview.data.odometerKm.toLocaleString(intl)} km`
+            : t.maintenance.noOdometer}
         </Body>
         <Field
-          label="Kilometraje del tablero"
+          label={t.maintenance.odometerField}
           value={odometer}
           onChangeText={setOdometer}
           keyboardType="number-pad"
         />
         <Button
           variant="secondary"
-          title="Actualizar"
+          title={t.maintenance.update}
           loading={busy}
           disabled={whole(odometer) === undefined}
           onPress={() =>
@@ -124,14 +127,16 @@ export default function Maintenance() {
       {(overview.data?.items ?? []).map((item) => (
         <Card key={item.id}>
           <Subheading>{item.name}</Subheading>
-          <Badge label={STATUS_LABEL[item.status]} tone={TONE[item.status]} />
-          <Body>{whenText(item) || 'Sin fecha ni kilometraje de control.'}</Body>
+          <Badge label={t.maintenance.status[item.status]} tone={TONE[item.status]} />
+          <Body>{whenText(item, locale) || t.maintenance.noDates}</Body>
           <Body muted>
-            Última vez: {item.lastDoneOn}
-            {item.lastDoneKm !== null ? ` · ${item.lastDoneKm.toLocaleString('es-VE')} km` : ''}
+            {t.maintenance.lastDone(
+              item.lastDoneOn,
+              item.lastDoneKm !== null ? item.lastDoneKm.toLocaleString(intl) : null,
+            )}
           </Body>
           <Button
-            title="Ya lo hice"
+            title={t.maintenance.done}
             loading={busy}
             onPress={() =>
               void run(() =>
@@ -141,7 +146,7 @@ export default function Maintenance() {
           />
           <Button
             variant="link"
-            title="Quitar"
+            title={t.maintenance.remove}
             onPress={() =>
               void run(() => api.request(`/me/maintenance/${item.id}`, { method: 'DELETE' }))
             }
@@ -150,42 +155,38 @@ export default function Maintenance() {
       ))}
 
       <Card>
-        <Subheading>Agregar un aviso</Subheading>
+        <Subheading>{t.maintenance.add}</Subheading>
         <Segmented
-          label="Qué es"
-          options={MAINTENANCE_KINDS.map((k) => ({ value: k, label: MAINTENANCE_KIND_LABELS[k] }))}
+          label={t.maintenance.what}
+          options={MAINTENANCE_KINDS.map((k) => ({ value: k, label: t.maintenanceKind[k] }))}
           value={kind}
           onChange={setKind}
         />
         {kind === 'other' ? (
-          <Field label="Nombre" value={name} onChangeText={setName} maxLength={60} />
+          <Field label={t.maintenance.name} value={name} onChangeText={setName} maxLength={60} />
         ) : (
           <Body muted>
-            Te avisamos cada{' '}
-            {[
-              defaults.everyDays ? `${defaults.everyDays} días` : null,
-              defaults.everyKm ? `${defaults.everyKm.toLocaleString('es-VE')} km` : null,
-            ]
-              .filter(Boolean)
-              .join(' o ')}
-            . Puedes cambiarlo abajo.
+            {t.maintenance.weTell(
+              defaults.everyDays ? t.maintenance.days(defaults.everyDays) : null,
+              defaults.everyKm ? `${defaults.everyKm.toLocaleString(intl)} km` : null,
+            )}
           </Body>
         )}
         <Field
-          label="Cada cuántos días (opcional)"
+          label={t.maintenance.everyDays}
           value={everyDays}
           onChangeText={setEveryDays}
           keyboardType="number-pad"
         />
         <Field
-          label="Cada cuántos km (opcional)"
+          label={t.maintenance.everyKm}
           value={everyKm}
           onChangeText={setEveryKm}
           keyboardType="number-pad"
         />
-        <Body muted>Lo marcamos como hecho hoy; si fue antes, tócalo luego en «Ya lo hice».</Body>
+        <Body muted>{t.maintenance.markedToday}</Body>
         <Button
-          title="Agregar"
+          title={t.maintenance.addButton}
           loading={busy}
           disabled={!canAdd}
           onPress={() =>

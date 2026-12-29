@@ -18,7 +18,6 @@ import {
 } from '@vtp/mobile-core';
 import {
   ROAD_REPORT_CATEGORIES,
-  ROAD_REPORT_CATEGORY_LABELS,
   ROAD_REPORT_NOTE_MAX,
   ROAD_REPORT_PLACE_MAX,
   type DriverRouteOption,
@@ -30,6 +29,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { useT } from '@/i18n/use-t';
 
 /**
  * Estado de las vías (ADR-128, ADR-135): the driver sees what others report, confirms
@@ -39,6 +39,7 @@ import { ActivityIndicator } from 'react-native';
  */
 export default function RoadsScreen() {
   const { api } = useAuth();
+  const { t } = useT();
   const toast = useToast();
   const list = useApi<RoadReport[]>('/me/road-reports');
   const [busy, setBusy] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export default function RoadsScreen() {
     setBusy(report.id);
     try {
       await api.request(`/me/road-reports/${report.id}/evidence`, { method: 'DELETE' });
-      toast.show('Foto eliminada.', 'success');
+      toast.show(t.roads.photoRemoved, 'success');
       list.reload();
     } catch (e) {
       toast.show(userMessage(e), 'error');
@@ -60,7 +61,7 @@ export default function RoadsScreen() {
     setBusy(report.id);
     try {
       await api.request(`/me/road-reports/${report.id}/confirm`, { body: { kind } });
-      toast.show('Gracias por confirmar.', 'success');
+      toast.show(t.roads.thanks, 'success');
       list.reload();
     } catch (e) {
       toast.show(userMessage(e), 'error');
@@ -71,45 +72,40 @@ export default function RoadsScreen() {
 
   return (
     <Screen>
-      <PageTitle title="Estado de las vías" />
-      <Body muted>
-        Lo que reportan otras personas en los caminos. Lo «Sin verificar» todavía no lo confirma el
-        equipo: tómalo como aviso.
-      </Body>
+      <PageTitle title={t.roads.title} />
+      <Body muted>{t.roads.intro}</Body>
       {list.loading && !list.data ? <ActivityIndicator /> : null}
       {list.error && !list.data ? <Banner tone="error">{list.error.userMessage}</Banner> : null}
-      {list.data?.length === 0 ? <Body muted>No hay reportes activos.</Body> : null}
+      {list.data?.length === 0 ? <Body muted>{t.roads.none}</Body> : null}
       {list.data?.map((report) => (
         <Card key={report.id}>
-          <Subheading>{ROAD_REPORT_CATEGORY_LABELS[report.category]}</Subheading>
+          <Subheading>{t.roadCategory[report.category]}</Subheading>
           <Badge
-            label={report.status === 'verified' ? 'Verificado' : 'Sin verificar'}
+            label={report.status === 'verified' ? t.roads.verified : t.roads.unverified}
             tone={report.status === 'verified' ? 'success' : 'neutral'}
           />
           <Body>{report.place}</Body>
           {report.routeName ? <Body muted>{report.routeName}</Body> : null}
           {report.note ? <Body muted>{report.note}</Body> : null}
-          <Body muted>
-            {report.stillThere} dicen que sigue así · {report.cleared} dicen que ya pasó
-          </Body>
+          <Body muted>{t.roads.votes(report.stillThere, report.cleared)}</Body>
           {report.mine ? <EvidenceUpload reportId={report.id} onUploaded={list.reload} /> : null}
           {report.mine && report.hasEvidence ? (
             <Button
               variant="link"
-              title="Quitar la foto"
+              title={t.roads.removePhoto}
               loading={busy === report.id}
               onPress={() => void removePhoto(report)}
             />
           ) : null}
           <Button
             variant={report.myConfirmation === 'still_there' ? 'primary' : 'secondary'}
-            title="Sigue así"
+            title={t.roads.stillThere}
             loading={busy === report.id}
             onPress={() => void confirm(report, 'still_there')}
           />
           <Button
             variant={report.myConfirmation === 'cleared' ? 'primary' : 'secondary'}
-            title="Ya pasó"
+            title={t.roads.cleared}
             loading={busy === report.id}
             onPress={() => void confirm(report, 'cleared')}
           />
@@ -122,6 +118,7 @@ export default function RoadsScreen() {
 
 function ReportForm({ onSent }: { onSent: () => void }) {
   const { api } = useAuth();
+  const { t } = useT();
   const toast = useToast();
   const routes = useApi<DriverRouteOption[]>('/me/driving/routes');
   const [category, setCategory] = useState<RoadReportCategory>('bad_road');
@@ -146,10 +143,10 @@ function ReportForm({ onSent }: { onSent: () => void }) {
             });
             coords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
           } else {
-            toast.show('No pudimos usar tu ubicación; el reporte va sin ella.', 'info');
+            toast.show(t.roads.noLocation, 'info');
           }
         } catch {
-          toast.show('No pudimos usar tu ubicación; el reporte va sin ella.', 'info');
+          toast.show(t.roads.noLocation, 'info');
         }
       }
       await api.request('/me/road-reports', {
@@ -161,7 +158,7 @@ function ReportForm({ onSent }: { onSent: () => void }) {
           ...(coords ?? {}),
         },
       });
-      toast.show('Reporte enviado. Lo revisa el equipo.', 'success');
+      toast.show(t.roads.sent, 'success');
       setPlace('');
       setNote('');
       onSent();
@@ -174,24 +171,24 @@ function ReportForm({ onSent }: { onSent: () => void }) {
 
   return (
     <Card>
-      <Subheading>Reportar un problema</Subheading>
+      <Subheading>{t.roads.report}</Subheading>
       <Segmented
-        label="¿Qué pasa?"
+        label={t.roads.whatHappens}
         options={ROAD_REPORT_CATEGORIES.map((value) => ({
           value,
-          label: ROAD_REPORT_CATEGORY_LABELS[value],
+          label: t.roadCategory[value],
         }))}
         value={category}
         onChange={setCategory}
       />
       <Field
-        label="¿Dónde es? (ej. puente sobre el río, vía a Upata)"
+        label={t.roads.where}
         value={place}
         onChangeText={setPlace}
         maxLength={ROAD_REPORT_PLACE_MAX}
       />
       <Field
-        label="Detalle (opcional)"
+        label={t.roads.detail}
         value={note}
         onChangeText={setNote}
         multiline
@@ -199,9 +196,9 @@ function ReportForm({ onSent }: { onSent: () => void }) {
       />
       {routes.data?.length ? (
         <Segmented
-          label="Ruta afectada (opcional)"
+          label={t.roads.route}
           options={[
-            { value: '', label: 'Ninguna' },
+            { value: '', label: t.roads.noRoute },
             ...routes.data.map((r) => ({ value: r.id, label: `${r.from.name} → ${r.to.name}` })),
           ]}
           value={routeId}
@@ -210,15 +207,15 @@ function ReportForm({ onSent }: { onSent: () => void }) {
       ) : null}
       <Segmented
         options={[
-          { value: 'yes', label: 'Incluir mi ubicación' },
-          { value: 'no', label: 'Sin ubicación' },
+          { value: 'yes', label: t.roads.withLocation },
+          { value: 'no', label: t.roads.withoutLocation },
         ]}
         value={withGps ? 'yes' : 'no'}
         onChange={(value) => setWithGps(value === 'yes')}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Button
-        title="Enviar reporte"
+        title={t.roads.send}
         loading={busy}
         disabled={place.trim().length < 3}
         onPress={() => void send()}
@@ -230,6 +227,7 @@ function ReportForm({ onSent }: { onSent: () => void }) {
 /** Adjunta evidencia privada; mantiene la foto seleccionada para reintentar si falla la red. */
 function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded: () => void }) {
   const { api } = useAuth();
+  const { t } = useT();
   const toast = useToast();
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -250,12 +248,12 @@ function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded
     try {
       const fitted = await prepareEvidencePhoto(selected.uri);
       if (!fitted) {
-        setError('No pudimos reducir la foto lo suficiente. Elige otra.');
+        setError(t.roads.photoTooBig);
         return;
       }
       setPhoto(fitted.uri);
     } catch {
-      setError('No pudimos leer esa foto. Elige otra.');
+      setError(t.roads.photoUnreadable);
     } finally {
       setBusy(false);
     }
@@ -276,10 +274,10 @@ function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded
           } as unknown as Blob);
           return api.request(`/me/road-reports/${reportId}/evidence`, { method: 'PUT', form });
         },
-        { onRetry: (attempt) => toast.show(`Sin señal, reintentando (${attempt})…`, 'info') },
+        { onRetry: (attempt) => toast.show(t.roads.retrying(attempt), 'info') },
       );
       setPhoto(null);
-      toast.show('Foto adjuntada. El equipo la revisará.', 'success');
+      toast.show(t.roads.photoAttached, 'success');
       onUploaded();
     } catch (e) {
       setError(userMessage(e));
@@ -290,17 +288,17 @@ function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded
 
   return (
     <Card>
-      <Subheading>Foto del problema</Subheading>
-      <Body muted>
-        La foto se reduce sola para enviarse con poca señal · privada hasta la verificación.
-      </Body>
+      <Subheading>{t.roads.photo}</Subheading>
+      <Body muted>{t.roads.photoHint}</Body>
       <Button
         variant="secondary"
-        title={photo ? 'Cambiar foto' : 'Elegir foto'}
+        title={photo ? t.roads.changePhoto : t.roads.choosePhoto}
         onPress={() => void choose()}
         disabled={busy}
       />
-      {photo ? <Button title="Enviar foto" loading={busy} onPress={() => void upload()} /> : null}
+      {photo ? (
+        <Button title={t.roads.sendPhoto} loading={busy} onPress={() => void upload()} />
+      ) : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
     </Card>
   );

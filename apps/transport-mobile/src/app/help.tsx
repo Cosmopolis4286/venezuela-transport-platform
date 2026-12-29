@@ -1,13 +1,8 @@
 import { Body, Button, Card, PageTitle, Screen, Subheading, useApi } from '@vtp/mobile-core';
-import {
-  HELP_SUGGESTION_MESSAGE,
-  helpSteps,
-  whatsappLink,
-  type HelpEntry,
-  type SupportContact,
-} from '@vtp/shared-types';
+import { helpSteps, whatsappLink, type HelpEntry, type SupportContact } from '@vtp/shared-types';
 import { useState } from 'react';
 import { Linking } from 'react-native';
+import { useT } from '@/i18n/use-t';
 
 /** A card that opens and closes on tap. */
 function Fold({ title, children }: { title: string; children: React.ReactNode }) {
@@ -26,28 +21,26 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
 
 /** Help center (ADR-171): questions, guides, news and support, from `@vtp/shared-types`. */
 export default function HelpScreen() {
+  const { t, locale } = useT();
   const support = useApi<SupportContact>('/support', { auth: false });
-  const help = useApi<HelpEntry[]>('/help?audience=driver&locale=es', { auth: false });
+  const help = useApi<HelpEntry[]>(`/help?audience=driver&locale=${locale}`, { auth: false });
   const entries = help.data ?? [];
   const number = support.data?.whatsapp;
   const open = (text: string) => void Linking.openURL(whatsappLink(number!, text));
   return (
     <Screen>
-      <PageTitle title="Ayuda y soporte" subtitle="Preguntas, guías y cómo hablar con nosotros" />
+      <PageTitle title={t.help.title} subtitle={t.help.subtitle} />
       {number ? (
         <Card>
-          <Button
-            title="Escribir a soporte por WhatsApp"
-            onPress={() => open('Hola, necesito ayuda con la app VTP.')}
-          />
+          <Button title={t.help.whatsapp} onPress={() => open(t.help.hello)} />
           <Button
             variant="secondary"
-            title="Enviar una sugerencia"
-            onPress={() => open(HELP_SUGGESTION_MESSAGE)}
+            title={t.help.suggest}
+            onPress={() => open(t.help.suggestion)}
           />
         </Card>
       ) : null}
-      <Subheading>Preguntas frecuentes</Subheading>
+      <Subheading>{t.help.faq}</Subheading>
       {entries
         .filter((entry) => entry.kind === 'faq')
         .map((entry) => (
@@ -55,7 +48,7 @@ export default function HelpScreen() {
             <Body>{entry.body}</Body>
           </Fold>
         ))}
-      <Subheading>Guías</Subheading>
+      <Subheading>{t.help.guides}</Subheading>
       {entries
         .filter((entry) => entry.kind === 'guide')
         .map((entry) => (
@@ -67,7 +60,7 @@ export default function HelpScreen() {
             ))}
           </Fold>
         ))}
-      <Subheading>Novedades</Subheading>
+      <Subheading>{t.help.news}</Subheading>
       {entries
         .filter((entry) => entry.kind === 'news')
         .map((entry) => (
