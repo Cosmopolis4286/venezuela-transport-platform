@@ -4852,3 +4852,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traducen `help`, `roads` y `maintenance`. La ayuda pide al API los textos en el idioma elegido (`/help?locale=`; sin traducción cae a español) y el mensaje de WhatsApp sale del diccionario. Las categorías de reportes de vías y los tipos de mantenimiento, que en `shared-types` solo existen en español, pasan al diccionario de la app.
 
 **Consecuencias.** Los nombres de los avisos ya creados (`item.name`) y los reportes de vías los escribe el API/la gente y no se traducen. Quedan en español el escáner de vehículo, ubicación, solicitud y credencial, y los textos de `AnnounceCard` y `RatePassengerCard`. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-379 — «Voy saliendo» más claro: rutas en tarjetas, puestos con botones y resumen
+
+**Contexto.** La pantalla de ADR-056 elegía la ruta con chips que se cortaban con nombres largos, los puestos con una fila de números, y cuando la empresa no había habilitado rutas mostraba solo un aviso gris sin salida.
+
+**Decisión.** Cada ruta es una tarjeta seleccionable («origen → destino», empresa y nombre; si hay una sola, se muestra sin selección). Los puestos se eligen con un selector − / + (1 a `DRIVER_DEPARTURE_MAX_SEATS`). Antes del botón hay un resumen (ruta, día y hora, puestos y que los pasajeros reservan al momento). Sin rutas habilitadas, un estado vacío explica qué hacer y ofrece **Salidas libres** y **Ayuda y soporte**. Textos nuevos en es/en/pt-BR; la API y las reglas no cambian.
+
+**Consecuencias.** Sin cambios de API. No se recuerda la última ruta ni los últimos puestos entre sesiones. Pantalla no probada en un teléfono.

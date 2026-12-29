@@ -137,9 +137,11 @@ Si sales a un lugar que no aparece al buscar, en el portal (**Conducir → Mi lo
 
 ### Voy saliendo
 
-Si tu empresa lo permite en una ruta, toca **Voy saliendo** en **Trabajo**: elige la ruta (tu sector),
-a qué hora sales (ya, en 10, 20, 30… minutos) y cuántos puestos tienes libres, y toca **Publicar
-salida**. Los pasajeros la ven y reservan al momento, y tú quedas como conductor: la abres como
+Si tu empresa lo permite en una ruta, toca **Voy saliendo** en **Trabajo**: elige la ruta (tu sector,
+en una tarjeta con su empresa), a qué hora sales (ya, en 10, 20, 30… minutos) y cuántos puestos
+tienes libres con los botones **−** y **+**. Antes de publicar ves un resumen de cómo quedará tu
+salida; toca **Publicar salida**. Si tu empresa aún no te habilitó ninguna ruta, la pantalla te lo
+dice y te lleva a **Salidas libres** o a **Ayuda y soporte**. Los pasajeros la ven y reservan al momento, y tú quedas como conductor: la abres como
 cualquier viaje. Si necesitas cambiarla o cancelarla, avísale a tu despachador.
 
 ### Mapa en vivo
