@@ -19,26 +19,35 @@ export function noticeData(notice: InboxNotice): Record<string, unknown> {
  */
 type Row = { kind: 'day'; key: string; label: string } | { kind: 'notice'; notice: InboxNotice };
 
-/** «Today», «yesterday» or the date, in the language of the app (Intl does the words). */
-function dayLabel(iso: string, locale: string): string {
+/**
+ * «Today», «yesterday» or the date, in the language of the app. The two words come from our
+ * dictionaries: Hermes (Android) has no `Intl.RelativeTimeFormat` and it crashed the screen.
+ */
+function dayLabel(
+  iso: string,
+  locale: string,
+  words: { today: string; yesterday: string },
+): string {
   const day = new Date(iso);
   const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diff = Math.round((start(new Date()) - start(day)) / 86_400_000);
-  if (diff === 0 || diff === 1) {
-    const word = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-diff, 'day');
-    return word.charAt(0).toUpperCase() + word.slice(1);
-  }
+  if (diff === 0) return words.today;
+  if (diff === 1) return words.yesterday;
   return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(
     day,
   );
 }
 
 /** The notices in a flat list with a header row before each new day. */
-function withDays(items: readonly InboxNotice[], locale: string): Row[] {
+function withDays(
+  items: readonly InboxNotice[],
+  locale: string,
+  words: { today: string; yesterday: string },
+): Row[] {
   const rows: Row[] = [];
   let last = '';
   for (const notice of items) {
-    const label = dayLabel(notice.createdAt, locale);
+    const label = dayLabel(notice.createdAt, locale, words);
     if (label !== last) {
       rows.push({ kind: 'day', key: `${label}-${notice.id}`, label });
       last = label;
@@ -72,7 +81,7 @@ export function NoticeCenter({
     setRefreshing(false);
   }, [reload]);
   const items = inbox?.items ?? [];
-  const rows = withDays(items, locale);
+  const rows = withDays(items, locale, core.notices);
   return (
     <ListScreen
       data={rows}
