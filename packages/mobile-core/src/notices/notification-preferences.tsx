@@ -6,12 +6,13 @@ import type {
   PushApp,
 } from '@vtp/shared-types';
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { userMessage } from '../api/errors';
 import { useApi } from '../api/use-api';
 import { useAuth } from '../auth/auth-context';
 import { useI18n } from '../i18n/i18n-context';
 import { Banner, Body, Button, Card, Subheading } from '../ui/components';
+import { Text } from '../ui/text';
 
 /**
  * "Avisos" (ADR-158): turns whole groups of notices on or off, by channel. Safety notices and

@@ -12,6 +12,7 @@ import {
   useAuth,
   useColors,
   userMessage,
+  Text,
 } from '@vtp/mobile-core';
 import {
   TAXI_DIRECTIONS,
@@ -21,7 +22,7 @@ import {
 } from '@vtp/shared-types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 import { ShareLocation, type Coordinates } from '@/components/share-location';
 import { StretchRideForm } from '@/components/stretch-ride-form';
 import { parseLastStretch } from '@/lib/last-stretch';

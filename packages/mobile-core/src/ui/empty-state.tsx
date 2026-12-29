@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Button } from './components';
 import { spacing, useColors } from './theme';
+import { Text } from './text';
 
 /**
  * An empty list that says what it is and what to do next: an icon, a title, a line of help and,
