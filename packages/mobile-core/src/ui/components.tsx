@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type TextInputProps,
@@ -19,6 +18,7 @@ import { useI18n } from '../i18n/i18n-context';
 import { defaultMaxLength, sanitizerFor, type FieldMask } from './input-rules';
 import { CardReveal, PressableScale } from './motion';
 import { cardRadius, radius, spacing, useColors, useShadow } from './theme';
+import { FONT_SCALE_MAX, Text } from './text';
 
 /** Scrollable page that keeps inputs above the keyboard. */
 export function Screen({
@@ -189,6 +189,7 @@ export function Field({
   const control = (
     <TextInput
       accessibilityLabel={label}
+      maxFontSizeMultiplier={FONT_SCALE_MAX}
       placeholderTextColor={colors.muted}
       style={[
         styles.input,
@@ -428,7 +429,9 @@ export function Badge({
   }[tone];
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
-      <Text style={[styles.badgeText, { color: foreground }]}>{label}</Text>
+      <Text rigid style={[styles.badgeText, { color: foreground }]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -471,6 +474,7 @@ export function Segmented<T extends string>({
               style={[styles.tab, selected ? [shadow, { backgroundColor: colors.card }] : null]}
             >
               <Text
+                rigid
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}
@@ -532,7 +536,7 @@ export function SectionLabel({ children }: { children: ReactNode }) {
       accessibilityRole="header"
       style={{
         color: colors.muted,
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '700',
         letterSpacing: 0.6,
         textTransform: 'uppercase',
@@ -707,7 +711,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  badgeText: { fontSize: 12, fontWeight: '700' },
+  badgeText: { fontSize: 13, fontWeight: '700' },
   segmented: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tabsTrack: { flexDirection: 'row', borderRadius: 14, padding: 4, gap: 4 },
   tab: {

@@ -16,6 +16,7 @@ import {
   userMessage,
   EmptyState,
   SkeletonList,
+  Text,
 } from '@vtp/mobile-core';
 import {
   daysBetween,
@@ -33,7 +34,7 @@ import {
 } from '@vtp/shared-types';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, Text, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { useRateText } from '@/components/price-breakdown';
 import { LoadError } from '@/components/load-error';
 import { TripMap } from '@/components/trip-map';

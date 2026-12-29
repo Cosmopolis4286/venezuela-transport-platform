@@ -1,7 +1,7 @@
-import { Body, Card, Segmented, Subheading, useApi, useColors } from '@vtp/mobile-core';
+import { Body, Card, Segmented, Subheading, useApi, useColors, Text } from '@vtp/mobile-core';
 import { DRIVER_SUMMARY_DAYS, type DriverSummary } from '@vtp/shared-types';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { barHeights, summaryLine } from '@/lib/driver-summary';
 
 /** What the driver did in the last 7 or 30 days: trips and rides per day (ADR-151). */
@@ -46,7 +46,7 @@ export function DriverSummaryCard() {
               ))}
             </View>
           ) : null}
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>
             {data.from.slice(8)}/{data.from.slice(5, 7)} – {data.to.slice(8)}/{data.to.slice(5, 7)}
           </Text>
         </>

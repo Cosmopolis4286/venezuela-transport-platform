@@ -1,6 +1,6 @@
-import { useColors } from '@vtp/mobile-core';
+import { useColors, Text } from '@vtp/mobile-core';
 import { effectiveBody, effectiveDriver, seatGrid, type TripAvailability } from '@vtp/shared-types';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
 /** How round the nose of each vehicle is and how far the first row sits from the windshield. */
@@ -130,6 +130,7 @@ export function SeatMap({
                           ]}
                         >
                           <Text
+                            rigid
                             style={{
                               fontSize: 13,
                               fontWeight: '700',
@@ -162,7 +163,7 @@ export function SeatMap({
         ).map(([key, fill, line, label]) => (
           <View key={key} style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: fill, borderColor: line }]} />
-            <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>{label}</Text>
           </View>
         ))}
       </View>

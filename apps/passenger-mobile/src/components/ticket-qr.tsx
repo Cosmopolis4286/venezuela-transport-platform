@@ -1,8 +1,8 @@
-import { Button } from '@vtp/mobile-core';
+import { Button, Text } from '@vtp/mobile-core';
 import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
-import { Modal, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { QrCode } from '@/components/qr-code';
 import { useT } from '@/i18n/use-t';

@@ -8,10 +8,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Animated, Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banner } from './components';
 import { radius, spacing, useColors } from './theme';
+import { Text } from './text';
 
 export type ToastTone = 'success' | 'error' | 'info';
 

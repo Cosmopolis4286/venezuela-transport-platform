@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import MapView, { AnimatedRegion, Marker, Polyline, type MapMarkerProps } from 'react-native-maps';
 import { useColors } from '../ui/theme';
 import { clusterMarkers, fitRegion, nextHeading } from './map-geometry';
+import { Text } from '../ui/text';
 
 export interface LiveMarker {
   id: string;

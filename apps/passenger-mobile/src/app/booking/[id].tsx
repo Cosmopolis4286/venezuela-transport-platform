@@ -16,6 +16,7 @@ import {
   useEventStream,
   userMessage,
   VerifyPhone,
+  Text,
 } from '@vtp/mobile-core';
 import {
   daysBetween,
@@ -31,7 +32,7 @@ import {
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { ConnectionWarning } from '@/components/connection-warning';
 import { DriverCard } from '@/components/driver-card';
 import { BookingTimeline } from '@/components/booking-timeline';

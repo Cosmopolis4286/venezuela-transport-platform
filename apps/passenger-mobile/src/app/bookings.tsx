@@ -15,11 +15,12 @@ import {
   useCurrentUser,
   EmptyState,
   SkeletonList,
+  Text,
 } from '@vtp/mobile-core';
 import { localTime, longDate, todayInVenezuela, type Booking } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';

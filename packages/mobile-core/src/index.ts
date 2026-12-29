@@ -20,6 +20,7 @@ export { secureTokenStore } from './session/secure-token-store';
 export { openText, sealText } from './storage/sealed-text';
 export { formatDate, statusTone } from './format';
 export * from './ui/components';
+export { Text, FONT_SCALE_MAX, FONT_SCALE_RIGID } from './ui/text';
 export { CardReveal, PressableScale } from './ui/motion';
 export { Skeleton, SkeletonCard, SkeletonList } from './ui/skeleton';
 export { BarChart, HBarList, type Bar } from './ui/charts';

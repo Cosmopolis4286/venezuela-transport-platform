@@ -8,6 +8,7 @@ import {
   Screen,
   useApi,
   useColors,
+  Text,
 } from '@vtp/mobile-core';
 import {
   formatMoney,
@@ -17,7 +18,7 @@ import {
   type TripPack,
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, RefreshControl, Text } from 'react-native';
+import { ActivityIndicator, RefreshControl } from 'react-native';
 import { PaymentPanel } from '@/components/payment-panel';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';

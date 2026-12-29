@@ -1,5 +1,5 @@
-import { Body, useColors } from '@vtp/mobile-core';
-import { Text, View } from 'react-native';
+import { Body, useColors, Text } from '@vtp/mobile-core';
+import { View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
 /** The 4 digits a passenger says to the driver when the QR cannot be shown (ADR-052). */
