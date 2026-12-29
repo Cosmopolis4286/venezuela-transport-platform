@@ -1,0 +1,1 @@
+ALTER TABLE "platform_settings" ADD COLUMN "staff_mfa_required" boolean DEFAULT false NOT NULL;

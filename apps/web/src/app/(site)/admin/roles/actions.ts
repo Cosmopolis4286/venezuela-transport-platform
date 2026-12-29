@@ -21,3 +21,19 @@ export async function saveRolePermissions(_: FormState, form: FormData): Promise
   refresh();
   return { success: 'Permisos guardados. Rigen desde ya.' };
 }
+
+/** Turns «two-step verification is required for staff» on or off (ADR-369). */
+export async function setStaffMfaRequired(_: FormState, form: FormData): Promise<FormState> {
+  const mfaRequired = text(form, 'required') === 'yes';
+  try {
+    await apiRequest('/admin/staff-security', { method: 'PUT', body: { mfaRequired } });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return {
+    success: mfaRequired
+      ? 'Ahora el personal debe usar la verificación en dos pasos.'
+      : 'Ya no se exige la verificación en dos pasos al personal.',
+  };
+}

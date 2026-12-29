@@ -16,6 +16,8 @@ import { GuestService } from './guest.service.js';
 import { TokenService } from './crypto/token.service.js';
 import { MeController } from './me.controller.js';
 import { PasskeysController } from './passkeys.controller.js';
+import { StaffMfaPolicyService } from './staff-mfa-policy.service.js';
+import { StaffSecurityController } from './staff-security.controller.js';
 import { PasskeysService } from './passkeys.service.js';
 import { MfaController } from './mfa.controller.js';
 import { MfaService } from './mfa.service.js';
@@ -42,6 +44,7 @@ import { UsersService } from './users.service.js';
     MeController,
     MfaController,
     PasskeysController,
+    StaffSecurityController,
     ProfilePhotosController,
   ],
   providers: [
@@ -50,6 +53,7 @@ import { UsersService } from './users.service.js';
     CaptchaService,
     MfaService,
     PasskeysService,
+    StaffMfaPolicyService,
     GuestService,
     UsersService,
     ProfilePhotosService,

@@ -44,7 +44,9 @@ test('tourism: filter by city and price, then read the full offer', async ({ pag
   await expect(page.getByText(`Código: ${t.code}`)).toBeVisible();
   // Dated departures with the seats left (the departure's own price wins).
   await expect(page.getByRole('heading', { name: 'Próximas salidas' })).toBeVisible();
-  await expect(page.getByText('Quedan 7 cupos')).toBeVisible();
+  // The booking test below takes 2 seats from this same departure (once per browser project, in
+  // parallel), so the count left depends on the order: check that it is shown, not its value.
+  await expect(page.getByText(/^Quedan? \d+ cupos?$/)).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Consultar esta fecha' }).or(page.getByText('US$ 95')),
   ).toBeVisible();

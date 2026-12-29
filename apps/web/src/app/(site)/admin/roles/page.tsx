@@ -4,6 +4,7 @@ import {
   PLATFORM_PERMISSION_LABELS,
   PLATFORM_ROLE_LABELS,
   type PlatformRoleSetting,
+  type StaffSecuritySettings,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -15,7 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { saveRolePermissions } from './actions';
+import { saveRolePermissions, setStaffMfaRequired } from './actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Roles y permisos' };
@@ -30,7 +31,10 @@ export default function RolesPage() {
 
 async function Roles() {
   await requirePlatformPermission('staff.manage');
-  const roles = await apiFetch<PlatformRoleSetting[]>('/admin/platform-roles');
+  const [roles, security] = await Promise.all([
+    apiFetch<PlatformRoleSetting[]>('/admin/platform-roles'),
+    apiFetch<StaffSecuritySettings>('/admin/staff-security'),
+  ]);
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -45,6 +49,50 @@ async function Roles() {
           quedes sin acceso. Los roles se asignan a cada persona en su ficha de Usuarios.
         </p>
       </div>
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>Verificación en dos pasos del personal</CardTitle>
+            <Badge variant={security.mfaRequired ? 'teal' : 'secondary'}>
+              {security.mfaRequired ? 'Obligatoria' : 'No se exige'}
+            </Badge>
+          </div>
+          <CardDescription>
+            Si la exiges, quien tenga un rol del personal y no haya activado los dos pasos solo
+            podrá activarlos (en la web) antes de seguir usando la administración o las apps.
+            Mientras no se exija, la administración muestra un aviso a quien no los tiene. Ahora los
+            tienen {security.staffWithMfa} de {security.staffTotal} personas del personal.
+          </CardDescription>
+          {security.mfaAvailable ? (
+            <ActionForm
+              action={setStaffMfaRequired}
+              hidden={{ required: security.mfaRequired ? 'no' : 'yes' }}
+            >
+              <SubmitButton
+                variant={security.mfaRequired ? 'outline' : 'default'}
+                confirm={
+                  security.mfaRequired
+                    ? 'El personal podrá usar la plataforma sin verificación en dos pasos.'
+                    : 'Quien del personal aún no tenga los dos pasos quedará limitado a activarlos, también en las apps, hasta que lo haga.'
+                }
+                confirmTitle={
+                  security.mfaRequired
+                    ? '¿Dejar de exigir los dos pasos?'
+                    : '¿Exigir los dos pasos?'
+                }
+                confirmLabel={security.mfaRequired ? 'Dejar de exigir' : 'Exigir'}
+              >
+                {security.mfaRequired ? 'Dejar de exigir' : 'Exigir a todo el personal'}
+              </SubmitButton>
+            </ActionForm>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Este servidor no tiene configurada la clave de los dos pasos (
+              <code>MFA_ENCRYPTION_KEY</code>), así que no se puede exigir.
+            </p>
+          )}
+        </CardContent>
+      </Card>
       <PortalStats>
         {roles.map((role) => (
           <PortalStat
