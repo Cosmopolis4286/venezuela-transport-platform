@@ -124,6 +124,7 @@ export default function DepartNowScreen() {
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button
             title={t.departNow.publish}
+            size="large"
             loading={busy}
             disabled={!chosenRoute || !chosenTime}
             onPress={() => void publish()}

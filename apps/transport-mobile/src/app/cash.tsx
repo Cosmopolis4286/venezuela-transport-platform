@@ -241,6 +241,7 @@ export default function CashScreen() {
           )}
           <Button
             title="Registrar venta en efectivo"
+            size="large"
             loading={busy}
             disabled={!fare || passengers < 1}
             onPress={() => void record()}

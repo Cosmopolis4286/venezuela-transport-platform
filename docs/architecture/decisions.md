@@ -4740,3 +4740,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) `PageTitle` reemplaza a `Hero` en todas las pantallas internas de pasajeros (taxi, paquetes de viajes) y de transportistas (caja, cobros, finanzas, escáner, validar boletos, salidas del día, supervisión, taxi, credencial, foto, mi carro, mi ganancia, mi cuenta, vías, ayuda, localidad). `Hero` queda en el kit sin uso para pantallas de inicio que lo pidan. (2) El pago: cada método es una fila de 64 pt con sombra suave y el monto en teal. (3) `useShadow` se exporta de `@vtp/mobile-core`.
 
 **Consecuencias.** Solo cambia el aspecto: ninguna ruta, permiso ni texto. Sin probar en teléfono. Las pantallas de transportistas no se rehicieron por dentro (listas y botones grandes): se hace por pantalla cuando se pruebe esta tanda.
+
+## ADR-365 — Pantallas de trabajo de transportistas: acción principal grande y cifra principal destacada
+
+**Contexto.** Tras ADR-364 las pantallas internas de transportistas solo cambiaron de título. El conductor las usa de pie, con una mano y al sol: la acción de cada pantalla debe ser el botón más grande y la cifra que le importa debe verse primero.
+
+**Decisión.** (1) La acción principal es un botón `size="large"` (64 pt): «Validar siguiente» (con icono de escáner), «Registrar venta en efectivo» y «Publicar salida». (2) La cámara del escáner usa esquinas de 20 pt como las tarjetas. (3) En «Cobros», cada saldo muestra primero «Te corresponde» como cifra grande y debajo el desglose (ventas, comisión, cobrado, pagado).
+
+**Consecuencias.** Solo cambia el aspecto; ninguna ruta, permiso ni texto nuevo (el texto de «Te corresponde» ya existía). Sin probar en teléfono.

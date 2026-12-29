@@ -88,7 +88,7 @@ export default function ScanScreen() {
             </Banner>
           ) : null}
           {result ? <ResultCard result={result} /> : null}
-          <Button title="Validar siguiente" onPress={next} />
+          <Button title="Validar siguiente" size="large" icon="scan" onPress={next} />
         </>
       ) : (
         <>
@@ -97,7 +97,7 @@ export default function ScanScreen() {
             <View
               style={{
                 height: 320,
-                borderRadius: 12,
+                borderRadius: 20,
                 overflow: 'hidden',
                 backgroundColor: colors.surface,
               }}
