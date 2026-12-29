@@ -5,6 +5,7 @@ documentos, ver tus viajes, validar boletos y tomar taxis.
 La app respeta la **letra grande** que pongas en los ajustes del teléfono (el texto crece hasta un 160 %).
 Si una pantalla no carga por falta de señal, aparece el aviso y un botón **Intentar de nuevo**; no hace falta deslizar para refrescar.
 Mientras una pantalla carga ves unas tarjetas grises en su lugar, y el teléfono vibra una vez al publicar una salida y al marcar «Llegué», la salida o la llegada.
+En **Salidas del día** (despacho), cada salida tiene el botón **Asignar** o **Cambiar** y, al lado, **Más acciones**: ahí están _Mover pasajeros_, _Avisar retraso_, _Sin servicio_ y _Cancelar salida_ (en rojo, al final).
 
 ## La barra de abajo
 
