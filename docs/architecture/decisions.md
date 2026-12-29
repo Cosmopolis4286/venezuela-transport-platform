@@ -4844,3 +4844,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traduce la pantalla de taxi y mototaxi (conectarse, tomar viajes, recoger, terminar, liberar, no se presentó, emergencia) y los textos de `lib/taxi-board` (`rideRoute`, `requestSummary`, `feesNotice`), que reciben un idioma opcional con español por defecto. Los estados y direcciones salen del diccionario compartido.
 
 **Consecuencias.** Quedan en español el escáner de vehículo, ubicación, solicitud, mantenimiento, vías, ayuda y credencial, y los textos de `AnnounceCard` y `RatePassengerCard`. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-378 — App de transportistas en 3 idiomas, décima tanda: ayuda, estado de las vías y «Mi carro»
+
+**Contexto.** Siguen las tandas de ADR-348 a 377.
+
+**Decisión.** Se traducen `help`, `roads` y `maintenance`. La ayuda pide al API los textos en el idioma elegido (`/help?locale=`; sin traducción cae a español) y el mensaje de WhatsApp sale del diccionario. Las categorías de reportes de vías y los tipos de mantenimiento, que en `shared-types` solo existen en español, pasan al diccionario de la app.
+
+**Consecuencias.** Los nombres de los avisos ya creados (`item.name`) y los reportes de vías los escribe el API/la gente y no se traducen. Quedan en español el escáner de vehículo, ubicación, solicitud y credencial, y los textos de `AnnounceCard` y `RatePassengerCard`. Traducciones en/pt-BR sin revisar por un hablante.
