@@ -271,7 +271,7 @@ export interface PasskeyLoginRequest {
   client: AuthClient;
 }
 
-/** `GET/PUT /api/v1/admin/staff-security`: whether platform staff must use two-step verification (ADR-368). */
+/** `GET/PUT /api/v1/admin/staff-security`: whether platform staff must use two-step verification (ADR-369). */
 export interface StaffSecuritySettings {
   /** When on, staff without two-step verification can only turn it on. Off by default. */
   mfaRequired: boolean;
