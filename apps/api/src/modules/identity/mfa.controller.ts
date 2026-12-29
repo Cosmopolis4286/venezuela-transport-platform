@@ -19,7 +19,9 @@ export class MfaController {
     return this.mfa.status(auth);
   }
 
+  /** Open to a session still waiting for its code: both refuse an account that already has it (409). */
   @Post('setup')
+  @AllowMfaPending()
   @AuthThrottle()
   @HttpCode(HttpStatus.OK)
   setup(
@@ -30,6 +32,7 @@ export class MfaController {
   }
 
   @Post('enable')
+  @AllowMfaPending()
   @AuthThrottle()
   @HttpCode(HttpStatus.OK)
   enable(

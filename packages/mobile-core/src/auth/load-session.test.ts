@@ -33,6 +33,19 @@ describe('loadSession', () => {
     });
   });
 
+  it('waits for the second step when the saved session has not passed two-step verification', async () => {
+    const pending = { ...user, mfaPending: true } as UserProfile;
+    expect(
+      await loadSession(
+        fakeApi(async () => pending),
+        null,
+      ),
+    ).toEqual({
+      status: 'mfaPending',
+      user: pending,
+    });
+  });
+
   it('opens with the saved profile when there is no signal', async () => {
     const cache = memoryResponseCache();
     cache.write(PROFILE_KEY, user);

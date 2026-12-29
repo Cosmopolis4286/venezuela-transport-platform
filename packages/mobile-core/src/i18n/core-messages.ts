@@ -36,6 +36,15 @@ const es = {
     show: 'Mostrar',
     hide: 'Ocultar',
     hidePassword: 'Ocultar la contraseña',
+    captchaUseCode:
+      'Por seguridad no podemos seguir con la contraseña tras varios intentos. Entra con un código que te enviamos.',
+    useCodeInstead: 'Entrar con un código',
+    mfaTitle: 'Verificación en dos pasos',
+    mfaIntro:
+      'Abre tu app de autenticación e ingresa el código de 6 dígitos. Si perdiste el teléfono, usa un código de recuperación.',
+    mfaCode: 'Código',
+    mfaVerify: 'Verificar',
+    mfaCancel: 'Cancelar y salir',
   },
   register: {
     title: 'Crear cuenta',
@@ -195,6 +204,15 @@ const en: CoreMessages = {
     show: 'Show',
     hide: 'Hide',
     hidePassword: 'Hide the password',
+    captchaUseCode:
+      'For your security we cannot continue with the password after several attempts. Sign in with a code we send you.',
+    useCodeInstead: 'Sign in with a code',
+    mfaTitle: 'Two-step verification',
+    mfaIntro:
+      'Open your authenticator app and enter the 6-digit code. If you lost your phone, use a recovery code.',
+    mfaCode: 'Code',
+    mfaVerify: 'Verify',
+    mfaCancel: 'Cancel and sign out',
   },
   register: {
     title: 'Create account',
@@ -352,6 +370,15 @@ const ptBR: CoreMessages = {
     show: 'Mostrar',
     hide: 'Ocultar',
     hidePassword: 'Ocultar a senha',
+    captchaUseCode:
+      'Por segurança não podemos continuar com a senha após várias tentativas. Entre com um código que enviamos.',
+    useCodeInstead: 'Entrar com um código',
+    mfaTitle: 'Verificação em duas etapas',
+    mfaIntro:
+      'Abra seu app autenticador e digite o código de 6 dígitos. Se perdeu o telefone, use um código de recuperação.',
+    mfaCode: 'Código',
+    mfaVerify: 'Verificar',
+    mfaCancel: 'Cancelar e sair',
   },
   register: {
     title: 'Criar conta',

@@ -135,6 +135,8 @@ const es: SharedMessages = {
     WRONG_PASSWORD: 'La contraseña actual no es correcta.',
     CAPTCHA_REQUIRED: 'Confirma que eres una persona para seguir intentando.',
     MFA_REQUIRED: 'Falta el código de verificación en dos pasos.',
+    MFA_SETUP_REQUIRED:
+      'El personal de la plataforma debe activar la verificación en dos pasos (Mi cuenta → Seguridad) antes de seguir.',
     MFA_CODE_INVALID: 'Ese código no es correcto. Revísalo o usa un código de recuperación.',
     MFA_ALREADY_ENABLED: 'La verificación en dos pasos ya está activa.',
     MFA_NOT_ENABLED: 'La verificación en dos pasos no está activa.',
@@ -574,6 +576,8 @@ const en: SharedMessages = {
     WRONG_PASSWORD: 'The current password is not correct.',
     CAPTCHA_REQUIRED: 'Confirm you are a person to keep trying.',
     MFA_REQUIRED: 'The two-step verification code is missing.',
+    MFA_SETUP_REQUIRED:
+      'Platform staff must turn on two-step verification (My account → Security) before continuing.',
     MFA_CODE_INVALID: 'That code is not correct. Check it or use a recovery code.',
     MFA_ALREADY_ENABLED: 'Two-step verification is already on.',
     MFA_NOT_ENABLED: 'Two-step verification is not on.',
@@ -1008,6 +1012,8 @@ const ptBR: SharedMessages = {
     WRONG_PASSWORD: 'A senha atual não está correta.',
     CAPTCHA_REQUIRED: 'Confirme que você é uma pessoa para continuar tentando.',
     MFA_REQUIRED: 'Falta o código da verificação em duas etapas.',
+    MFA_SETUP_REQUIRED:
+      'A equipe da plataforma deve ativar a verificação em duas etapas (Minha conta → Segurança) antes de continuar.',
     MFA_CODE_INVALID: 'Esse código não está correto. Confira ou use um código de recuperação.',
     MFA_ALREADY_ENABLED: 'A verificação em duas etapas já está ativa.',
     MFA_NOT_ENABLED: 'A verificação em duas etapas não está ativa.',
