@@ -6,7 +6,7 @@ import type {
   TransportMode,
   TripAvailability,
 } from '@vtp/shared-types';
-import { normalizeAmenities } from '@vtp/shared-types';
+import { normalizeAmenities, refundTiersForScope } from '@vtp/shared-types';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -304,6 +304,7 @@ export class TripsService {
       serviceNotice: context.route.serviceNotice,
       acceptsTripPacks: policy.acceptsTripPacks,
       emptySeatsOffer,
+      refundPolicy: refundTiersForScope(policy, context.route.scope),
     };
   }
 

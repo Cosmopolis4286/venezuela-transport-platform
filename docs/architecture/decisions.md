@@ -4901,7 +4901,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Siguen en español el escáner de vehículo, la solicitud (`application`, con `DocumentRow` y `ExceptionsCard`), finanzas, avisos, registro e inicio de sesión; `autoLocale="es"` se queda. Traducciones en/pt-BR sin revisar por un hablante.
 
-## ADR-385 — Inicio de sesión y registro con el mismo estilo que el resto de las apps
+## ADR-385 — La página de reserva dice la política de cancelación antes de apartar
+
+**Contexto.** El pasajero conocía lo que le devolvían al cancelar solo después de reservar (`Booking.refundPolicy`, ADR-329). Con varios pasajeros, además, el formulario largo quedaba abierto de principio a fin.
+
+**Decisión.** `GET /trips/availability` devuelve también `refundPolicy` (los tramos del operador para el ámbito de la ruta, los mismos de `Booking.refundPolicy`; opcional en el tipo para versiones viejas de la API). `BookTrip` muestra un cuadro plegable con el resumen («reembolso del 100 % hasta 24 h antes»), la lista completa y «Antes de viajar»; `RefundList` es el mismo componente que usa la página de la reserva. Con más de un pasajero, cada uno completo puede plegarse en una línea («Listo» / «Editar»); los campos plegados siguen en el formulario, así que se envían igual. No se tocó el resumen ni el botón fijos, que ya existían.
+
+**Consecuencias.** Un campo más en la respuesta pública de disponibilidad. Los textos del cuadro están en es/en/pt-BR.
+
+## ADR-386 — Inicio de sesión y registro con el mismo estilo que el resto de las apps
 
 **Contexto.** Las pantallas de entrada son lo primero que ve una persona nueva y quedaron fuera del rediseño (ADR-356…375): conservaban el bloque azul oscuro de arriba, los botones de tamaño normal, selectores en varias filas y una casilla de «Acepto los términos» de 22 pt, sin marca de verificación, difícil de tocar para quien tiene poca costumbre digital. Son pantallas compartidas (`@vtp/mobile-core`), así que el cambio llega a pasajeros y transportistas a la vez.
 

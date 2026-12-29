@@ -6,14 +6,16 @@ import {
   sharedMessages,
   type Locale,
 } from '@vtp/shared-types';
-import { ArrowLeft, ArrowRight, Armchair, Clock, Bus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Armchair, Bus, ChevronDown, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { CheckoutForm } from '@/components/checkout/checkout-form';
 import { Money } from '@/components/checkout/money';
+import { RefundList } from '@/components/checkout/refund-list';
 import { CheckoutSteps } from '@/components/checkout/steps';
 import { Alert } from '@/components/ui/alert';
 import { MESSAGES } from '@/i18n/messages';
 import { fill, seatGrid } from '@/lib/checkout';
+import { hoursText } from '@/lib/ticket';
 import {
   hasSession,
   loadAccountTraveler,
@@ -92,6 +94,8 @@ export async function BookTrip({
   );
   const duration =
     minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
+  // Sorted by notice, so the first one is the most generous.
+  const tiers = [...(trip.refundPolicy ?? [])].sort((a, b) => b.hoursBefore - a.hoursBefore);
   const left = trip.capacity - trip.takenSeats.length;
   // Only worth saying when it is running out (and for seated services).
   const seatsLeft = trip.headwayMinutes === null && left > 0 && left <= 10 ? left : null;
@@ -180,6 +184,39 @@ export async function BookTrip({
             methods: methods.map((method) => shared.paymentMethod[method]).join(', '),
           })}
         </p>
+      ) : null}
+      {!blocked && !unpriced && !noPayment && trip.fare ? (
+        <details className="group rounded-xl border bg-card px-4 py-3 text-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium">
+            <span>
+              {tiers[0]
+                ? fill(t.checkout.policySummary, {
+                    percent: tiers[0].percent,
+                    time: hoursText(tiers[0].hoursBefore),
+                  })
+                : t.checkout.policyNoRefund}
+            </span>
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+              aria-hidden
+            />
+          </summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <h2 className="font-semibold">{t.checkout.refundTitle}</h2>
+              <RefundList tiers={tiers} withFee={Number(trip.serviceFeeRate) > 0} t={t.checkout} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h2 className="font-semibold">{t.checkout.beforeTitle}</h2>
+              <ul className="list-disc space-y-1 pl-5">
+                <li>{t.checkout.before1}</li>
+                <li>{t.checkout.before2}</li>
+                <li>{t.checkout.before3}</li>
+                <li>{t.checkout.before4}</li>
+              </ul>
+            </div>
+          </div>
+        </details>
       ) : null}
       {blocked || unpriced || noPayment ? (
         <Alert variant="destructive">{blocked ?? unpriced ?? noPayment}</Alert>

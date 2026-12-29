@@ -127,8 +127,9 @@ sesión** y los viajes de este teléfono pasan a tu cuenta.
 También puedes comprar desde el navegador de cualquier teléfono o computadora, sin instalar nada:
 
 1. En la búsqueda de la web toca **Reservar** en la salida que quieras.
+   Antes de elegir asientos ves, en un cuadro plegable, **cuánto te devuelven si cancelas** (por ejemplo «100 % hasta 24 h antes») y qué llevar al viaje.
 2. Toca los asientos que quieres (los grises están ocupados), o usa **Sugerir asientos juntos** y dinos cuántos viajan: elegimos asientos uno al lado del otro. En rutas de boleto abierto solo eliges cuántos pasajeros.
-3. Escribe nombre, apellido y cédula (5 a 9 dígitos) o pasaporte de cada pasajero, y si quieres un celular o WhatsApp. Los campos avisan al instante si algo está mal (un nombre con números, una cédula corta, el mismo documento dos veces).
+3. Escribe nombre, apellido y cédula (5 a 9 dígitos) o pasaporte de cada pasajero, y si quieres un celular o WhatsApp. Los campos avisan al instante si algo está mal (un nombre con números, una cédula corta, el mismo documento dos veces). Si viajan varios, toca **Listo** en cada pasajero para plegar sus datos en una línea (**Editar** los vuelve a abrir).
 4. Marca que aceptas los Términos y toca **Reservar y ver cómo pagar**. Tus asientos quedan apartados unos minutos.
 5. Elige cómo pagar, haz el pago con los datos que ves en pantalla (cada dato tiene un botón **Copiar**) y escribe el **número de operación** en **Ya pagué**. Cuando la línea lo verifica, la página muestra tu **boleto con código QR y PIN**.
 

@@ -15,8 +15,9 @@ import { PrintButton } from '@/components/checkout/copy-button';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { fill } from '@/lib/checkout';
+import { RefundList } from '@/components/checkout/refund-list';
 import type { Messages } from '@/i18n/messages';
-import { calendarHref, hoursText, ticketCalendar } from '@/lib/ticket';
+import { calendarHref, ticketCalendar } from '@/lib/ticket';
 
 type Shared = { paymentMethod: Record<string, string> };
 
@@ -110,7 +111,6 @@ export function TicketDetails({
   const price = (amount: string) => (
     <Money amount={amount} currency={currency} rate={rate} locale={locale} usdHint={t.usdHint} />
   );
-  const tiers = [...booking.refundPolicy].sort((a, b) => b.hoursBefore - a.hoursBefore);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Card title={t.beforeTitle}>
@@ -188,15 +188,7 @@ export function TicketDetails({
       </Card>
 
       <Card title={t.refundTitle}>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          {tiers.map((tier) => (
-            <li key={tier.hoursBefore}>
-              {fill(t.refundTier, { time: hoursText(tier.hoursBefore), percent: tier.percent })}
-            </li>
-          ))}
-          <li>{t.refundNone}</li>
-          {booking.serviceFee ? <li>{t.refundFee}</li> : null}
-        </ul>
+        <RefundList tiers={booking.refundPolicy} withFee={Boolean(booking.serviceFee)} t={t} />
       </Card>
     </div>
   );

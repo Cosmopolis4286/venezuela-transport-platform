@@ -118,6 +118,11 @@ export interface TripAvailability {
    * no seat is free. With `n` passengers the empty seats are `seats - n`.
    */
   emptySeatsOffer?: { seats: number; each: string; fares: string; percent: number } | null;
+  /**
+   * The operator's refund tiers in force, to show before booking what cancelling returns (the
+   * same list `Booking.refundPolicy` carries). Absent from older API versions.
+   */
+  refundPolicy?: RefundTier[];
 }
 
 export interface PassengerInput {
