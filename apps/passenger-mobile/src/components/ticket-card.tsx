@@ -1,6 +1,6 @@
-import { useColors } from '@vtp/mobile-core';
+import { useColors, Text } from '@vtp/mobile-core';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 /**
  * VenRuta-style ticket: a navy strip with the seat, the passenger, a dashed tear line, and the
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   ticket: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, overflow: 'hidden' },
   strip: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18 },
   stripText: { flex: 1, gap: 2 },
-  seat: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', opacity: 0.85 },
+  seat: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', opacity: 0.85 },
   name: { fontSize: 22, fontWeight: '800', letterSpacing: -0.2 },
   tear: { borderTopWidth: 2, borderStyle: 'dashed' },
   body: { padding: 16, gap: 12, alignItems: 'center' },

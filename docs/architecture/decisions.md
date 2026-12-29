@@ -4853,7 +4853,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Los nombres de los avisos ya creados (`item.name`) y los reportes de vías los escribe el API/la gente y no se traducen. Quedan en español el escáner de vehículo, ubicación, solicitud y credencial, y los textos de `AnnounceCard` y `RatePassengerCard`. Traducciones en/pt-BR sin revisar por un hablante.
 
-## ADR-379 — App de transportistas en 3 idiomas, undécima tanda: credencial, «Hoy voy a…» y calificar al pasajero
+## ADR-379 — Letra grande del teléfono: se respeta hasta 160 % y las piezas rígidas crecen menos
+
+**Contexto.** La auditoría de UI/UX de las apps (tras ADR-358…375) encontró que ningún texto limitaba la escala de letra del sistema. Mucha gente mayor sube la letra del teléfono; al máximo, las pestañas, los asientos de 44 pt, las insignias y la barra de abajo se rompen o se cortan. Además había letra de 10–12 pt en ocho sitios, difícil de leer con sol y poca costumbre digital.
+
+**Decisión.** (1) Un `Text` propio en `@vtp/mobile-core` (`ui/text.tsx`) reemplaza al de React Native en las dos apps y el kit: respeta la letra grande hasta 160 % (`FONT_SCALE_MAX`) y las piezas de tamaño fijo (`rigid`: pestañas, asientos, insignias, barra de abajo, gráficos) hasta 120 % (`FONT_SCALE_RIGID`). Los campos de texto (`Field`) usan el tope general. (2) Una regla de lint (`no-restricted-imports`) en las dos apps y el kit prohíbe importar `Text` de `react-native`, para que ningún texto nuevo se salte el tope. (3) Mínimo de 13 pt en letras sueltas (leyenda de asientos, etiquetas de origen y destino, boleto, resumen del conductor, avisos, etiquetas de sección, insignias y barra de abajo); gráficos 12 pt.
+
+**Consecuencias.** Con la letra normal casi no cambia nada visible (algunas etiquetas de 12 pt pasan a 13). Con la letra grande el texto crece hasta el tope y las piezas fijas no se desbordan. Sin probar en teléfono: hay que revisar con la letra del sistema al máximo, sobre todo en asientos, pestañas del inicio y barra de abajo.
+
+## ADR-380 — App de transportistas en 3 idiomas, undécima tanda: credencial, «Hoy voy a…» y calificar al pasajero
 
 **Contexto.** Siguen las tandas de ADR-348 a 378.
 

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Card, useColors } from '@vtp/mobile-core';
+import { Card, useColors, Text } from '@vtp/mobile-core';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { ReduceMotion, ZoomIn } from 'react-native-reanimated';
 import { useT } from '@/i18n/use-t';
 

@@ -1,11 +1,12 @@
 import { LEGAL_PAGES, LEGAL_VERSION, localeSegment, type LegalPage } from '@vtp/shared-types';
 import { useState } from 'react';
-import { Linking, Text } from 'react-native';
+import { Linking } from 'react-native';
 import { userMessage } from '../api/errors';
 import { useAuth } from '../auth/auth-context';
 import { useI18n } from '../i18n/i18n-context';
 import { Banner, Body, Button, Card, Subheading } from '../ui/components';
 import { useColors } from '../ui/theme';
+import { Text } from '../ui/text';
 
 /** Public website (`EXPO_PUBLIC_WEB_URL`), where the legal documents are published. */
 const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/$/, '');

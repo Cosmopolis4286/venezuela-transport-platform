@@ -1,12 +1,13 @@
 import { noticeTitle, type InboxNotice, type PushApp } from '@vtp/shared-types';
 import { useCallback, useState } from 'react';
-import { RefreshControl, Pressable, Text, View } from 'react-native';
+import { RefreshControl, Pressable, View } from 'react-native';
 import { useI18n } from '../i18n/i18n-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Heading, ListScreen, OptionCard, SectionLabel } from '../ui/components';
 import { EmptyState } from '../ui/empty-state';
 import { cardRadius, spacing, useColors, useShadow } from '../ui/theme';
 import { useInbox } from './use-inbox';
+import { Text } from '../ui/text';
 
 /** What the notice is about, in the shape a tapped push carries it (`{ bookingId: '…' }`). */
 export function noticeData(notice: InboxNotice): Record<string, unknown> {
@@ -154,7 +155,7 @@ export function NoticeCenter({
               {row.notice.detail ? (
                 <Text style={{ color: colors.muted, fontSize: 14 }}>{row.notice.detail}</Text>
               ) : null}
-              <Text style={{ color: colors.faint, fontSize: 12 }}>
+              <Text style={{ color: colors.faint, fontSize: 13 }}>
                 {new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(
                   Date.parse(row.notice.createdAt),
                 )}

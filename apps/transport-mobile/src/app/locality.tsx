@@ -13,6 +13,7 @@ import {
   useAuth,
   userMessage,
   type PickedPoint,
+  Text,
 } from '@vtp/mobile-core';
 import {
   insideVenezuela,
@@ -23,7 +24,6 @@ import {
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 /** A stop closer than this to the marked point is shown, so the same place is not proposed twice. */
 const NEAR_KM = 3;

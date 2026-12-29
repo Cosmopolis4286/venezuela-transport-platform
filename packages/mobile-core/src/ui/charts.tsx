@@ -1,5 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { spacing, useColors } from './theme';
+import { Text } from './text';
 
 export interface Bar {
   label: string;
@@ -34,14 +35,14 @@ export function BarChart({
         .filter((bar) => bar.value > 0)
         .map((bar) => `${bar.label} ${bar.text}`)
         .join(', ')}`}
-      style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: height + 36 }}
+      style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: height + 42 }}
     >
       {bars.map((bar, index) => (
         <View
           key={`${bar.label}-${index}`}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}
         >
-          <Text style={{ color: colors.muted, fontSize: 10, height: 14 }} numberOfLines={1}>
+          <Text rigid style={{ color: colors.muted, fontSize: 12, height: 17 }} numberOfLines={1}>
             {showValues && bar.value > 0 ? bar.text : ''}
           </Text>
           <View
@@ -55,7 +56,7 @@ export function BarChart({
               opacity: 0.85,
             }}
           />
-          <Text style={{ color: colors.muted, fontSize: 10, height: 14 }} numberOfLines={1}>
+          <Text rigid style={{ color: colors.muted, fontSize: 12, height: 17 }} numberOfLines={1}>
             {index % labelEvery === 0 ? bar.label : ''}
           </Text>
         </View>
