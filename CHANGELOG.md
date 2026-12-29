@@ -32,6 +32,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Movimientos en «Mis cobros» (ADR-393)**: la app de transportistas lista cada viaje o carrera cobrada, cancelación, comisión y pago recibido o de comisiones, del más reciente al más viejo y de a 20; los pagos semanales muestran «En camino» hasta que se transfieren. API nueva: `GET /me/earnings/history`.
 - **«Mis cobros» más claro en la app de transportistas (ADR-392)**: un bloque por moneda con lo que te deben o debes, la fecha del próximo pago y lo que falta para el mínimo, una barra del límite de deuda, cada empresa con su estado, tu cuenta de cobro resumida (con «Cambiar»), recibos plegados y las reglas en un desplegable.
 - **«¿Vuelves?» en tu reserva (ADR-388)**: con la reserva confirmada, dos enlaces buscan el regreso con un toque (ese mismo día o al siguiente). En el portal, «Buscar viajes» de una reserva vencida o cancelada ya no sale a la web pública.
 - **Reservar: política de cancelación a la vista y pasajeros plegables (ADR-385)**: antes de elegir asientos se ve cuánto devuelven si cancelas y qué llevar; con varios pasajeros, cada uno completo se pliega en una línea. La disponibilidad del viaje (`GET /trips/availability`) incluye `refundPolicy`.

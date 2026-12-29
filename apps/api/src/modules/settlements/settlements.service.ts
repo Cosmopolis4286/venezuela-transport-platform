@@ -34,6 +34,8 @@ import {
   SETTLEMENT_ENTRIES_MAX_PAGE,
   type DriverBalance,
   type DriverEarnings,
+  type DriverMovement,
+  type DriverMovementKind,
   type DriverPayoutAccount,
 } from '@vtp/shared-types';
 import {
@@ -477,6 +479,106 @@ export class SettlementsService {
         ? await independentCommission(this.database.db)
         : null,
     };
+  }
+
+  /**
+   * `GET /me/earnings/history`: what moved the driver's balance, newest first (ADR-393). Sales,
+   * cancellations and commissions come from the ledger entries of their trips and rides; payouts
+   * from the payouts to them, and commissions they paid from the ones they sent.
+   */
+  async driverHistory(userId: string, page: HistoryPageQuery = {}): Promise<DriverMovement[]> {
+    const limit = page.limit ?? 30;
+    const before = page.before ? new Date(page.before) : null;
+    const orgName = sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`;
+    const driver = sql`coalesce(${bookings.boardingDriverUserId}, ${trips.driverUserId})`;
+    const entryFields = {
+      id: settlementEntries.id,
+      kind: settlementEntries.kind,
+      at: settlementEntries.createdAt,
+      currency: settlementEntries.currency,
+      amount: settlementEntries.earned,
+      organizationId: settlementEntries.organizationId,
+      organizationName: orgName,
+    };
+    const when = before ? lt(settlementEntries.createdAt, before) : undefined;
+    const sales = await this.database.db
+      .select({ ...entryFields, reference: bookings.code })
+      .from(settlementEntries)
+      .innerJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(organizations, eq(organizations.id, settlementEntries.organizationId))
+      .where(and(eq(settlementEntries.payee, 'driver'), sql`${driver} = ${userId}`, when))
+      .orderBy(desc(settlementEntries.createdAt))
+      .limit(limit);
+    const rides = await this.database.db
+      .select(entryFields)
+      .from(settlementEntries)
+      .innerJoin(taxiRides, eq(taxiRides.id, settlementEntries.taxiRideId))
+      .innerJoin(organizations, eq(organizations.id, settlementEntries.organizationId))
+      .where(and(eq(settlementEntries.payee, 'driver'), eq(taxiRides.driverUserId, userId), when))
+      .orderBy(desc(settlementEntries.createdAt))
+      .limit(limit);
+    const transfers = await this.database.db
+      .select({
+        id: payouts.id,
+        direction: payouts.direction,
+        at: payouts.createdAt,
+        currency: payouts.currency,
+        amount: payouts.amount,
+        reference: payouts.reference,
+        status: payouts.status,
+        organizationId: payouts.organizationId,
+        organizationName: orgName,
+      })
+      .from(payouts)
+      .innerJoin(organizations, eq(organizations.id, payouts.organizationId))
+      .where(
+        and(
+          eq(payouts.driverUserId, userId),
+          isNull(payouts.voidedAt),
+          before ? lt(payouts.createdAt, before) : undefined,
+        ),
+      )
+      .orderBy(desc(payouts.createdAt))
+      .limit(limit);
+    const entryKind = (kind: string, isRide: boolean): DriverMovementKind =>
+      kind === 'cancellation'
+        ? 'cancellation'
+        : kind === 'ride_cancellation_fee'
+          ? 'ride_fee'
+          : kind === 'ride_commission'
+            ? 'commission'
+            : kind === 'ride_driver_penalty'
+              ? 'penalty'
+              : isRide
+                ? 'ride'
+                : 'trip';
+    const movements: DriverMovement[] = [
+      ...sales.map((r) => ({ ...r, isRide: false })),
+      ...rides.map((r) => ({ ...r, reference: null, isRide: true })),
+    ].map((r) => ({
+      id: r.id,
+      kind: entryKind(r.kind, r.isRide),
+      at: r.at.toISOString(),
+      currency: r.currency,
+      amount: r.amount,
+      organization: { id: r.organizationId, name: r.organizationName },
+      reference: r.reference,
+      status: null,
+    }));
+    for (const r of transfers) {
+      movements.push({
+        id: r.id,
+        kind: r.direction === 'to_operator' ? 'payout' : 'debt_payment',
+        at: r.at.toISOString(),
+        currency: r.currency,
+        amount: r.amount,
+        organization: { id: r.organizationId, name: r.organizationName },
+        reference: r.reference,
+        status: r.direction === 'to_operator' ? r.status : null,
+      });
+    }
+    return movements.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
   }
 
   async setPayoutAccount(

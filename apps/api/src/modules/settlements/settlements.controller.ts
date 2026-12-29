@@ -26,6 +26,7 @@ import type {
   DriverDebtReport,
   DriverDebtReportForReview,
   DriverEarnings,
+  DriverMovement,
   DriverPayoutAccount,
   DriverPayoutRun,
   IndependentCommission,
@@ -397,6 +398,15 @@ export class DriverEarningsController {
   @Get('earnings')
   earnings(@CurrentAuth() auth: Authenticated): Promise<DriverEarnings> {
     return this.settlements.driverEarnings(auth.user.id);
+  }
+
+  /** What moved the balance, newest first; page back with `before` (ADR-393). */
+  @Get('earnings/history')
+  history(
+    @CurrentAuth() auth: Authenticated,
+    @Query() page: HistoryPageQuery,
+  ): Promise<DriverMovement[]> {
+    return this.settlements.driverHistory(auth.user.id, page);
   }
 
   @Put('payout-account')

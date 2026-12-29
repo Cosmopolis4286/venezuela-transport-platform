@@ -281,6 +281,38 @@ export interface DriverEarnings {
   commission: IndependentCommission | null;
 }
 
+/** What a line of the driver's history is (ADR-393). */
+export const DRIVER_MOVEMENT_KINDS = [
+  'trip',
+  'ride',
+  'cancellation',
+  'ride_fee',
+  'commission',
+  'penalty',
+  'payout',
+  'debt_payment',
+] as const;
+export type DriverMovementKind = (typeof DRIVER_MOVEMENT_KINDS)[number];
+
+/**
+ * `GET /me/earnings/history?before=&limit=`: one line of what moved the driver's balance, newest
+ * first. `amount` is signed as it affects what the platform owes the driver: a sale is positive, a
+ * commission on a cash ride or a cancellation negative; a `payout` (money sent to the driver) and a
+ * `debt_payment` (commissions the driver paid) are shown as the amount that moved, always positive.
+ */
+export interface DriverMovement {
+  id: string;
+  kind: DriverMovementKind;
+  at: string;
+  currency: Currency;
+  amount: string;
+  organization: { id: string; name: string };
+  /** Booking code, or the transfer reference; null for rides. */
+  reference: string | null;
+  /** Only for payouts: `pending` until the transfer is made. */
+  status: 'pending' | 'sent' | null;
+}
+
 /**
  * Commission and payouts of independent drivers (ADR-045). The platform's lines charge
  * `rate` percent of each completed ride's fare; a higher rate applies `INDEPENDENT_COMMISSION_NOTICE_DAYS`
