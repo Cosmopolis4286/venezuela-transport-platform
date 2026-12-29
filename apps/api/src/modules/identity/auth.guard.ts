@@ -6,10 +6,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { ALLOW_MFA_PENDING, IS_PUBLIC, type AuthenticatedRequest } from './auth.decorators.js';
 import { SessionsService } from './sessions.service.js';
+import { StaffMfaPolicyService } from './staff-mfa-policy.service.js';
 
 /**
  * Registered globally: routes are private unless marked @Public().
@@ -20,7 +20,7 @@ export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly sessions: SessionsService,
-    private readonly config: AppConfigService,
+    private readonly staffPolicy: StaffMfaPolicyService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -52,12 +52,7 @@ export class AuthGuard implements CanActivate {
       }
     }
     // Platform staff must have it on (ADR-366): until then only what turns it on is open.
-    if (
-      this.config.get('MFA_REQUIRED_FOR_STAFF') &&
-      this.config.get('MFA_ENCRYPTION_KEY') !== '' &&
-      auth.user.platformRole &&
-      !auth.user.mfaEnabledAt
-    ) {
+    if (auth.user.platformRole && !auth.user.mfaEnabledAt && (await this.staffPolicy.required())) {
       const allowed = this.reflector.getAllAndOverride<boolean>(ALLOW_MFA_PENDING, [
         context.getHandler(),
         context.getClass(),
