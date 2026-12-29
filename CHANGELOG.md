@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
+- **Foto de perfil en las apps**: la foto de la galería se subía tal cual (varios MB) y con poca señal fallaba con «No pudimos conectar con el servidor». Ahora se reduce a 720 px en JPEG antes de enviarla, igual que ya se hacía con los documentos.
 - **Las apps ya no se cierran en «Mis avisos»**: la pantalla usaba `Intl.RelativeTimeFormat` para «Hoy» y «Ayer», que Android (Hermes) no tiene. Ahora esas palabras salen de los diccionarios (es/en/pt-BR).
 - **Pantallas de entrada en modo oscuro**: el fondo, la tarjeta del formulario y el pie quedaban claros y con letras casi invisibles; ahora siguen el tema oscuro.
 - **Proponer una localidad: el mapa ya no acepta puntos fuera de Venezuela (ADR-320)**: antes solo se descartaba lo que caía fuera de un rectángulo, así que el mar de La Guajira o el interior de Colombia y Guyana pasaban. Ahora se compara con el contorno del país (con unos 17 km de margen para los pueblos de frontera y las islas de Margarita, Los Roques y las demás). Vale para la app de conductores, el portal y la API.
