@@ -10,7 +10,7 @@ cambia en **Idioma**, en el inicio o en **Mi cuenta**: es una fila que muestra e
 
 ## La barra de abajo
 
-En la app, una barra fija lleva a lo principal en un toque. Con sesión: **Inicio**, **Mis viajes**, **Avisos** (con el número de los que no leíste) y **Cuenta**. Sin sesión: **Inicio**, **Mi reserva** (consultar una reserva con su código), **Ayuda** y **Entrar**. La barra se esconde dentro de una reserva, un pago o un formulario, y mientras escribes.
+En la app, una barra fija lleva a lo principal en un toque. Con sesión: **Inicio**, **Mis viajes**, **Avisos** (con el número de los que no leíste) y **Cuenta**. Sin sesión: **Inicio**, **Mi reserva** (consultar una reserva con su código), **Ayuda** y **Entrar**. En **Entrar**, eliges recibir un código (por SMS, WhatsApp o correo) o usar tu correo con contraseña; el botón grande de cada paso es el que sigue, y para crear la cuenta marcas la casilla de aceptar los términos. La barra se esconde dentro de una reserva, un pago o un formulario, y mientras escribes.
 
 ## Si también trabajas con una empresa
 

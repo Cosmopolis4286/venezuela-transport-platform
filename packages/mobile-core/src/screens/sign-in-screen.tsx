@@ -4,7 +4,7 @@ import { ApiError, userMessage } from '../api/errors';
 import { useAuth } from '../auth/auth-context';
 import { useI18n } from '../i18n/i18n-context';
 import { LegalLinks } from '../legal/legal-links';
-import { Banner, Body, Button, Field, Hero, Screen, Segmented } from '../ui/components';
+import { Banner, Body, Button, Field, PageTitle, Screen, Segmented } from '../ui/components';
 
 type Mode = 'code' | 'password' | 'reset' | 'accessCode';
 
@@ -45,7 +45,7 @@ export function SignInScreen({
   if (state.status === 'mfaPending') {
     return (
       <Screen safeTop>
-        <Hero title={t.mfaTitle} subtitle={t.mfaIntro} />
+        <PageTitle title={t.mfaTitle} subtitle={t.mfaIntro} />
         <MfaStep />
       </Screen>
     );
@@ -53,7 +53,7 @@ export function SignInScreen({
 
   return (
     <Screen safeTop>
-      <Hero title={title} subtitle={subtitle} />
+      <PageTitle title={title} subtitle={subtitle} />
       {notice ? <Banner tone="warning">{notice}</Banner> : null}
       {mode === 'reset' ? (
         <ResetPassword onBack={() => setMode('password')} />
@@ -67,6 +67,8 @@ export function SignInScreen({
             ]}
             value={mode}
             onChange={setMode}
+            // Three options with a long label (drivers' access code) do not fit in one row.
+            variant={accessCode ? 'chips' : 'tabs'}
           />
           {mode === 'code' ? (
             <CodeSignIn />
@@ -125,6 +127,7 @@ function CodeSignIn() {
           options={channels}
           value={channel}
           onChange={setChannel}
+          variant="tabs"
         />
         <Field
           label={isEmail ? t.emailAddress : t.phoneNumber}
@@ -138,7 +141,13 @@ function CodeSignIn() {
           onSubmitEditing={send}
         />
         {error ? <Banner tone="error">{error}</Banner> : null}
-        <Button title={t.sendCode} onPress={send} loading={busy} disabled={!destination.trim()} />
+        <Button
+          size="large"
+          title={t.sendCode}
+          onPress={send}
+          loading={busy}
+          disabled={!destination.trim()}
+        />
       </>
     );
   }
@@ -165,6 +174,7 @@ function CodeSignIn() {
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Button
+        size="large"
         title={t.enter}
         onPress={() => void verify()}
         loading={busy}
@@ -220,7 +230,13 @@ function AccessCodeSignIn() {
         onSubmitEditing={submit}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      <Button title={t.enter} onPress={submit} loading={busy} disabled={code.length !== 8} />
+      <Button
+        size="large"
+        title={t.enter}
+        onPress={submit}
+        loading={busy}
+        disabled={code.length !== 8}
+      />
       <LegalLinks prefix="continue" />
     </>
   );
@@ -276,6 +292,7 @@ function PasswordSignIn({ onForgot, onUseCode }: { onForgot: () => void; onUseCo
       {error ? <Banner tone="error">{error}</Banner> : null}
       {captcha ? <Button title={t.useCodeInstead} onPress={onUseCode} /> : null}
       <Button
+        size="large"
         title={t.enter}
         variant={captcha ? 'secondary' : undefined}
         onPress={submit}
@@ -354,6 +371,7 @@ function ResetPassword({ onBack }: { onBack: () => void }) {
           />
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button
+            size="large"
             title={t.resetSubmit}
             onPress={submit}
             loading={busy}
@@ -373,7 +391,13 @@ function ResetPassword({ onBack }: { onBack: () => void }) {
             onSubmitEditing={send}
           />
           {error ? <Banner tone="error">{error}</Banner> : null}
-          <Button title={t.sendCode} onPress={send} loading={busy} disabled={!email.trim()} />
+          <Button
+            size="large"
+            title={t.sendCode}
+            onPress={send}
+            loading={busy}
+            disabled={!email.trim()}
+          />
         </>
       )}
       <Button variant="link" title={t.backToSignIn} onPress={onBack} />
@@ -416,6 +440,7 @@ function MfaStep() {
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Button
+        size="large"
         title={t.mfaVerify}
         onPress={submit}
         loading={busy}
