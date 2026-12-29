@@ -16,6 +16,7 @@ import {
   withOnlineBoarding,
   type OfflineTickets,
 } from './offline-tickets';
+import { useT } from '@/i18n/use-t';
 import { ticketErrorMessage } from './ticket-result';
 
 /** The ticket on the saved list that an online answer was about, to not accept it again here. */
@@ -43,6 +44,7 @@ function savedTicketOf(
  */
 export function useTicketCheck(organizationId: string) {
   const { api } = useAuth();
+  const { t, locale } = useT();
   const [result, setResult] = useState<TicketValidation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,11 +58,7 @@ export function useTicketCheck(organizationId: string) {
     const checked = checkOffline(saved, body, Date.now());
     if (!checked) {
       setResult(null);
-      setError(
-        saved.list
-          ? `Sin señal, y este boleto no está en la lista guardada (de las ${listAt}). Si lo compró hace poco, pide que espere a que vuelva la señal o cóbrale en efectivo.`
-          : 'Sin señal, y todavía no hay boletos guardados en este teléfono. Abre la app con señal antes de salir.',
-      );
+      setError(t.scan.offlineNotFound(saved.list ? listAt : null));
       return;
     }
     if (checked.boarding) {
@@ -96,7 +94,9 @@ export function useTicketCheck(organizationId: string) {
       } else {
         setResult(null);
         setError(
-          e instanceof ApiError ? ticketErrorMessage(e.status, userMessage(e)) : userMessage(e),
+          e instanceof ApiError
+            ? ticketErrorMessage(e.status, userMessage(e), locale)
+            : userMessage(e),
         );
       }
     } finally {

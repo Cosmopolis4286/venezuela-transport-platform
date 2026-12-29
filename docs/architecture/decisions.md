@@ -4796,3 +4796,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traducen el despacho móvil (asignar vehículo y conductor, pasar pasajeros, cancelar, aviso de «sin servicio», retraso) y la supervisión del día (salidas, abordajes, boletos con problema, reclamos abiertos). Los estados de una salida (`departureState`, `tripProgress`), el nombre de conductor sin datos y las etiquetas de problemas de abordaje y de reclamos (que en `shared-types` solo existen en español) salen del diccionario y reciben el idioma (español por defecto). Los motivos que escribe el despachador (cancelación, aviso, retraso) se mandan tal cual: los ven los pasajeros en su idioma solo si están escritos así.
 
 **Consecuencias.** Quedan en español ubicación, solicitud, escáner, mantenimiento, vías, ayuda, taxi, credencial, la tarjeta de cierre del viaje y el resultado de validar un boleto. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-372 — App de transportistas en 3 idiomas, octava tanda: validar boletos
+
+**Contexto.** Siguen las tandas de ADR-348 a 371. El veredicto de un boleto (`ticketVerdict`, `ticketErrorMessage`) y el aviso de menores (`minorBoardingNotice`) viven en `shared-types` y los usa también el portal web.
+
+**Decisión.** Se traduce «Validar boletos» (cámara, código manual, lista sin señal) y la tarjeta de resultado. Las tres funciones de `shared-types` reciben un `locale` opcional con español por defecto, así que el portal web no cambia.
+
+**Consecuencias.** Quedan en español taxi, escáner de vehículo, ubicación, solicitud, mantenimiento, vías, ayuda y credencial. Traducciones en/pt-BR sin revisar por un hablante.
