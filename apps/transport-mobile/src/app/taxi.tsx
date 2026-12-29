@@ -543,6 +543,7 @@ function RequestCard({
           )}
           <Button
             title="Tomar el viaje"
+            size="large"
             loading={busy}
             disabled={(!fixedFare && !amount) || !vehicle}
             onPress={() =>
@@ -557,7 +558,7 @@ function RequestCard({
         </>
       ) : (
         <Button
-          variant="secondary"
+          size="large"
           title="Tomar"
           disabled={busy}
           onPress={

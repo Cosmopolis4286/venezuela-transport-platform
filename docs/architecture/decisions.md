@@ -4804,3 +4804,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traduce «Validar boletos» (cámara, código manual, lista sin señal) y la tarjeta de resultado. Las tres funciones de `shared-types` reciben un `locale` opcional con español por defecto, así que el portal web no cambia.
 
 **Consecuencias.** Quedan en español taxi, escáner de vehículo, ubicación, solicitud, mantenimiento, vías, ayuda y credencial. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-373 — Taxi, cobros y salidas de transportistas: lo principal grande y lo destructivo en rojo
+
+**Contexto.** Continúa ADR-365 en las pantallas que faltaban de la app de transportistas.
+
+**Decisión.** (1) En las solicitudes de taxi, «Tomar» y «Tomar el viaje» son botones grandes (64 pt) y «Tomar» pasa de secundario a principal: es la acción de la pantalla. (2) «Ya pagué» (cobros del conductor) es grande. (3) «Cancelar la salida» usa la variante `danger` (rojo), como las demás acciones que no se pueden deshacer.
+
+**Consecuencias.** Solo cambia el aspecto; los permisos y las confirmaciones no cambian. Sin probar en teléfono.
