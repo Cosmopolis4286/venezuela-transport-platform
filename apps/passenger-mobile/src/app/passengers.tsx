@@ -5,7 +5,7 @@ import {
   Button,
   Card,
   Field,
-  Heading,
+  PageTitle,
   Screen,
   Segmented,
   Subheading,
@@ -238,7 +238,7 @@ export default function PassengersScreen() {
 
   return (
     <Screen>
-      <Heading>{t.passengers.heading}</Heading>
+      <PageTitle title={t.passengers.heading} subtitle={t.passengers.intro} />
       <Card>
         <Subheading>{t.passengers.summaryTitle}</Subheading>
         <Body>
@@ -255,7 +255,6 @@ export default function PassengersScreen() {
           · {t.passengerCount(passengers.length)}
         </Body>
       </Card>
-      <Body muted>{t.passengers.intro}</Body>
       {offered.length ? (
         <Card>
           <Subheading>{t.passengers.savedHeading}</Subheading>
@@ -463,6 +462,7 @@ export default function PassengersScreen() {
         />
       ) : null}
       <Button
+        size="large"
         title={pack ? t.passengers.bookWithPack : t.passengers.hold}
         loading={busy}
         onPress={() => void hold()}

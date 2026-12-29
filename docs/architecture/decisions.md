@@ -4924,3 +4924,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) El título pasa a `PageTitle` (sin bloque azul), también en el segundo paso y en el registro. (2) El selector «Con un código / Con contraseña» y el del canal del código (SMS, WhatsApp, Correo) usan las pestañas de una fila (`variant="tabs"`); con la opción «Tengo un código de acceso» de los conductores, que tiene un texto largo, el primero sigue como botones que pueden bajar de fila. (3) Los botones principales de cada paso (enviar código, entrar, verificar, restablecer, crear cuenta) son grandes (64 pt). (4) La casilla de aceptar los términos mide 28 pt con área de toque ampliada y muestra una marca de verificación al elegirla.
 
 **Consecuencias.** Sin cambios de comportamiento ni de textos: solo presentación. Sin probar en teléfono; falta revisar el selector de tres opciones de transportistas con la letra grande.
+
+## ADR-388 — Comprobante, formulario de pasajeros y consulta de reserva con el estilo del resto de la app
+
+**Contexto.** Seguían sin rediseño tres pantallas de la compra de pasajeros: el comprobante del pago (una lista de líneas «Etiqueta: valor» pegadas), el formulario de datos de los pasajeros (título grande, texto de ayuda suelto y botón de tamaño normal) y la consulta de una reserva con su código (usada por invitados y desde otro teléfono).
+
+**Decisión.** (1) El comprobante muestra cada dato con la etiqueta pequeña arriba y el valor debajo en letra más grande y seleccionable, para que una referencia larga ocupe su propia línea y se pueda copiar. (2) El formulario de pasajeros y la consulta de reserva usan `PageTitle` (el texto de ayuda pasa a ser su subtítulo) y el botón principal es grande (`Apartar` / `Consultar` / `Compartir boletos`).
+
+**Consecuencias.** Sin cambios de comportamiento ni de textos: solo presentación. Sin probar en teléfono.
