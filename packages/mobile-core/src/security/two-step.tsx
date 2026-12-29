@@ -17,7 +17,7 @@ type Step =
   | { name: 'disable' };
 
 /**
- * Two-step verification (ADR-352) from the app (ADR-367): turn it on with an authenticator app,
+ * Two-step verification (ADR-352) from the app (ADR-370): turn it on with an authenticator app,
  * keep the recovery codes, renew them, or turn it off. Hidden for guests and where the server has
  * no key for the secrets.
  */

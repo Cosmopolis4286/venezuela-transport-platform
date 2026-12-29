@@ -4765,7 +4765,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Siguen en español los nombres de los campos de las cuentas de pago (`PAYMENT_ACCOUNT_FIELDS`, de `shared-types`) y los mensajes de error de la API sin `reason`. Quedan por traducir cuenta, efectivo, operaciones, supervisión, ubicación, solicitud, escáner, mantenimiento, vías y ayuda. Traducciones en/pt-BR sin revisar por un hablante.
 
-## ADR-369 — Activar los dos pasos desde las apps
+## ADR-368 — App de transportistas en 3 idiomas, sexta tanda: «Mi cuenta con la empresa» y «Ventas en efectivo»
+
+**Contexto.** Siguen las tandas de ADR-348, 349, 362, 363 y 367.
+
+**Decisión.** Se traducen `Mi cuenta con la empresa` (saldo, arrastre, vales y regla de reparto) y `Ventas en efectivo` (ruta, tramo, pasajeros, ventas por enviar y del día). Los montos usan el idioma activo. El motivo con que el conductor anula una venta se manda al servidor en el idioma de la app y queda guardado así en la venta.
+
+**Consecuencias.** Quedan en español operaciones, supervisión, ubicación, solicitud, escáner, mantenimiento, vías, ayuda, la tarjeta de cierre del viaje y el resultado de validar un boleto. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-370 — Activar los dos pasos desde las apps
 
 **Contexto.** ADR-366 hizo que las apps pidieran el código de dos pasos al entrar, pero solo se podían activar desde la web.
 
