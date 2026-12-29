@@ -4852,3 +4852,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traducen `help`, `roads` y `maintenance`. La ayuda pide al API los textos en el idioma elegido (`/help?locale=`; sin traducción cae a español) y el mensaje de WhatsApp sale del diccionario. Las categorías de reportes de vías y los tipos de mantenimiento, que en `shared-types` solo existen en español, pasan al diccionario de la app.
 
 **Consecuencias.** Los nombres de los avisos ya creados (`item.name`) y los reportes de vías los escribe el API/la gente y no se traducen. Quedan en español el escáner de vehículo, ubicación, solicitud y credencial, y los textos de `AnnounceCard` y `RatePassengerCard`. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-379 — App de transportistas en 3 idiomas, undécima tanda: credencial, «Hoy voy a…» y calificar al pasajero
+
+**Contexto.** Siguen las tandas de ADR-348 a 378.
+
+**Decisión.** Se traducen `credential`, `AnnounceCard` y `RatePassengerCard` (los dos últimos se ven dentro de la pantalla de taxi). El rol de la credencial sale del diccionario `roles`; las esperas de «Sales en» se arman con el idioma.
+
+**Consecuencias.** Siguen en español el escáner de vehículo, ubicación (`locality`), solicitud (`application`), finanzas, avisos, registro e inicio de sesión de la app, así que `autoLocale="es"` se queda hasta traducirlas. Traducciones en/pt-BR sin revisar por un hablante.

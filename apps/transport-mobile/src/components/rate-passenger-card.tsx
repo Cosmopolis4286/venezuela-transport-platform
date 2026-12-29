@@ -11,6 +11,7 @@ import {
 } from '@vtp/mobile-core';
 import type { OperatorTaxiRide, ReviewRequest } from '@vtp/shared-types';
 import { useState } from 'react';
+import { useT } from '@/i18n/use-t';
 
 const STARS = (['1', '2', '3', '4', '5'] as const).map((value) => ({
   value,
@@ -29,6 +30,7 @@ export function RatePassengerCard({
   onDone: () => void;
 }) {
   const { api } = useAuth();
+  const { t } = useT();
   const [stars, setStars] = useState<(typeof STARS)[number]['value']>('5');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,20 +52,18 @@ export function RatePassengerCard({
 
   return (
     <Card>
-      <Subheading>Califica al pasajero</Subheading>
-      <Body muted>
-        {ride.passenger.firstName ?? 'El pasajero'}: ¿cómo fue el viaje? Solo lo ves tú y la línea.
-      </Body>
-      <Segmented label="Estrellas" options={STARS} value={stars} onChange={setStars} />
+      <Subheading>{t.ratePassenger.title}</Subheading>
+      <Body muted>{t.ratePassenger.body(ride.passenger.firstName)}</Body>
+      <Segmented label={t.ratePassenger.stars} options={STARS} value={stars} onChange={setStars} />
       <Field
-        label="Comentario (opcional)"
+        label={t.ratePassenger.comment}
         value={comment}
         onChangeText={setComment}
         maxLength={300}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      <Button title="Enviar calificación" loading={busy} onPress={() => void send()} />
-      <Button title="Ahora no" variant="secondary" onPress={onDone} />
+      <Button title={t.ratePassenger.send} loading={busy} onPress={() => void send()} />
+      <Button title={t.ratePassenger.notNow} variant="secondary" onPress={onDone} />
     </Card>
   );
 }
