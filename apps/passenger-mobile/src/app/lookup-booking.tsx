@@ -1,10 +1,9 @@
 import {
   Badge,
   Banner,
-  Body,
   Button,
   Field,
-  Heading,
+  PageTitle,
   Screen,
   Subheading,
   useAuth,
@@ -64,8 +63,7 @@ export default function LookupBookingScreen() {
   if (!booking) {
     return (
       <Screen>
-        <Heading>{t.nav.lookup}</Heading>
-        <Body>{t.lookup.intro}</Body>
+        <PageTitle title={t.nav.lookup} subtitle={t.lookup.intro} />
         <Field
           label={t.lookup.code}
           value={code}
@@ -81,7 +79,7 @@ export default function LookupBookingScreen() {
           autoCorrect={false}
         />
         {error ? <Banner tone="error">{error}</Banner> : null}
-        <Button title={t.lookup.search} loading={busy} onPress={() => void search()} />
+        <Button size="large" title={t.lookup.search} loading={busy} onPress={() => void search()} />
       </Screen>
     );
   }
@@ -89,11 +87,10 @@ export default function LookupBookingScreen() {
   const confirmed = booking.status === 'confirmed';
   return (
     <Screen>
-      <Heading>{booking.route.name}</Heading>
-      <Body>
-        {longDate(booking.trip.departsAt, locale)} {localTime(booking.trip.departsAt)} ·{' '}
-        {booking.code}
-      </Body>
+      <PageTitle
+        title={booking.route.name}
+        subtitle={`${longDate(booking.trip.departsAt, locale)} ${localTime(booking.trip.departsAt)} · ${booking.code}`}
+      />
       <Badge
         label={`${t.lookup.status}: ${shared.bookingStatus[booking.status]}`}
         tone={BOOKING_TONE[booking.status]}
@@ -119,6 +116,7 @@ export default function LookupBookingScreen() {
       )}
       {confirmed ? (
         <Button
+          size="large"
           title={t.booking.shareTickets}
           onPress={() =>
             void Share.share({

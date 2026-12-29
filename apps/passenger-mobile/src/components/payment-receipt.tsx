@@ -1,5 +1,6 @@
 import { formatPaymentAmount, networkClock, type Locale, type Payment } from '@vtp/shared-types';
-import { Body, Card, Subheading } from '@vtp/mobile-core';
+import { Card, Subheading, Text, useColors } from '@vtp/mobile-core';
+import { View } from 'react-native';
 
 const copy: Record<
   Locale,
@@ -70,6 +71,20 @@ const copy: Record<
   },
 };
 
+/** One datum of the receipt: a small label and the value under it (long references wrap). */
+function Fact({ label, value }: { label: string; value: string | null }) {
+  const colors = useColors();
+  if (!value) return null;
+  return (
+    <View style={{ gap: 2 }}>
+      <Text style={{ color: colors.muted, fontSize: 13 }}>{label}</Text>
+      <Text selectable style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 export function PaymentReceipt({ payment, locale }: { payment: Payment; locale: Locale }) {
   const t = copy[locale];
   const hasRefund = payment.status === 'refund_due' || payment.status === 'refunded';
@@ -78,7 +93,7 @@ export function PaymentReceipt({ payment, locale }: { payment: Payment; locale: 
   const visible = payment.status === 'confirmed' || hasRefund || hasExcess;
   if (!visible) return null;
 
-  const amount = (value: string | null) =>
+  const amount = (value: string | null | undefined) =>
     value ? formatPaymentAmount(value, payment.currency, locale) : null;
   const title =
     payment.status === 'refunded'
@@ -90,54 +105,30 @@ export function PaymentReceipt({ payment, locale }: { payment: Payment; locale: 
   return (
     <Card>
       <Subheading>{title}</Subheading>
-      {payment.receivedAmount ? (
-        <Body>
-          {t.received}: {amount(payment.receivedAmount)}
-        </Body>
-      ) : null}
-      {payment.providerReference || payment.payerReference ? (
-        <Body>
-          {t.paymentReference}: {payment.providerReference || payment.payerReference}
-        </Body>
-      ) : null}
-      {payment.confirmedAt ? (
-        <Body>
-          {t.confirmedAt}: {networkClock(payment.confirmedAt)}
-        </Body>
-      ) : null}
-      {hasRefund && payment.refundAmount ? (
-        <Body>
-          {t.refundAmount}: {amount(payment.refundAmount)}
-        </Body>
-      ) : null}
-      {payment.refundedAt ? (
-        <Body>
-          {t.refundDate}: {networkClock(payment.refundedAt)}
-        </Body>
-      ) : null}
-      {payment.refundReference ? (
-        <Body>
-          {t.refundReference}: {payment.refundReference}
-        </Body>
-      ) : null}
+      <Fact label={t.received} value={amount(payment.receivedAmount)} />
+      <Fact
+        label={t.paymentReference}
+        value={payment.providerReference || payment.payerReference || null}
+      />
+      <Fact
+        label={t.confirmedAt}
+        value={payment.confirmedAt ? networkClock(payment.confirmedAt) : null}
+      />
+      {hasRefund ? <Fact label={t.refundAmount} value={amount(payment.refundAmount)} /> : null}
+      <Fact
+        label={t.refundDate}
+        value={payment.refundedAt ? networkClock(payment.refundedAt) : null}
+      />
+      <Fact label={t.refundReference} value={payment.refundReference || null} />
       {hasExcess ? (
         <>
           <Subheading>{hasExcessRefund ? t.excessTitle : t.excessPendingTitle}</Subheading>
-          {payment.excessAmount ? (
-            <Body>
-              {t.excessAmount}: {amount(payment.excessAmount)}
-            </Body>
-          ) : null}
-          {payment.excessRefundedAt ? (
-            <Body>
-              {t.excessDate}: {networkClock(payment.excessRefundedAt)}
-            </Body>
-          ) : null}
-          {payment.excessRefundReference ? (
-            <Body>
-              {t.excessReference}: {payment.excessRefundReference}
-            </Body>
-          ) : null}
+          <Fact label={t.excessAmount} value={amount(payment.excessAmount)} />
+          <Fact
+            label={t.excessDate}
+            value={payment.excessRefundedAt ? networkClock(payment.excessRefundedAt) : null}
+          />
+          <Fact label={t.excessReference} value={payment.excessRefundReference || null} />
         </>
       ) : null}
     </Card>
