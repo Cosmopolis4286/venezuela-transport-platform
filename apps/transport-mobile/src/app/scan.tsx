@@ -13,6 +13,7 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'ex
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { OFFLINE_LIST_STALE_MS } from '@/lib/offline-tickets';
 import { ResultCard } from '@/lib/result-card';
 import { useTicketCheck } from '@/lib/use-ticket-check';
@@ -24,6 +25,7 @@ const REPEAT_MS = 4000;
  * they may board. The first valid scan marks the passenger as boarded.
  */
 export default function ScanScreen() {
+  const { t } = useT();
   const { organizationId, name } = useLocalSearchParams<{
     organizationId: string;
     name?: string;
@@ -65,34 +67,26 @@ export default function ScanScreen() {
 
   return (
     <Screen>
-      <PageTitle title="Validar boletos" />
+      <PageTitle title={t.scan.title} />
       {name ? <Body muted>{name}</Body> : null}
       <Body muted>
-        {saved.list
-          ? `Sin señal se valida con la lista guardada: ${saved.list.tickets.length} boletos, de las ${listAt}.`
-          : 'Guardando los boletos para validar sin señal…'}
-        {saved.pending.length ? ` ${saved.pending.length} por enviar.` : ''}
+        {saved.list ? t.scan.saved(saved.list.tickets.length, listAt ?? '') : t.scan.saving}
+        {saved.pending.length ? t.scan.toSend(saved.pending.length) : ''}
       </Body>
-      {stale ? (
-        <Banner tone="warning">
-          La lista guardada tiene más de 3 horas: puede faltar algún boleto vendido después.
-        </Banner>
-      ) : null}
+      {stale ? <Banner tone="warning">{t.scan.stale}</Banner> : null}
 
       {showing ? (
         <>
           {error ? <Banner tone="error">{error}</Banner> : null}
           {result && offline ? (
-            <Banner tone="info">
-              Validado sin señal con la lista de las {listAt}. Se enviará solo al volver la señal.
-            </Banner>
+            <Banner tone="info">{t.pickup.offlineChecked(listAt ?? '')}</Banner>
           ) : null}
           {result ? <ResultCard result={result} /> : null}
-          <Button title="Validar siguiente" size="large" icon="scan" onPress={next} />
+          <Button title={t.scan.next} size="large" icon="scan" onPress={next} />
         </>
       ) : (
         <>
-          <Subheading>Escanea el código QR del boleto</Subheading>
+          <Subheading>{t.scan.scanQr}</Subheading>
           {!permission ? null : permission.granted ? (
             <View
               style={{
@@ -111,24 +105,20 @@ export default function ScanScreen() {
             </View>
           ) : (
             <Card>
-              <Body>
-                Para leer los boletos, la app necesita usar la cámara. Solo se usa en esta pantalla.
-              </Body>
+              <Body>{t.scan.cameraNeeded}</Body>
               {permission.canAskAgain ? (
-                <Button title="Permitir cámara" onPress={() => void requestPermission()} />
+                <Button title={t.scan.allowCamera} onPress={() => void requestPermission()} />
               ) : (
-                <Body muted>
-                  Activa el permiso de cámara para VTP Transportistas en los ajustes del teléfono.
-                </Body>
+                <Body muted>{t.scan.cameraSettings}</Body>
               )}
             </Card>
           )}
-          {busy ? <Body muted>Validando…</Body> : null}
+          {busy ? <Body muted>{t.scan.validating}</Body> : null}
 
-          <Subheading>¿No se puede leer el código?</Subheading>
-          <Body muted>Escribe el código de reserva y el puesto que muestra el pasajero.</Body>
+          <Subheading>{t.scan.cantRead}</Subheading>
+          <Body muted>{t.scan.typeCode}</Body>
           <Field
-            label="Código de reserva"
+            label={t.scan.bookingCode}
             value={code}
             onChangeText={setCode}
             autoCapitalize="characters"
@@ -136,14 +126,14 @@ export default function ScanScreen() {
             placeholder="VTP-7K3QXA"
           />
           <Field
-            label="Puesto"
+            label={t.scan.seat}
             value={seat}
             onChangeText={setSeat}
             autoCapitalize="characters"
             placeholder="12"
           />
           <Button
-            title="Validar"
+            title={t.scan.validate}
             variant="secondary"
             loading={busy}
             disabled={!code.trim() || !seat.trim()}

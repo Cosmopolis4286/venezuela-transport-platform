@@ -435,6 +435,33 @@ const es = {
     settledThrough: (date: string) => `Cuentas saldadas hasta el ${date}.`,
     advances: 'Vales que te dieron este mes:',
   },
+  scan: {
+    title: 'Validar boletos',
+    saved: (n: number, time: string) =>
+      `Sin señal se valida con la lista guardada: ${n} boletos, de las ${time}.`,
+    saving: 'Guardando los boletos para validar sin señal…',
+    toSend: (n: number) => ` ${n} por enviar.`,
+    stale: 'La lista guardada tiene más de 3 horas: puede faltar algún boleto vendido después.',
+    next: 'Validar siguiente',
+    scanQr: 'Escanea el código QR del boleto',
+    cameraNeeded:
+      'Para leer los boletos, la app necesita usar la cámara. Solo se usa en esta pantalla.',
+    allowCamera: 'Permitir cámara',
+    cameraSettings:
+      'Activa el permiso de cámara para VTP Transportistas en los ajustes del teléfono.',
+    validating: 'Validando…',
+    cantRead: '¿No se puede leer el código?',
+    typeCode: 'Escribe el código de reserva y el puesto que muestra el pasajero.',
+    bookingCode: 'Código de reserva',
+    seat: 'Puesto',
+    validate: 'Validar',
+    offlineNotFound: (time: string | null) =>
+      time
+        ? `Sin señal, y este boleto no está en la lista guardada (de las ${time}). Si lo compró hace poco, pide que espere a que vuelva la señal o cóbrale en efectivo.`
+        : 'Sin señal, y todavía no hay boletos guardados en este teléfono. Abre la app con señal antes de salir.',
+    seatBadge: (seat: string | number) => `Puesto ${seat}`,
+    leaves: (from: string, to: string, time: string) => `${from} → ${to} · sale ${time}`,
+  },
   tripState: {
     cancelled: 'Cancelada',
     arrived: 'Llegó',
@@ -956,6 +983,32 @@ const en: Messages = {
     carried: (amount) => `Includes ${amount} from previous days not yet settled.`,
     settledThrough: (date) => `Accounts settled up to ${date}.`,
     advances: 'Advances you were given this month:',
+  },
+  scan: {
+    title: 'Validate tickets',
+    saved: (n, time) =>
+      `Without signal, tickets are checked with the saved list: ${n} tickets, from ${time}.`,
+    saving: 'Saving the tickets to validate without signal…',
+    toSend: (n) => ` ${n} to send.`,
+    stale: 'The saved list is more than 3 hours old: a ticket sold later may be missing.',
+    next: 'Validate next',
+    scanQr: "Scan the ticket's QR code",
+    cameraNeeded:
+      'To read tickets, the app needs to use the camera. It is only used on this screen.',
+    allowCamera: 'Allow camera',
+    cameraSettings: 'Turn on the camera permission for VTP Drivers in the phone settings.',
+    validating: 'Validating…',
+    cantRead: 'Can the code not be read?',
+    typeCode: 'Type the booking code and the seat the passenger shows.',
+    bookingCode: 'Booking code',
+    seat: 'Seat',
+    validate: 'Validate',
+    offlineNotFound: (time) =>
+      time
+        ? `No signal, and this ticket is not in the saved list (from ${time}). If it was bought recently, ask them to wait for the signal to return or charge them in cash.`
+        : 'No signal, and there are no tickets saved on this phone yet. Open the app with signal before leaving.',
+    seatBadge: (seat) => `Seat ${seat}`,
+    leaves: (from, to, time) => `${from} → ${to} · leaves ${time}`,
   },
   tripState: {
     cancelled: 'Cancelled',
@@ -1488,6 +1541,31 @@ const ptBR: Messages = {
     carried: (amount) => `Inclui ${amount} de dias anteriores sem quitar.`,
     settledThrough: (date) => `Contas quitadas até ${date}.`,
     advances: 'Vales que lhe deram neste mês:',
+  },
+  scan: {
+    title: 'Validar bilhetes',
+    saved: (n, time) => `Sem sinal, valida-se com a lista salva: ${n} bilhetes, das ${time}.`,
+    saving: 'Salvando os bilhetes para validar sem sinal…',
+    toSend: (n) => ` ${n} para enviar.`,
+    stale: 'A lista salva tem mais de 3 horas: pode faltar algum bilhete vendido depois.',
+    next: 'Validar próximo',
+    scanQr: 'Leia o código QR do bilhete',
+    cameraNeeded: 'Para ler os bilhetes, o app precisa usar a câmera. Só é usada nesta tela.',
+    allowCamera: 'Permitir câmera',
+    cameraSettings:
+      'Ative a permissão de câmera para VTP Motoristas nas configurações do telefone.',
+    validating: 'Validando…',
+    cantRead: 'Não dá para ler o código?',
+    typeCode: 'Digite o código da reserva e o assento que o passageiro mostra.',
+    bookingCode: 'Código da reserva',
+    seat: 'Assento',
+    validate: 'Validar',
+    offlineNotFound: (time) =>
+      time
+        ? `Sem sinal, e este bilhete não está na lista salva (das ${time}). Se foi comprado há pouco, peça que espere o sinal voltar ou cobre em dinheiro.`
+        : 'Sem sinal, e ainda não há bilhetes salvos neste telefone. Abra o app com sinal antes de sair.',
+    seatBadge: (seat) => `Assento ${seat}`,
+    leaves: (from, to, time) => `${from} → ${to} · sai ${time}`,
   },
   tripState: {
     cancelled: 'Cancelada',
