@@ -4916,3 +4916,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `ThemeProvider` y `ThemePicker` en `@vtp/mobile-core`: la elección (`system`, `light`, `dark`) se guarda en el teléfono (`vtp.theme`, como el idioma) y se aplica con `Appearance.setColorScheme`, así que `useColors`, `useShadow` y los controles nativos la siguen sin tocar pantallas. Los avisos muestran un icono y color por tipo, los sin leer destacados con borde y punto, el contador `×N`, «N sin leer» con «Marcar todo» en una fila, y la entrada de la pantalla de inicio lleva el número sin leer sobre el icono. «Mi cuenta» (pasajero) y «Más» (transportista) se agrupan en Datos de contacto, Seguridad, Preferencias y Ayuda; cerrar sesión va al final y eliminar la cuenta último.
 
 **Consecuencias.** Sin probar en un teléfono real. En Android con pantallas ya abiertas el cambio se ve al instante; el color de la barra de estado sigue `StatusBar style="auto"`.
+
+## ADR-387 — «¿Vuelves?» en la reserva confirmada
+
+**Contexto.** Después de comprar un viaje, buscar el regreso exigía volver a la búsqueda y escribir otra vez origen, destino y fecha. Además, en una reserva vencida o cancelada abierta dentro del portal, «Buscar viajes» llevaba a la búsqueda pública.
+
+**Decisión.** La página de una reserva confirmada que aún no salió muestra `ReturnTrip`: dos enlaces a la búsqueda con las paradas intercambiadas, para la misma fecha del viaje o el día siguiente. La búsqueda es la del sitio donde se abre la reserva (`/portal/search` o `/<lang>/buscar`); el enlace «Buscar viajes» de las reservas vencidas o canceladas usa la misma. Sin cambios de API.
+
+**Consecuencias.** No se reserva solo: el pasajero elige la hora del regreso. Textos en es/en/pt-BR.

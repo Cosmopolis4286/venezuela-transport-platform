@@ -32,6 +32,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **«¿Vuelves?» en tu reserva (ADR-387)**: con la reserva confirmada, dos enlaces buscan el regreso con un toque (ese mismo día o al siguiente). En el portal, «Buscar viajes» de una reserva vencida o cancelada ya no sale a la web pública.
 - **Reservar: política de cancelación a la vista y pasajeros plegables (ADR-385)**: antes de elegir asientos se ve cuánto devuelven si cancelas y qué llevar; con varios pasajeros, cada uno completo se pliega en una línea. La disponibilidad del viaje (`GET /trips/availability`) incluye `refundPolicy`.
 - **Reservar dentro del portal (ADR-383)**: con sesión iniciada, «Reservar» en la búsqueda del portal abre la reserva dentro del panel (con el menú) y sigue en «Mis viajes», sin saltar al sitio público. Usa la misma página y el mismo formulario que la web pública.
 - **«Voy saliendo» más claro (ADR-380)**: la ruta se elige en tarjetas, los puestos con botones − y +, hay un resumen antes de publicar y, si tu empresa aún no te habilitó rutas, la pantalla lo explica y te lleva a Salidas libres o a Ayuda.
