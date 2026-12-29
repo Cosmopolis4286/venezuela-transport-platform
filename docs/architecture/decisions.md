@@ -4940,3 +4940,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Un bloque grande por moneda con lo que le quedó al conductor, la comparación con los mismos días anteriores (una segunda consulta a `/me/profit`, sin cambios en el API), el porcentaje de lo que entró que le quedó, y lo que entró y gastó. Debajo, de dónde viene el ingreso (plataforma, por su cuenta, efectivo), en qué gastó (barras por moneda), el gráfico por día con su mejor día y el promedio por día trabajado. Los formularios se abren con dos botones (**Una carrera**, **Un gasto**) y se cierran con el mismo. Los cálculos viven en `lib/profit-insights.ts` con pruebas.
 
 **Consecuencias.** La comparación aparece solo si el periodo anterior tuvo ganancia distinta de cero. Los textos nuevos están en es/en/pt-BR. Sin probar en un teléfono real.
+
+## ADR-390 — «Tu reserva» como un pase de abordar
+
+**Contexto.** La pantalla de la reserva (app de pasajeros) abría con el código suelto, una pila de avisos y una tarjeta con el viaje, y los boletos con su QR quedaban hasta el final, debajo de la línea de tiempo, el conductor, el mapa y los botones.
+
+**Decisión.** `BookingHero`: un bloque con la empresa y la clase, el estado, el trayecto grande, la fecha y la hora, y el código de reserva separado por una línea de corte. Con la reserva pagada, los boletos con su QR van justo después de los avisos (lo que se usa al abordar); en una reserva por pagar siguen después del pago. Lo secundario (reportar un problema, calificar a la línea, factura, soporte) queda bajo «Más opciones» y cancelar al final. No cambia el API.
+
+**Consecuencias.** Sin probar en un teléfono real. El aviso de boleto abierto (frecuencia sin asiento) sigue como aviso informativo bajo el bloque. La web (`/reserva/[id]`) no cambia.
