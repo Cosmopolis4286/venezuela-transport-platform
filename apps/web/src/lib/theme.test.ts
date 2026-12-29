@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDark, nextTheme, parseTheme, THEME_SCRIPT } from './theme';
+import { isDark, parseTheme, THEME_SCRIPT } from './theme';
 
 describe('theme', () => {
   it('defaults to light and keeps only known values', () => {
@@ -7,12 +7,6 @@ describe('theme', () => {
     expect(parseTheme('blue')).toBe('light');
     expect(parseTheme('dark')).toBe('dark');
     expect(parseTheme('system')).toBe('system');
-  });
-
-  it('cycles light, dark, system', () => {
-    expect(nextTheme('light')).toBe('dark');
-    expect(nextTheme('dark')).toBe('system');
-    expect(nextTheme('system')).toBe('light');
   });
 
   it('is dark when chosen, or when following a dark system', () => {
