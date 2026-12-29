@@ -4917,7 +4917,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin probar en un teléfono real. En Android con pantallas ya abiertas el cambio se ve al instante; el color de la barra de estado sigue `StatusBar style="auto"`.
 
-## ADR-387 — «Mi ganancia» al siguiente nivel
+## ADR-387 — Inicio de sesión y registro con el mismo estilo que el resto de las apps
+
+**Contexto.** Las pantallas de entrada son lo primero que ve una persona nueva y quedaron fuera del rediseño (ADR-356…375): conservaban el bloque azul oscuro de arriba, los botones de tamaño normal, selectores en varias filas y una casilla de «Acepto los términos» de 22 pt, sin marca de verificación, difícil de tocar para quien tiene poca costumbre digital. Son pantallas compartidas (`@vtp/mobile-core`), así que el cambio llega a pasajeros y transportistas a la vez.
+
+**Decisión.** (1) El título pasa a `PageTitle` (sin bloque azul), también en el segundo paso y en el registro. (2) El selector «Con un código / Con contraseña» y el del canal del código (SMS, WhatsApp, Correo) usan las pestañas de una fila (`variant="tabs"`); con la opción «Tengo un código de acceso» de los conductores, que tiene un texto largo, el primero sigue como botones que pueden bajar de fila. (3) Los botones principales de cada paso (enviar código, entrar, verificar, restablecer, crear cuenta) son grandes (64 pt). (4) La casilla de aceptar los términos mide 28 pt con área de toque ampliada y muestra una marca de verificación al elegirla.
+
+**Consecuencias.** Sin cambios de comportamiento ni de textos: solo presentación. Sin probar en teléfono; falta revisar el selector de tres opciones de transportistas con la letra grande.
+
+## ADR-388 — «Mi ganancia» al siguiente nivel
 
 **Contexto.** La pantalla era una lista larga de tarjetas de texto con los dos formularios (carrera propia y gasto) abiertos siempre y los números en una sola línea; costaba ver si el periodo iba bien.
 
