@@ -4941,7 +4941,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** La comparación aparece solo si el periodo anterior tuvo ganancia distinta de cero. Los textos nuevos están en es/en/pt-BR. Sin probar en un teléfono real.
 
-## ADR-390 — «Tu reserva» como un pase de abordar
+## ADR-390 — Comprobante, formulario de pasajeros y consulta de reserva con el estilo del resto de la app
+
+**Contexto.** Seguían sin rediseño tres pantallas de la compra de pasajeros: el comprobante del pago (una lista de líneas «Etiqueta: valor» pegadas), el formulario de datos de los pasajeros (título grande, texto de ayuda suelto y botón de tamaño normal) y la consulta de una reserva con su código (usada por invitados y desde otro teléfono).
+
+**Decisión.** (1) El comprobante muestra cada dato con la etiqueta pequeña arriba y el valor debajo en letra más grande y seleccionable, para que una referencia larga ocupe su propia línea y se pueda copiar. (2) El formulario de pasajeros y la consulta de reserva usan `PageTitle` (el texto de ayuda pasa a ser su subtítulo) y el botón principal es grande (`Apartar` / `Consultar` / `Compartir boletos`).
+
+**Consecuencias.** Sin cambios de comportamiento ni de textos: solo presentación. Sin probar en teléfono.
+
+## ADR-391 — «Tu reserva» como un pase de abordar
 
 **Contexto.** La pantalla de la reserva (app de pasajeros) abría con el código suelto, una pila de avisos y una tarjeta con el viaje, y los boletos con su QR quedaban hasta el final, debajo de la línea de tiempo, el conductor, el mapa y los botones.
 
