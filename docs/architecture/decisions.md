@@ -4957,7 +4957,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin probar en un teléfono real. El aviso de boleto abierto (frecuencia sin asiento) sigue como aviso informativo bajo el bloque. La web (`/reserva/[id]`) no cambia.
 
-## ADR-392 — Foto de perfil que sí sube, y «Mi cuenta» con la foto al frente
+## ADR-392 — «Mis cobros» de la app de transportistas: primero lo que importa ahora
+
+**Contexto.** La pantalla era una lista plana de tarjetas con frases largas («Ganado X · ya pagado Y · pagaste de comisiones Z»), el formulario de la cuenta de cobro siempre abierto y vacío aunque ya hubiera una guardada, y las reglas de la comisión arriba, antes de las cifras.
+
+**Decisión.** Orden nuevo: un bloque por moneda con lo neto (**Por cobrar** o **Debes**), la fecha del próximo pago (`nextPayoutDay`: los lunes desde las 9:00, hora de Venezuela, como el job de la API), lo que falta para el mínimo del pago semanal, lo que está en camino y, para quien conduce con VTP y debe, una barra contra `DRIVER_DEBT_LIMIT`; luego las deudas por pagar, cada empresa con estado y tres cifras, la cuenta de cobro resumida (número oculto, «Cambiar», aviso de las 48 h) y los recibos (los tres últimos y «Ver todos»). Estado vacío con icono, esqueletos al cargar, enlace a Mi ganancia y las reglas en un desplegable. Cálculos puros en `lib/earnings.ts` con pruebas. Sin cambios de API.
+
+**Consecuencias.** No hay historial de cada viaje ni de cada pago semanal: la API solo da saldos; hacerlo pide un endpoint nuevo. Pantalla no probada en un teléfono.
+
+## ADR-393 — Foto de perfil que sí sube, y «Mi cuenta» con la foto al frente
 
 **Contexto.** Cambiar la foto de perfil fallaba en los teléfonos. Las dos apps pedían permiso a la galería (`requestMediaLibraryPermissionsAsync`) antes de abrir el selector, pero la app de transporte declaraba `photosPermission: false` y Android 13 o superior ya no concede ese permiso: se mostraba «Permite el acceso a tus fotos» y nunca se abría el selector. Además la tarjeta estaba duplicada en cada app, con textos fijos en español y usaba la API `manipulateAsync` ya en desuso.
 
