@@ -9,11 +9,6 @@ export function parseTheme(value: string | null | undefined): Theme {
   return value === 'dark' || value === 'system' ? value : 'light';
 }
 
-/** The next one in the cycle light → dark → system. */
-export function nextTheme(theme: Theme): Theme {
-  return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]!;
-}
-
 /** Whether the page should be dark for a choice and the system's preference. */
 export function isDark(theme: Theme, systemPrefersDark: boolean): boolean {
   return theme === 'dark' || (theme === 'system' && systemPrefersDark);

@@ -4813,7 +4813,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Solo cambia el aspecto; los permisos y las confirmaciones no cambian. Sin probar en teléfono.
 
-## ADR-374 — Inicio de pasajeros más parecido al boceto: pestañas en una fila, búsqueda compacta e idioma como fila
+## ADR-374 — El tema se elige en un menú
+
+**Contexto.** El botón de tema (ADR-345) rotaba entre sol, luna y monitor con cada toque: el icono mostraba el modo actual, no lo que pasaría, y «Sistema» se confundía con «Claro» porque se ven igual cuando el dispositivo está en claro.
+
+**Decisión.** El botón abre un menú «Tema» con tres opciones con nombre y explicación (Claro: siempre claro; Oscuro: siempre oscuro; Sistema: igual que tu dispositivo) y la actual marcada. Solo cambia la interfaz: la clave guardada, el valor por defecto (claro) y el script de la cabecera siguen igual. Se elimina la función `nextTheme`, que ya no se usa.
+
+**Consecuencias.** Un toque más para cambiar de tema; a cambio, se ve qué opciones hay.
+
+## ADR-375 — Inicio de pasajeros más parecido al boceto: pestañas en una fila, búsqueda compacta e idioma como fila
 
 **Contexto.** Al probar el inicio rediseñado (ADR-358) en un teléfono real, la tarjeta de búsqueda no se parecía al boceto aprobado: los tres modos eran píldoras que saltaban a dos filas, una frase explicativa, «Usar mi ubicación» con su aviso de privacidad e «Intercambiar» ocupaban tres bloques sueltos, y el botón «Buscar salidas» quedaba fuera de la primera pantalla.
 
