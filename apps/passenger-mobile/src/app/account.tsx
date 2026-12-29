@@ -8,11 +8,13 @@ import {
   Field,
   Heading,
   LanguagePicker,
+  ThemePicker,
   ListGroup,
   ListItem,
   Notice,
   Row,
   Screen,
+  SectionLabel,
   Subheading,
   SupportButton,
   NotificationPreferences,
@@ -88,6 +90,7 @@ export default function Account() {
       </Row>
       <TermsPrompt />
       <ProfilePhotoCard />
+      <SectionLabel>{t.account.contact}</SectionLabel>
       <ListGroup>
         {user.email ? (
           <ListItem
@@ -121,9 +124,17 @@ export default function Account() {
         </Card>
       ) : null}
       <VerifyPhone />
+      <SectionLabel>{t.account.security}</SectionLabel>
       <TwoStep />
       <AppLockToggle setting={APP_LOCK_SETTING} appName="VTP" />
       <TicketLockToggle />
+      <SectionLabel>{t.account.preferences}</SectionLabel>
+      <LanguagePicker />
+      <ThemePicker />
+      <NotificationPreferences app="passenger" />
+      <TelegramConnect app="passenger" />
+      <SectionLabel>{t.account.helpSection}</SectionLabel>
+      <SupportButton />
       <Button
         variant="outline"
         icon="log-out-outline"
@@ -134,10 +145,6 @@ export default function Account() {
           void signOut();
         }}
       />
-      <NotificationPreferences app="passenger" />
-      <TelegramConnect app="passenger" />
-      <SupportButton />
-      <LanguagePicker />
       <DeleteAccount />
     </Screen>
   );
@@ -229,6 +236,7 @@ function GuestAccount() {
       />
       <SupportButton />
       <LanguagePicker />
+      <ThemePicker />
     </Screen>
   );
 }

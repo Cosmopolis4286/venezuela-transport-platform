@@ -69,6 +69,8 @@ const es = {
     help: 'Ayuda y soporte',
     helpHint: 'Preguntas, guías y novedades',
     myAccount: 'Mi cuenta',
+    preferences: 'Preferencias',
+    security: 'Seguridad',
     signOut: 'Cerrar sesión',
     unsentTitle: 'Hay trabajo sin enviar',
     unsentBody: (n: number) =>
@@ -909,6 +911,8 @@ const en: Messages = {
     help: 'Help and support',
     helpHint: 'Questions, guides and news',
     myAccount: 'My account',
+    preferences: 'Preferences',
+    security: 'Security',
     signOut: 'Sign out',
     unsentTitle: 'Some work has not been sent',
     unsentBody: (n) =>
@@ -1726,6 +1730,8 @@ const ptBR: Messages = {
     help: 'Ajuda e suporte',
     helpHint: 'Perguntas, guias e novidades',
     myAccount: 'Minha conta',
+    preferences: 'Preferências',
+    security: 'Segurança',
     signOut: 'Sair',
     unsentTitle: 'Há trabalho sem enviar',
     unsentBody: (n) =>

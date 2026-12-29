@@ -4908,3 +4908,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `GET /trips/availability` devuelve también `refundPolicy` (los tramos del operador para el ámbito de la ruta, los mismos de `Booking.refundPolicy`; opcional en el tipo para versiones viejas de la API). `BookTrip` muestra un cuadro plegable con el resumen («reembolso del 100 % hasta 24 h antes»), la lista completa y «Antes de viajar»; `RefundList` es el mismo componente que usa la página de la reserva. Con más de un pasajero, cada uno completo puede plegarse en una línea («Listo» / «Editar»); los campos plegados siguen en el formulario, así que se envían igual. No se tocó el resumen ni el botón fijos, que ya existían.
 
 **Consecuencias.** Un campo más en la respuesta pública de disponibilidad. Los textos del cuadro están en es/en/pt-BR.
+
+## ADR-386 — Tema claro, oscuro o del teléfono en las apps móviles, avisos más claros y «Mi cuenta» ordenada
+
+**Contexto.** Las apps seguían siempre al teléfono (`userInterfaceStyle: automatic`) y no había cómo elegir. La bandeja de avisos era una lista plana de filas iguales y «Mi cuenta» (pasajero) y «Más» (transportista) juntaban todo sin orden, con «Eliminar mi cuenta» a mitad de camino.
+
+**Decisión.** `ThemeProvider` y `ThemePicker` en `@vtp/mobile-core`: la elección (`system`, `light`, `dark`) se guarda en el teléfono (`vtp.theme`, como el idioma) y se aplica con `Appearance.setColorScheme`, así que `useColors`, `useShadow` y los controles nativos la siguen sin tocar pantallas. Los avisos muestran un icono y color por tipo, los sin leer destacados con borde y punto, el contador `×N`, «N sin leer» con «Marcar todo» en una fila, y la entrada de la pantalla de inicio lleva el número sin leer sobre el icono. «Mi cuenta» (pasajero) y «Más» (transportista) se agrupan en Datos de contacto, Seguridad, Preferencias y Ayuda; cerrar sesión va al final y eliminar la cuenta último.
+
+**Consecuencias.** Sin probar en un teléfono real. En Android con pantallas ya abiertas el cambio se ve al instante; el color de la barra de estado sigue `StatusBar style="auto"`.

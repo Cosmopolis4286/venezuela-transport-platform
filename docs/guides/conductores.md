@@ -7,7 +7,7 @@ Si una pantalla no carga por falta de señal, aparece el aviso y un botón **Int
 
 ## La barra de abajo
 
-La app tiene una barra con lo principal, siempre a un toque: **Inicio** (tu próxima salida destacada con el botón grande **Ver pasajeros**, tus viajes, tus empresas, tu solicitud y tu nivel), **Trabajo** (solo si trabajas con una empresa o línea activa: el botón grande **Voy saliendo**, Salidas libres, Mi foto y, por cada empresa, los botones grandes de **Solicitudes de taxi** y **Validar boletos** y una lista con el resto de las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi carro, Estado de las vías, Ayuda y tu cuenta: bloqueo con huella, avisos, Telegram y cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
+La app tiene una barra con lo principal, siempre a un toque: **Inicio** (tu próxima salida destacada con el botón grande **Ver pasajeros**, tus viajes, tus empresas, tu solicitud y tu nivel), **Trabajo** (solo si trabajas con una empresa o línea activa: el botón grande **Voy saliendo**, Salidas libres, Mi foto y, por cada empresa, los botones grandes de **Solicitudes de taxi** y **Validar boletos** y una lista con el resto de las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi carro, Estado de las vías, Ayuda y tu cuenta, en grupos: Preferencias con idioma, **tema** (como el teléfono, claro u oscuro), avisos y Telegram; Seguridad con bloqueo con huella y dos pasos; y al final cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
 
 ## 1. Entrar
 
@@ -74,11 +74,11 @@ no podrás recibir viajes (ni tu vehículo, si era la póliza). Mientras trabaje
 
 ## Telegram
 
-En **Más → Mi cuenta → Verificación en dos pasos** puedes activarla: toca **Activar**, abre tu app de autenticación con el botón (o agrega la clave a mano), escribe el código de 6 dígitos y guarda los códigos de recuperación, que se muestran una sola vez. Después, al entrar la app te pide el código.
+En **Más → Seguridad → Verificación en dos pasos** puedes activarla: toca **Activar**, abre tu app de autenticación con el botón (o agrega la clave a mano), escribe el código de 6 dígitos y guarda los códigos de recuperación, que se muestran una sola vez. Después, al entrar la app te pide el código.
 
-En **Más → Mi cuenta → Avisos**, eliges qué grupos quieres recibir (trabajo y viajes asignados, pagos y deudas, documentos, calidad) y si por el teléfono o por el correo. Los de seguridad y del estado de tu cuenta llegan siempre.
+En **Más → Preferencias → Avisos**, eliges qué grupos quieres recibir (trabajo y viajes asignados, pagos y deudas, documentos, calidad) y si por el teléfono o por el correo. Los de seguridad y del estado de tu cuenta llegan siempre.
 
-En **Más → Mi cuenta** toca **Conectar Telegram** (si Administración lo activó). Recibes los avisos allí y, cuando entra un pedido de taxi o moto, un botón **✅ Aceptar**; el menú del bot sirve para ponerte en línea, ver los pedidos y marcar «Recogí al pasajero» y «Llegamos». Ver [Telegram](telegram.md).
+En **Más → Preferencias** toca **Conectar Telegram** (si Administración lo activó). Recibes los avisos allí y, cuando entra un pedido de taxi o moto, un botón **✅ Aceptar**; el menú del bot sirve para ponerte en línea, ver los pedidos y marcar «Recogí al pasajero» y «Llegamos». Ver [Telegram](telegram.md).
 
 ## Taxis y motos: en línea o desconectado
 
