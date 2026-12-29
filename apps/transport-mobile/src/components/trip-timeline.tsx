@@ -1,5 +1,5 @@
-import { Body, spacing, useColors } from '@vtp/mobile-core';
-import { Text, View } from 'react-native';
+import { Body, spacing, useColors, Text } from '@vtp/mobile-core';
+import { View } from 'react-native';
 
 /**
  * The VenRuta-style trip line: hour, dot and dashed line, hour, and the two stops under it.

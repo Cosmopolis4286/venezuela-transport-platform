@@ -1,7 +1,7 @@
 # Guía del pasajero
 
 Cómo comprar un boleto, viajar, cancelar y pedir un taxi con la app **VTP Pasajeros** (o buscar
-salidas en la web). La app está en español, inglés y portugués: toma el idioma del teléfono y se
+salidas en la web). La app respeta la **letra grande** que pongas en los ajustes del teléfono (el texto crece hasta un 160 %). La app está en español, inglés y portugués: toma el idioma del teléfono y se
 cambia en **Idioma**, en el inicio o en **Mi cuenta**: es una fila que muestra el idioma actual y, al tocarla, abre la lista con una marca en el elegido (**Automático** sigue al teléfono).
 
 ## Descargar la app

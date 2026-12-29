@@ -16,6 +16,7 @@ import {
   useApi,
   useAuth,
   useColors,
+  Text,
 } from '@vtp/mobile-core';
 import type {
   ReferralSummary,
@@ -26,7 +27,7 @@ import type {
 } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useNearMe } from '@/components/near-me';
 import { useT } from '@/i18n/use-t';
 import { isOpenRide } from '@/lib/taxi';
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
   stopText: { flex: 1, gap: 2 },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 4 },
   square: { width: 12, height: 12, borderRadius: 3 },
-  stopLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+  stopLabel: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
   stopValue: { fontSize: 17, fontWeight: '700' },
   between: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: -6 },
 });

@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentTab, type BarTab } from './bottom-bar-rules';
 import { spacing, useColors } from './theme';
+import { Text } from './text';
 
 /** True while the keyboard is open: the bar steps aside so it never covers what is typed. */
 function useKeyboardOpen(): boolean {
@@ -113,15 +114,16 @@ export function BottomBar({
                     backgroundColor: colors.warning,
                   }}
                 >
-                  <Text style={{ color: '#ffffff', fontSize: 11, fontWeight: '700' }}>
+                  <Text rigid style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>
                     {badge > 99 ? '99+' : badge}
                   </Text>
                 </View>
               ) : null}
             </View>
             <Text
+              rigid
               numberOfLines={1}
-              style={{ color, fontSize: 12, fontWeight: selected ? '700' : '500' }}
+              style={{ color, fontSize: 13, fontWeight: selected ? '700' : '500' }}
             >
               {tab.label}
             </Text>

@@ -12,6 +12,7 @@ import {
   usePolling,
   useShadow,
   userMessage,
+  Text,
 } from '@vtp/mobile-core';
 import {
   formatPaymentAmount,
@@ -23,7 +24,7 @@ import {
 } from '@vtp/shared-types';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
 const CURRENCY_NAMES: Record<Payment['currency'], string> = {

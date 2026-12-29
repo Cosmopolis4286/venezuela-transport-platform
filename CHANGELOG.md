@@ -31,7 +31,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
-- **«Voy saliendo» más claro (ADR-379)**: la ruta se elige en tarjetas, los puestos con botones − y +, hay un resumen antes de publicar y, si tu empresa aún no te habilitó rutas, la pantalla lo explica y te lleva a Salidas libres o a Ayuda.
+- **«Voy saliendo» más claro (ADR-380)**: la ruta se elige en tarjetas, los puestos con botones − y +, hay un resumen antes de publicar y, si tu empresa aún no te habilitó rutas, la pantalla lo explica y te lleva a Salidas libres o a Ayuda.
 - **Menú de la cuenta con atajos y tema (ADR-376)**: trae el correo, atajos a Seguridad (con aviso si faltan los dos pasos), Mis avisos y Ayuda, y el selector de tema; «Salir» va en rojo. Los menús de la cabecera se manejan con teclado (flechas, Inicio, Fin, Esc).
 - **El tema se elige en un menú (ADR-374)**: el botón de tema de los paneles abre un menú con Claro, Oscuro y Sistema (igual que tu dispositivo), en vez de rotar entre iconos.
 - **Activar los dos pasos desde las apps (ADR-370)**: en la cuenta de la app de pasajeros y en «Más» de la de transportistas puedes activar la verificación en dos pasos, guardar los códigos de recuperación, generar nuevos o desactivarla.

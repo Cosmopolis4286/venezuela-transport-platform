@@ -25,11 +25,12 @@ import {
   useCurrentUser,
   userMessage,
   VerifyPhone,
+  Text,
 } from '@vtp/mobile-core';
 import type { OrganizationMembershipSummary } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { TicketLockToggle } from '@/components/ticket-lock-toggle';
 import { ProfilePhotoCard } from '@/components/profile-photo-card';

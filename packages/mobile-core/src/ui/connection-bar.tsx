@@ -1,9 +1,10 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n/i18n-context';
 import { spacing, useColors } from './theme';
+import { Text } from './text';
 
 /** True while the phone has no internet (unknown counts as online: never a false alarm). */
 export function useOffline(): boolean {

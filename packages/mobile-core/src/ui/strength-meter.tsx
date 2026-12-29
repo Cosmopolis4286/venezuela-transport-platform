@@ -1,7 +1,8 @@
 import { PASSWORD_MIN_LENGTH, passwordStrength, passwordStrengthLevel } from '@vtp/shared-types';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useI18n } from '../i18n/i18n-context';
 import { useColors } from './theme';
+import { Text } from './text';
 
 const BARS = ['#dc2626', '#d97706', '#65a30d', '#059669'];
 

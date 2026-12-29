@@ -15,6 +15,7 @@ import {
   useColors,
   useCurrentUser,
   userMessage,
+  Text,
 } from '@vtp/mobile-core';
 import {
   formatPaymentAmount,
@@ -28,7 +29,7 @@ import {
 } from '@vtp/shared-types';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { feedback } from '@/lib/feedback';

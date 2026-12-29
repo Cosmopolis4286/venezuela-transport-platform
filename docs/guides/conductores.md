@@ -2,6 +2,7 @@
 
 Cómo usar la app **VTP Transportistas** (en español). Sirve para unirte a una empresa, enviar tus
 documentos, ver tus viajes, validar boletos y tomar taxis.
+La app respeta la **letra grande** que pongas en los ajustes del teléfono (el texto crece hasta un 160 %).
 
 ## La barra de abajo
 
