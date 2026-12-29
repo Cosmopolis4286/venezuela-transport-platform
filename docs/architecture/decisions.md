@@ -4780,3 +4780,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Migración 0198: `platform_settings.staff_mfa_required` (apagado por defecto). La variable de entorno se elimina. Los administradores (`staff.manage`) lo cambian en Roles y permisos (`GET/PUT /admin/staff-security`, con confirmación y registro en auditoría `auth.staff_mfa_policy`); la pantalla muestra cuántas personas del personal ya tienen los dos pasos. El `AuthGuard` consulta el ajuste (caché de 10 s por instancia, como los permisos de rol). Solo puede estar encendido si el servidor tiene `MFA_ENCRYPTION_KEY`. Para encenderlo, el administrador debe tener los dos pasos (409 `MFA_ADMIN_FIRST`), para no dejarse fuera.
 
 **Consecuencias.** Encenderlo se nota en todas las instancias en segundos. Si todo el personal lo perdiera (p. ej. por borrar sus secretos) no habría quién lo apague desde la web: bastaría `update platform_settings set staff_mfa_required = false`.
+
+## ADR-370 — Activar los dos pasos desde las apps
+
+**Contexto.** ADR-366 hizo que las apps pidieran el código de dos pasos al entrar, pero solo se podían activar desde la web.
+
+**Decisión.** Componente compartido `TwoStep` en `@vtp/mobile-core` (tarjeta en la cuenta de la app de pasajeros y en «Más» de la de transportistas): `GET /me/mfa`; **Activar** crea el secreto (`setup`), abre la app de autenticación con el enlace `otpauth://` o deja ver la clave para teclearla (no se dibuja un QR: no se puede escanear la pantalla del mismo teléfono), pide el primer código (`enable`) y muestra una sola vez los códigos de recuperación con **Compartir** (hoja del sistema, sin copiar al portapapeles). Con los dos pasos activos permite generar códigos nuevos o desactivar, siempre con un código. Se oculta a invitados y si el servidor no tiene `MFA_ENCRYPTION_KEY`. Textos en es/en/pt-BR en `core.twoStep`.
+
+**Consecuencias.** Sin cambios de API. No probado en un teléfono: solo tipos y las rutas que ya cubre el e2e de la web.
