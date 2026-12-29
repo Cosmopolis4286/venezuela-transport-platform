@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
+- **Las apps ya no se cierran en «Mis avisos»**: la pantalla usaba `Intl.RelativeTimeFormat` para «Hoy» y «Ayer», que Android (Hermes) no tiene. Ahora esas palabras salen de los diccionarios (es/en/pt-BR).
 - **Pantallas de entrada en modo oscuro**: el fondo, la tarjeta del formulario y el pie quedaban claros y con letras casi invisibles; ahora siguen el tema oscuro.
 - **Proponer una localidad: el mapa ya no acepta puntos fuera de Venezuela (ADR-320)**: antes solo se descartaba lo que caía fuera de un rectángulo, así que el mar de La Guajira o el interior de Colombia y Guyana pasaban. Ahora se compara con el contorno del país (con unos 17 km de margen para los pueblos de frontera y las islas de Margarita, Los Roques y las demás). Vale para la app de conductores, el portal y la API.
 - **Web: horas en hora de Venezuela**: la línea de tiempo de la reserva, el comprobante de pago, la posición y la hora estimada de llegada en vivo, la hora de abordaje del manifiesto del conductor, el viaje de taxi programado y su cancelación gratis, y la llegada estimada de una encomienda mostraban la hora UTC como si fuera de Venezuela (4 horas de más, y el día equivocado de noche). Ahora usan la hora de Caracas, igual que la app.

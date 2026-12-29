@@ -115,6 +115,8 @@ const es = {
   notices: {
     title: 'Avisos',
     center: 'Mis avisos',
+    today: 'Hoy',
+    yesterday: 'Ayer',
     quietTitle: 'Horas de silencio',
     quietHint:
       'En este horario los avisos llegan al teléfono sin sonido. Los de seguridad y los del estado de tu cuenta suenan siempre.',
@@ -312,6 +314,8 @@ const en: CoreMessages = {
   notices: {
     title: 'Notices',
     center: 'My notices',
+    today: 'Today',
+    yesterday: 'Yesterday',
     quietTitle: 'Quiet hours',
     quietHint:
       'During this window notices reach your phone without sound. Safety and account-status notices always ring.',
@@ -507,6 +511,8 @@ const ptBR: CoreMessages = {
   notices: {
     title: 'Avisos',
     center: 'Meus avisos',
+    today: 'Hoje',
+    yesterday: 'Ontem',
     quietTitle: 'Horário de silêncio',
     quietHint:
       'Nesse horário os avisos chegam ao celular sem som. Os de segurança e do estado da sua conta tocam sempre.',
