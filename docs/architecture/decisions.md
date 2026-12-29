@@ -4925,7 +4925,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin cambios de comportamiento ni de textos: solo presentación. Sin probar en teléfono; falta revisar el selector de tres opciones de transportistas con la letra grande.
 
-## ADR-388 — «Mi ganancia» al siguiente nivel
+## ADR-388 — «¿Vuelves?» en la reserva confirmada
+
+**Contexto.** Después de comprar un viaje, buscar el regreso exigía volver a la búsqueda y escribir otra vez origen, destino y fecha. Además, en una reserva vencida o cancelada abierta dentro del portal, «Buscar viajes» llevaba a la búsqueda pública.
+
+**Decisión.** La página de una reserva confirmada que aún no salió muestra `ReturnTrip`: dos enlaces a la búsqueda con las paradas intercambiadas, para la misma fecha del viaje o el día siguiente. La búsqueda es la del sitio donde se abre la reserva (`/portal/search` o `/<lang>/buscar`); el enlace «Buscar viajes» de las reservas vencidas o canceladas usa la misma. Sin cambios de API.
+
+**Consecuencias.** No se reserva solo: el pasajero elige la hora del regreso. Textos en es/en/pt-BR.
+
+## ADR-389 — «Mi ganancia» al siguiente nivel
 
 **Contexto.** La pantalla era una lista larga de tarjetas de texto con los dos formularios (carrera propia y gasto) abiertos siempre y los números en una sola línea; costaba ver si el periodo iba bien.
 

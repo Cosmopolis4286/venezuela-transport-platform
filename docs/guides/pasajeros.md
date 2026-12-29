@@ -415,6 +415,8 @@ En la pantalla principal de la app, «Estado de las vías» muestra lo que repor
 
 ## Ver tu boleto sin señal (web)
 
+Con la reserva pagada y antes de que salga el viaje, la tarjeta **¿Vuelves?** te lleva a buscar el regreso (origen y destino cambiados) **ese mismo día** o **al día siguiente**, en la misma pantalla de búsqueda donde estás (el panel o la web pública).
+
 Con la reserva pagada, toca **Guardar boleto sin conexión** (arriba de «Comparte tus boletos»). El boleto
 queda guardado en ese teléfono o computador: si abres el mismo enlace sin señal, lo verás igual. Cada
 vez que lo abres con conexión se actualiza, y se borra solo a los 30 días o con **Quitar del
