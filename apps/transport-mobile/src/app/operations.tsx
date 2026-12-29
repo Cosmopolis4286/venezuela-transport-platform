@@ -317,7 +317,7 @@ function CancelPanel({
       />
       <Button
         title="Cancelar la salida"
-        variant="secondary"
+        variant="danger"
         loading={busy}
         disabled={!valid}
         onPress={() =>

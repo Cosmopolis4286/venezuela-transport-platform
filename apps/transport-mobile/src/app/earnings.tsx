@@ -182,6 +182,7 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
               {error ? <Banner tone="error">{error}</Banner> : null}
               <Button
                 title="Ya pagué"
+                size="large"
                 loading={busy}
                 disabled={reference.trim().length < 3 || !account}
                 onPress={() => void send()}

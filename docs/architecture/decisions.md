@@ -4756,3 +4756,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) `GET /me` añade `mfaPending: true` si la sesión es de una cuenta con 2FA que aún no pasó el código; así una app que reabre con la sesión guardada lo sabe. (2) `@vtp/mobile-core`: nuevo estado `mfaPending` (las apps lo tratan como sin sesión) y la pantalla de entrada pide el código de la app de autenticación o uno de recuperación (`verifyMfa`, `cancelMfa`); se aplica a todas las vías de entrada (contraseña, código, registro). (3) Captcha en las apps: no llevan WebView ni Turnstile; ante `CAPTCHA_REQUIRED` la app explica y ofrece entrar con un código por SMS, WhatsApp o correo, que no depende de la contraseña. (4) `MFA_REQUIRED_FOR_STAFF` (apagado por defecto; necesita `MFA_ENCRYPTION_KEY`): con él, quien tiene rol de plataforma y no tiene 2FA recibe 403 `MFA_SETUP_REQUIRED` en todo salvo `/me`, `/me/mfa`, `setup`, `enable` y cerrar sesión; la web lo manda a `/login/mfa-setup` y, al activarlo, a `/admin`. `setup` y `enable` quedan abiertos a sesiones pendientes (ya devuelven 409 si el 2FA estaba activo). (5) Sin la variable, el panel de administración muestra un aviso a quien no lo tiene.
 
 **Consecuencias.** Activar `MFA_REQUIRED_FOR_STAFF` deja fuera de la API (también en la app de transportistas) al personal que aún no active el 2FA hasta que lo haga en la web. Las apps no tienen aún pantalla para activar el 2FA (solo para pasarlo). Pasar el código en el móvil no está probado en un dispositivo.
+
+## ADR-367 — Taxi, cobros y salidas de transportistas: lo principal grande y lo destructivo en rojo
+
+**Contexto.** Continúa ADR-365 en las pantallas que faltaban de la app de transportistas.
+
+**Decisión.** (1) En las solicitudes de taxi, «Tomar» y «Tomar el viaje» son botones grandes (64 pt) y «Tomar» pasa de secundario a principal: es la acción de la pantalla. (2) «Ya pagué» (cobros del conductor) es grande. (3) «Cancelar la salida» usa la variante `danger` (rojo), como las demás acciones que no se pueden deshacer.
+
+**Consecuencias.** Solo cambia el aspecto; los permisos y las confirmaciones no cambian. Sin probar en teléfono.
