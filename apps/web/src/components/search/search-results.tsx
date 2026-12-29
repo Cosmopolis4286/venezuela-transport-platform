@@ -287,6 +287,9 @@ export async function SearchResults({
                   <ul className="flex flex-col gap-4">
                     {shown.map((departure) => (
                       <DepartureCard
+                        bookBase={
+                          embedded ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`
+                        }
                         key={`${departure.scheduleId}:${departure.serviceDate}`}
                         departure={departure}
                         locale={locale}
@@ -358,7 +361,16 @@ export function Chip({
   );
 }
 
-async function DepartureCard({ departure, locale }: { departure: Departure; locale: Locale }) {
+async function DepartureCard({
+  departure,
+  locale,
+  bookBase,
+}: {
+  departure: Departure;
+  locale: Locale;
+  /** The booking page: the public `/es/reservar`, or `/portal/search/book` inside the portal. */
+  bookBase: string;
+}) {
   const t = MESSAGES[locale];
   const shared = sharedMessages(locale);
   const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
@@ -513,7 +525,7 @@ async function DepartureCard({ departure, locale }: { departure: Departure; loca
         )}
         {departure.serviceNotice || departure.operationalStatus !== 'confirmed' ? null : (
           <Link
-            href={`/${localeSegment(locale)}/reservar?${new URLSearchParams({
+            href={`${bookBase}?${new URLSearchParams({
               scheduleId: departure.scheduleId,
               date: departure.serviceDate,
               from: departure.from.id,
