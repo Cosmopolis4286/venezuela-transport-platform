@@ -1,5 +1,4 @@
 import {
-  TRANSPORT_MODE_LABELS,
   daysBetween,
   localTime,
   todayInVenezuela,
@@ -31,6 +30,7 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, RefreshControl } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { SavedAt } from '@/lib/saved-at';
 import { useShowMore } from '@/lib/show-more';
 import { confirmSensitive } from '@/lib/sensitive-access';
@@ -59,6 +59,7 @@ function AssignPanel({
   onDone: () => void;
 }) {
   const { api } = useAuth();
+  const { t, locale } = useT();
   const [vehicleId, setVehicleId] = useState(departure.vehicle?.id ?? '');
   const [driverId, setDriverId] = useState(departure.driver?.userId ?? '');
   const [busy, setBusy] = useState(false);
@@ -90,9 +91,9 @@ function AssignPanel({
     <>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Segmented
-        label="Vehículo"
+        label={t.operations.vehicle}
         options={[
-          { value: '', label: 'Ninguno' },
+          { value: '', label: t.operations.noneOption },
           ...vehicles.map((v) => ({
             value: v.id,
             label: `${v.plate}${v.documentAlert ? ' ⚠' : ''}`,
@@ -102,16 +103,21 @@ function AssignPanel({
         onChange={setVehicleId}
       />
       <Segmented
-        label="Conductor"
+        label={t.operations.driver}
         options={[
-          { value: '', label: 'Ninguno' },
-          ...board.drivers.map((d) => ({ value: d.userId, label: driverName(d) })),
+          { value: '', label: t.operations.noneOption },
+          ...board.drivers.map((d) => ({ value: d.userId, label: driverName(d, locale) })),
         ]}
         value={driverId}
         onChange={setDriverId}
       />
-      <Button title="Guardar" loading={busy} disabled={!online} onPress={() => void save()} />
-      {!online ? <Body muted>Para asignar necesitas señal.</Body> : null}
+      <Button
+        title={t.operations.save}
+        loading={busy}
+        disabled={!online}
+        onPress={() => void save()}
+      />
+      {!online ? <Body muted>{t.operations.needSignalAssign}</Body> : null}
     </>
   );
 }
@@ -129,6 +135,7 @@ function DelayPanel({
   onDone: () => void;
 }) {
   const { api } = useAuth();
+  const { t } = useT();
   const toast = useToast();
   const [minutes, setMinutes] = useState(String(departure.delay?.minutes ?? 30));
   const [reason, setReason] = useState(departure.delay?.reason ?? '');
@@ -148,7 +155,7 @@ function DelayPanel({
           body: { tripId: departure.tripId, minutes: value, reason: reason.trim() || null },
         },
       );
-      toast.show(`${result.notified} pasajeros avisados.`, 'success');
+      toast.show(t.operations.notified(result.notified), 'success');
       onDone();
     } catch (e) {
       setError(userMessage(e));
@@ -161,16 +168,21 @@ function DelayPanel({
     <>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Field
-        label="Minutos de retraso"
+        label={t.operations.delayMinutes}
         value={minutes}
         onChangeText={setMinutes}
         keyboardType="number-pad"
         maxLength={3}
-        hint="Entre 5 y 240. Pon 0 para volver a la hora normal."
+        hint={t.operations.delayHint}
       />
-      <Field label="Motivo (opcional)" value={reason} onChangeText={setReason} maxLength={200} />
+      <Field
+        label={t.operations.optionalReason}
+        value={reason}
+        onChangeText={setReason}
+        maxLength={200}
+      />
       <Button
-        title="Avisar a los pasajeros"
+        title={t.operations.notifyPassengers}
         loading={busy}
         disabled={!valid}
         onPress={() => void send()}
@@ -192,6 +204,7 @@ function MovePanel({
   onDone: () => void;
 }) {
   const { api } = useAuth();
+  const { t } = useT();
   const targets = board.departures.filter(
     (d) =>
       d.route.id === departure.route.id &&
@@ -218,10 +231,10 @@ function MovePanel({
           },
         },
       );
-      const skipped = result.skipped.length
-        ? ` ${result.skipped.length} no se pudieron pasar.`
-        : '';
-      setMessage({ tone: 'success', text: `Se pasaron ${result.moved} reservas.${skipped}` });
+      setMessage({
+        tone: 'success',
+        text: t.operations.moved(result.moved, result.skipped.length),
+      });
       onDone();
     } catch (e) {
       setMessage({ tone: 'error', text: userMessage(e) });
@@ -230,24 +243,24 @@ function MovePanel({
     }
   };
 
-  if (!departure.tripId) return <Body muted>Esta salida aún no tiene pasajeros.</Body>;
-  if (!targets.length) return <Body muted>No hay otra salida de esta ruta ese día.</Body>;
+  if (!departure.tripId) return <Body muted>{t.operations.noPassengers}</Body>;
+  if (!targets.length) return <Body muted>{t.operations.noOtherDeparture}</Body>;
   return (
     <>
       <Notice message={message} />
       <Segmented
-        label="Pasar los pasajeros a"
+        label={t.operations.moveTo}
         options={targets.map((d) => ({ value: d.scheduleId, label: localTime(d.departsAt) }))}
         value={target}
         onChange={setTarget}
       />
       <Button
-        title="Pasar pasajeros"
+        title={t.operations.move}
         loading={busy}
         onPress={() =>
-          Alert.alert('Pasar pasajeros', 'Se avisa a los pasajeros y nadie paga de nuevo.', [
-            { text: 'Volver', style: 'cancel' },
-            { text: 'Pasar', onPress: () => void run() },
+          Alert.alert(t.operations.move, t.operations.moveBody, [
+            { text: t.operations.back, style: 'cancel' },
+            { text: t.operations.moveConfirm, onPress: () => void run() },
           ])
         }
       />
@@ -266,6 +279,7 @@ function CancelPanel({
   onDone: () => void;
 }) {
   const { api } = useAuth();
+  const { t } = useT();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -294,11 +308,11 @@ function CancelPanel({
   // With paid seats it also asks for the fingerprint or PIN: it refunds money and cannot be undone.
   const confirmThenRun = async () => {
     if (departure.soldSeats > 0) {
-      const ok = await confirmSensitive('Confirma que eres tú para cancelar la salida', {
+      const ok = await confirmSensitive(t.operations.confirmIdentity, {
         fresh: true,
       });
       if (!ok) {
-        setError('No se confirmó con la huella o el PIN. La salida sigue activa.');
+        setError(t.operations.notConfirmed);
         return;
       }
     }
@@ -309,30 +323,26 @@ function CancelPanel({
     <>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Field
-        label="Motivo (lo ven los pasajeros)"
+        label={t.operations.cancelReason}
         value={reason}
         onChangeText={setReason}
         maxLength={300}
-        hint="Mínimo 5 letras."
+        hint={t.operations.cancelHint}
       />
       <Button
-        title="Cancelar la salida"
+        title={t.operations.cancelTitle}
         variant="secondary"
         loading={busy}
         disabled={!valid}
         onPress={() =>
-          Alert.alert(
-            'Cancelar la salida',
-            'Se cancelan todas las reservas y lo pagado se devuelve completo. No se puede deshacer.',
-            [
-              { text: 'Volver', style: 'cancel' },
-              {
-                text: 'Cancelar salida',
-                style: 'destructive',
-                onPress: () => void confirmThenRun(),
-              },
-            ],
-          )
+          Alert.alert(t.operations.cancelTitle, t.operations.cancelBody, [
+            { text: t.operations.back, style: 'cancel' },
+            {
+              text: t.operations.cancelConfirm,
+              style: 'destructive',
+              onPress: () => void confirmThenRun(),
+            },
+          ])
         }
       />
     </>
@@ -350,6 +360,7 @@ function NoticePanel({
   onDone: () => void;
 }) {
   const { api } = useAuth();
+  const { t } = useT();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
@@ -364,9 +375,7 @@ function NoticePanel({
       );
       setMessage({
         tone: 'success',
-        text: value
-          ? `Aviso publicado. Se avisó a ${result.notified} pasajeros.`
-          : 'Servicio normal.',
+        text: value ? t.operations.noticePublished(result.notified) : t.operations.normalService,
       });
       onDone();
     } catch (e) {
@@ -380,21 +389,21 @@ function NoticePanel({
     <>
       <Notice message={message} />
       <Field
-        label={`Por qué ${departure.route.name} no sale`}
+        label={t.operations.whyNotLeaving(departure.route.name)}
         value={reason}
         onChangeText={setReason}
         maxLength={200}
-        hint="De 5 a 200 letras. Lo ven los pasajeros."
+        hint={t.operations.noticeHint}
       />
       <Button
-        title="Avisar «sin servicio»"
+        title={t.operations.noService}
         loading={busy}
         disabled={reason.trim().length < 5}
         onPress={() => void send(reason.trim())}
       />
       <Button
         variant="secondary"
-        title="Volver al servicio normal"
+        title={t.operations.backToNormal}
         disabled={busy}
         onPress={() => void send(null)}
       />
@@ -415,8 +424,9 @@ function DepartureCard({
   online: boolean;
   onChanged: () => void;
 }) {
+  const { t, locale, shared } = useT();
   const [panel, setPanel] = useState<Panel>(null);
-  const state = departureState(departure);
+  const state = departureState(departure, locale);
   const ends = routeEnds(departure.route.name);
   const editable = !departure.cancellation && !departure.departedAt;
   const done = () => {
@@ -428,7 +438,7 @@ function DepartureCard({
     <Card>
       <Row>
         <InitialTile name={departure.route.name} />
-        <Body>{TRANSPORT_MODE_LABELS[departure.mode]}</Body>
+        <Body>{shared.transportMode[departure.mode]}</Body>
         <Badge label={state.label} tone={state.tone} />
       </Row>
       <TripTimeline
@@ -439,12 +449,12 @@ function DepartureCard({
         extraDays={daysBetween(departure.departsAt, departure.arrivesAt)}
       />
       <Body muted>
-        {departure.soldSeats}/{departure.capacity} vendidos
-        {departure.heldSeats ? ` · ${departure.heldSeats} apartados` : ''}
+        {t.operations.sold(departure.soldSeats, departure.capacity)}
+        {departure.heldSeats ? t.supervision.held(departure.heldSeats) : ''}
       </Body>
       <Body muted>
-        {departure.vehicle ? departure.vehicle.plate : 'Sin vehículo'} ·{' '}
-        {departure.driver ? driverName(departure.driver) : 'Sin conductor'}
+        {departure.vehicle ? departure.vehicle.plate : t.supervision.noVehicle} ·{' '}
+        {departure.driver ? driverName(departure.driver, locale) : t.supervision.noDriver}
       </Body>
       {departure.cancellation ? <Body muted>{departure.cancellation.reason}</Body> : null}
       {editable && online ? (
@@ -452,19 +462,33 @@ function DepartureCard({
           <Row>
             <Button
               variant="secondary"
-              title={departure.vehicle && departure.driver ? 'Cambiar' : 'Asignar'}
+              title={
+                departure.vehicle && departure.driver ? t.operations.change : t.operations.assign
+              }
               onPress={() => toggle('assign')}
             />
-            <Button variant="secondary" title="Pasar pasajeros" onPress={() => toggle('move')} />
+            <Button variant="secondary" title={t.operations.move} onPress={() => toggle('move')} />
           </Row>
           <Row>
-            <Button variant="secondary" title="Cancelar salida" onPress={() => toggle('cancel')} />
-            <Button variant="secondary" title="Sin servicio" onPress={() => toggle('notice')} />
+            <Button
+              variant="secondary"
+              title={t.operations.cancelDeparture}
+              onPress={() => toggle('cancel')}
+            />
+            <Button
+              variant="secondary"
+              title={t.operations.noServiceButton}
+              onPress={() => toggle('notice')}
+            />
           </Row>
           {departure.tripId ? (
             <Button
               variant="secondary"
-              title={departure.delay ? `Retraso: ${departure.delay.minutes} min` : 'Avisar retraso'}
+              title={
+                departure.delay
+                  ? t.operations.delayButton(departure.delay.minutes)
+                  : t.operations.notifyDelay
+              }
               onPress={() => toggle('delay')}
             />
           ) : null}
@@ -496,7 +520,7 @@ function DepartureCard({
           ) : null}
         </>
       ) : editable ? (
-        <Body muted>Para cambiar la salida necesitas señal.</Body>
+        <Body muted>{t.operations.needSignalChange}</Body>
       ) : null}
     </Card>
   );
@@ -507,6 +531,7 @@ function DepartureCard({
  * Without signal it shows the last copy saved on the phone and cannot assign (ADR-090).
  */
 export default function Operations() {
+  const { t } = useT();
   const { organizationId, name } = useLocalSearchParams<{
     organizationId: string;
     name: string;
@@ -526,11 +551,11 @@ export default function Operations() {
     <Screen
       refreshControl={<RefreshControl refreshing={board.loading} onRefresh={() => void reload()} />}
     >
-      <PageTitle title="Salidas del día" subtitle={name} />
+      <PageTitle title={t.operations.title} subtitle={name} />
       <Segmented
         options={[
-          { value: 'today', label: 'Hoy' },
-          { value: 'tomorrow', label: 'Mañana' },
+          { value: 'today', label: t.operations.today },
+          { value: 'tomorrow', label: t.operations.tomorrow },
         ]}
         value={day}
         onChange={setDay}
@@ -540,7 +565,7 @@ export default function Operations() {
       {board.data ? (
         board.data.departures.length ? (
           <>
-            <Subheading>{board.data.departures.length} salidas</Subheading>
+            <Subheading>{t.operations.count(board.data.departures.length)}</Subheading>
             {list.visible.map((d) => (
               <DepartureCard
                 key={`${d.scheduleId}-${d.serviceDate}`}
@@ -554,13 +579,13 @@ export default function Operations() {
             {list.hidden > 0 ? (
               <Button
                 variant="secondary"
-                title={`Ver ${Math.min(list.hidden, 20)} más (${list.hidden} ocultas)`}
+                title={t.supervision.showMore(Math.min(list.hidden, 20), list.hidden)}
                 onPress={list.more}
               />
             ) : null}
           </>
         ) : (
-          <Body muted>No hay salidas programadas este día.</Body>
+          <Body muted>{t.operations.none}</Body>
         )
       ) : null}
     </Screen>

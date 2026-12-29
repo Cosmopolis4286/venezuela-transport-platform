@@ -1,4 +1,10 @@
-import type { TripManifest, TripSummary } from '@vtp/shared-types';
+import {
+  DEFAULT_LOCALE,
+  type Locale,
+  type TripManifest,
+  type TripSummary,
+} from '@vtp/shared-types';
+import { MESSAGES } from '@/i18n/messages';
 
 /** Passengers who ride (held or paid seats are in the manifest; cancelled ones are not boarded). */
 export function boardingCount(manifest: Pick<TripManifest, 'passengers'>): {
@@ -10,14 +16,18 @@ export function boardingCount(manifest: Pick<TripManifest, 'passengers'>): {
 }
 
 /** Where a trip stands, for the badge. */
-export function tripProgress(t: Pick<TripSummary, 'cancellation' | 'departedAt' | 'arrivedAt'>): {
+export function tripProgress(
+  t: Pick<TripSummary, 'cancellation' | 'departedAt' | 'arrivedAt'>,
+  locale: Locale = DEFAULT_LOCALE,
+): {
   label: string;
   tone: 'success' | 'warning' | 'danger' | 'neutral';
 } {
-  if (t.cancellation) return { label: 'Cancelada', tone: 'danger' };
-  if (t.arrivedAt) return { label: 'Llegó', tone: 'success' };
-  if (t.departedAt) return { label: 'En camino', tone: 'success' };
-  return { label: 'Por salir', tone: 'neutral' };
+  const s = MESSAGES[locale].tripState;
+  if (t.cancellation) return { label: s.cancelled, tone: 'danger' };
+  if (t.arrivedAt) return { label: s.arrived, tone: 'success' };
+  if (t.departedAt) return { label: s.onRoad, tone: 'success' };
+  return { label: s.toDepart, tone: 'neutral' };
 }
 
 /** Share of seats sold, 0 to 100. */

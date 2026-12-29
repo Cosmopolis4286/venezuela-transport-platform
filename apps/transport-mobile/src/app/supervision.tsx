@@ -1,6 +1,4 @@
 import {
-  BOARDING_ISSUE_LABELS,
-  PROBLEM_KIND_LABELS,
   networkClock,
   todayInVenezuela,
   type BoardingIssue,
@@ -23,6 +21,7 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { driverName } from '@/lib/dispatch-board';
 import { SavedAt } from '@/lib/saved-at';
 import { useShowMore } from '@/lib/show-more';
@@ -31,23 +30,21 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /** Who boarded, loaded only when the supervisor asks for it. */
 function Boarding({ organizationId, tripId }: { organizationId: string; tripId: string }) {
+  const { t } = useT();
   const manifest = useApi<TripManifest>(
     `/organizations/${organizationId}/trips/${tripId}/manifest`,
   );
   if (manifest.error && !manifest.data)
     return <Banner tone="error">{manifest.error.userMessage}</Banner>;
-  if (!manifest.data) return <Body muted>Cargando…</Body>;
+  if (!manifest.data) return <Body muted>{t.supervision.loading}</Body>;
   const { boarded, total } = boardingCount(manifest.data);
-  return (
-    <Body>
-      Abordaron {boarded} de {total} pasajeros.
-    </Body>
-  );
+  return <Body>{t.supervision.boarded(boarded, total)}</Body>;
 }
 
 function TripCard({ trip, organizationId }: { trip: TripSummary; organizationId: string }) {
+  const { t, locale } = useT();
   const [open, setOpen] = useState(false);
-  const progress = tripProgress(trip);
+  const progress = tripProgress(trip, locale);
   return (
     <Card>
       <Row>
@@ -56,19 +53,25 @@ function TripCard({ trip, organizationId }: { trip: TripSummary; organizationId:
       </Row>
       <Body>{trip.route.name}</Body>
       <Body muted>
-        {trip.soldSeats}/{trip.capacity} vendidos ({soldPercent(trip)} %)
-        {trip.heldSeats ? ` · ${trip.heldSeats} apartados` : ''}
+        {t.supervision.sold(trip.soldSeats, trip.capacity, soldPercent(trip))}
+        {trip.heldSeats ? t.supervision.held(trip.heldSeats) : ''}
       </Body>
       <Body muted>
-        {trip.vehicle ? trip.vehicle.plate : 'Sin vehículo'} ·{' '}
-        {trip.driver ? driverName(trip.driver) : 'Sin conductor'}
+        {trip.vehicle ? trip.vehicle.plate : t.supervision.noVehicle} ·{' '}
+        {trip.driver ? driverName(trip.driver, locale) : t.supervision.noDriver}
       </Body>
-      {trip.departedAt ? <Body muted>Salió a las {networkClock(trip.departedAt)}</Body> : null}
+      {trip.departedAt ? (
+        <Body muted>{t.supervision.departedAt(networkClock(trip.departedAt))}</Body>
+      ) : null}
       {trip.cancellation ? <Body muted>{trip.cancellation.reason}</Body> : null}
       {open ? (
         <Boarding organizationId={organizationId} tripId={trip.id} />
       ) : trip.soldSeats > 0 && !trip.cancellation ? (
-        <Button variant="secondary" title="Ver abordajes" onPress={() => setOpen(true)} />
+        <Button
+          variant="secondary"
+          title={t.supervision.seeBoarding}
+          onPress={() => setOpen(true)}
+        />
       ) : null}
     </Card>
   );
@@ -79,6 +82,7 @@ function TripCard({ trip, organizationId }: { trip: TripSummary; organizationId:
  * tickets that failed at the door and the passengers' open problem reports (ADR-090).
  */
 export default function Supervision() {
+  const { t } = useT();
   const { organizationId, name } = useLocalSearchParams<{
     organizationId: string;
     name: string;
@@ -107,52 +111,52 @@ export default function Supervision() {
         <RefreshControl refreshing={trips.loading} onRefresh={() => void reloadAll()} />
       }
     >
-      <PageTitle title="Supervisión de hoy" subtitle={name} />
+      <PageTitle title={t.supervision.title} subtitle={name} />
       {trips.savedAt ? <SavedAt savedAt={trips.savedAt} /> : null}
       {trips.error && !trips.data ? <Banner tone="error">{trips.error.userMessage}</Banner> : null}
 
-      <Subheading>Salidas</Subheading>
+      <Subheading>{t.supervision.departures}</Subheading>
       {trips.data?.length ? (
         <>
-          {list.visible.map((t) => (
-            <TripCard key={t.id} trip={t} organizationId={organizationId} />
+          {list.visible.map((trip) => (
+            <TripCard key={trip.id} trip={trip} organizationId={organizationId} />
           ))}
           {list.hidden > 0 ? (
             <Button
               variant="secondary"
-              title={`Ver ${Math.min(list.hidden, 20)} más (${list.hidden} ocultas)`}
+              title={t.supervision.showMore(Math.min(list.hidden, 20), list.hidden)}
               onPress={list.more}
             />
           ) : null}
         </>
       ) : trips.data ? (
-        <Body muted>Hoy no hay salidas con reservas.</Body>
+        <Body muted>{t.supervision.noDepartures}</Body>
       ) : null}
 
-      <Subheading>Boletos con problema</Subheading>
+      <Subheading>{t.supervision.issues}</Subheading>
       {issues.data?.length ? (
         issues.data.map((i) => (
           <Card key={i.id}>
             <Row>
               <Body>{i.bookingCode}</Body>
-              <Badge label={BOARDING_ISSUE_LABELS[i.kind]} tone="danger" />
+              <Badge label={t.boardingIssue[i.kind]} tone="danger" />
             </Row>
             <Body muted>
-              {i.passengerName} · asiento {i.seatNumber} · {i.route.name}
+              {t.supervision.issueLine(i.passengerName, i.seatNumber, i.route.name)}
             </Body>
           </Card>
         ))
       ) : issues.data ? (
-        <Body muted>Ninguno hoy.</Body>
+        <Body muted>{t.supervision.none}</Body>
       ) : null}
 
-      <Subheading>Reclamos abiertos</Subheading>
+      <Subheading>{t.supervision.claims}</Subheading>
       {problems.data?.length ? (
         problems.data.map((r) => (
           <Card key={r.id}>
             <Row>
-              <Body>{PROBLEM_KIND_LABELS[r.kind]}</Body>
-              <Badge label="Abierto" tone="warning" />
+              <Body>{t.problemKind[r.kind]}</Body>
+              <Badge label={t.supervision.open} tone="warning" />
             </Row>
             <Body muted>
               {r.route.name} · {r.serviceDate}
@@ -162,9 +166,9 @@ export default function Supervision() {
           </Card>
         ))
       ) : problems.data ? (
-        <Body muted>No hay reclamos abiertos.</Body>
+        <Body muted>{t.supervision.noClaims}</Body>
       ) : null}
-      <Body muted>Los reclamos se responden desde el portal web.</Body>
+      <Body muted>{t.supervision.answerInPortal}</Body>
     </Screen>
   );
 }
