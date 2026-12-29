@@ -4932,3 +4932,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** La página de una reserva confirmada que aún no salió muestra `ReturnTrip`: dos enlaces a la búsqueda con las paradas intercambiadas, para la misma fecha del viaje o el día siguiente. La búsqueda es la del sitio donde se abre la reserva (`/portal/search` o `/<lang>/buscar`); el enlace «Buscar viajes» de las reservas vencidas o canceladas usa la misma. Sin cambios de API.
 
 **Consecuencias.** No se reserva solo: el pasajero elige la hora del regreso. Textos en es/en/pt-BR.
+
+## ADR-389 — «Mi ganancia» al siguiente nivel
+
+**Contexto.** La pantalla era una lista larga de tarjetas de texto con los dos formularios (carrera propia y gasto) abiertos siempre y los números en una sola línea; costaba ver si el periodo iba bien.
+
+**Decisión.** Un bloque grande por moneda con lo que le quedó al conductor, la comparación con los mismos días anteriores (una segunda consulta a `/me/profit`, sin cambios en el API), el porcentaje de lo que entró que le quedó, y lo que entró y gastó. Debajo, de dónde viene el ingreso (plataforma, por su cuenta, efectivo), en qué gastó (barras por moneda), el gráfico por día con su mejor día y el promedio por día trabajado. Los formularios se abren con dos botones (**Una carrera**, **Un gasto**) y se cierran con el mismo. Los cálculos viven en `lib/profit-insights.ts` con pruebas.
+
+**Consecuencias.** La comparación aparece solo si el periodo anterior tuvo ganancia distinta de cero. Los textos nuevos están en es/en/pt-BR. Sin probar en un teléfono real.
