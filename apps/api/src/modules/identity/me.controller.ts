@@ -113,7 +113,7 @@ export class MeController {
   me(@CurrentAuth() auth: Authenticated): UserProfile {
     const profile = this.users.toProfile(auth.user);
     // A session of an account with two-step verification that has not passed it yet (mobile apps
-    // learn it here when they reopen with a saved session, ADR-360).
+    // learn it here when they reopen with a saved session, ADR-366).
     const mfaPending = Boolean(auth.user.mfaEnabledAt && !auth.session.mfaVerifiedAt);
     return mfaPending ? { ...profile, mfaPending: true } : profile;
   }

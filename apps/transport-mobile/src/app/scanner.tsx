@@ -8,7 +8,7 @@ import {
   Card,
   Field,
   Heading,
-  Hero,
+  PageTitle,
   Row,
   Screen,
   Subheading,
@@ -125,7 +125,7 @@ export default function ScannerScreen() {
 
   return (
     <Screen>
-      <Hero title="Escanear QR" />
+      <PageTitle title="Escanear QR" />
       {name ? <Body muted>{name}</Body> : null}
       {showing ? (
         <>

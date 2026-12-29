@@ -2,7 +2,7 @@ import {
   Banner,
   Body,
   Card,
-  Hero,
+  PageTitle,
   Screen,
   Subheading,
   useApi,
@@ -79,7 +79,7 @@ export default function Account() {
   });
   return (
     <Screen refreshControl={<RefreshControl refreshing={accounts.loading} onRefresh={reload} />}>
-      <Hero title="Mi cuenta con la empresa" />
+      <PageTitle title="Mi cuenta con la empresa" />
       <Body muted>
         Lo que debes (o te deben) por los carros que manejaste este último mes, después del reparto
         y de los vales que te dieron (los que la empresa anotó a tu nombre aparecen en cada carro).

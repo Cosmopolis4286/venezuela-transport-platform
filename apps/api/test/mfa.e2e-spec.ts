@@ -182,7 +182,7 @@ describe.runIf(expectDatabase)('Two-step verification (e2e, ADR-352)', () => {
     expect(locked.body.error.retryAfterSeconds).toBeGreaterThan(0);
   });
 
-  it('tells a reopened session that it still has to pass the code (GET /me, ADR-360)', async () => {
+  it('tells a reopened session that it still has to pass the code (GET /me, ADR-366)', async () => {
     const { email, auth } = await newAccount();
     const setup = (
       await http().post('/api/v1/me/mfa/setup').set('Authorization', bearer(auth)).expect(200)
@@ -206,7 +206,7 @@ describe.runIf(expectDatabase)('Two-step verification (e2e, ADR-352)', () => {
     expect((await me(second).expect(200)).body.mfaPending).toBeUndefined();
   });
 
-  it('keeps platform staff out of everything but the set-up until they turn it on (ADR-360)', async () => {
+  it('keeps platform staff out of everything but the set-up until they turn it on (ADR-366)', async () => {
     const { auth } = await newAccount();
     const { db } = app.get(DatabaseService);
     await db.update(users).set({ platformRole: 'support' }).where(eq(users.id, auth.user.id));

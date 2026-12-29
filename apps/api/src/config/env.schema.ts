@@ -124,7 +124,7 @@ export const envSchema = z
       .regex(/^[A-Za-z0-9+/]{43}=$/, 'Must be 32 bytes in base64')
       .or(z.literal(''))
       .default(''),
-    /** Platform staff (any platform role) must turn on two-step verification before using the API (ADR-360); needs `MFA_ENCRYPTION_KEY`. */
+    /** Platform staff (any platform role) must turn on two-step verification before using the API (ADR-366); needs `MFA_ENCRYPTION_KEY`. */
     MFA_REQUIRED_FOR_STAFF: optionalBoolean(false),
     /** Passkeys: the site's domain (`vtp.example`, no scheme). Empty: `localhost` outside production, off in production. */
     WEBAUTHN_RP_ID: z.string().max(253).default(''),

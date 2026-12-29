@@ -5,7 +5,7 @@ import {
   Button,
   Card,
   Field,
-  Hero,
+  PageTitle,
   LocationPicker,
   Screen,
   Subheading,
@@ -108,7 +108,7 @@ export default function LocalityScreen() {
 
   return (
     <Screen>
-      <Hero title="Mi localidad no está" />
+      <PageTitle title="Mi localidad no está" />
       <Body muted>
         ¿Sales a un lugar que no aparece al buscar? Márcalo en el mapa y VTP lo revisa. Mientras
         tanto puedes publicar una salida hacia allá.

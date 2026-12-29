@@ -14,7 +14,7 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  PageTitle,
   Row,
   Screen,
   Subheading,
@@ -107,7 +107,7 @@ export default function Supervision() {
         <RefreshControl refreshing={trips.loading} onRefresh={() => void reloadAll()} />
       }
     >
-      <Hero title="Supervisión de hoy" subtitle={name} />
+      <PageTitle title="Supervisión de hoy" subtitle={name} />
       {trips.savedAt ? <SavedAt savedAt={trips.savedAt} /> : null}
       {trips.error && !trips.data ? <Banner tone="error">{trips.error.userMessage}</Banner> : null}
 

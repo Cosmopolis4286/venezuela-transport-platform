@@ -9,7 +9,7 @@ import { MfaCard } from '@/app/(site)/portal/(general)/account/security/mfa-card
 export const metadata: Metadata = { title: 'Activa la verificación en dos pasos' };
 
 /**
- * Where platform staff land when the server requires two-step verification (ADR-360) and theirs
+ * Where platform staff land when the server requires two-step verification (ADR-366) and theirs
  * is off. Only the calls the API leaves open for them are made here.
  */
 async function MfaSetup() {

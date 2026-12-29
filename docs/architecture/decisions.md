@@ -4733,7 +4733,23 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Quedan en español la tarjeta de cierre del viaje, el resultado de validar un boleto (`ResultCard`), la línea de tiempo y el aviso de menores (`minorBoardingNotice`, de `shared-types`). Traducciones en/pt-BR sin revisar por un hablante.
 
-## ADR-364 — Dos pasos en las apps móviles y obligatorios para el personal
+## ADR-364 — Resto de pantallas de las apps con el kit nuevo: títulos sin bloque navy y métodos de pago como filas
+
+**Contexto.** Tras el kit (ADR-356) y las pantallas principales (ADR-358, 360, 361, 362) quedaban 25 pantallas internas con el bloque navy de título (`Hero`) y, en el pago, las opciones de método dibujadas como cajas con borde duro.
+
+**Decisión.** (1) `PageTitle` reemplaza a `Hero` en todas las pantallas internas de pasajeros (taxi, paquetes de viajes) y de transportistas (caja, cobros, finanzas, escáner, validar boletos, salidas del día, supervisión, taxi, credencial, foto, mi carro, mi ganancia, mi cuenta, vías, ayuda, localidad). `Hero` queda en el kit sin uso para pantallas de inicio que lo pidan. (2) El pago: cada método es una fila de 64 pt con sombra suave y el monto en teal. (3) `useShadow` se exporta de `@vtp/mobile-core`.
+
+**Consecuencias.** Solo cambia el aspecto: ninguna ruta, permiso ni texto. Sin probar en teléfono. Las pantallas de transportistas no se rehicieron por dentro (listas y botones grandes): se hace por pantalla cuando se pruebe esta tanda.
+
+## ADR-365 — Pantallas de trabajo de transportistas: acción principal grande y cifra principal destacada
+
+**Contexto.** Tras ADR-364 las pantallas internas de transportistas solo cambiaron de título. El conductor las usa de pie, con una mano y al sol: la acción de cada pantalla debe ser el botón más grande y la cifra que le importa debe verse primero.
+
+**Decisión.** (1) La acción principal es un botón `size="large"` (64 pt): «Validar siguiente» (con icono de escáner), «Registrar venta en efectivo» y «Publicar salida». (2) La cámara del escáner usa esquinas de 20 pt como las tarjetas. (3) En «Cobros», cada saldo muestra primero «Te corresponde» como cifra grande y debajo el desglose (ventas, comisión, cobrado, pagado).
+
+**Consecuencias.** Solo cambia el aspecto; ninguna ruta, permiso ni texto nuevo (el texto de «Te corresponde» ya existía). Sin probar en teléfono.
+
+## ADR-366 — Dos pasos en las apps móviles y obligatorios para el personal
 
 **Contexto.** La verificación en dos pasos (ADR-352) y el captcha (ADR-354) solo existían en la web: una cuenta con 2FA entraba por la app sin dar el código (la sesión quedaba bloqueada con 403 en todo), y tras varios intentos fallidos la app no sabía qué hacer. Además, el personal de la plataforma —que mueve dinero y cuentas— podía no tener 2FA.
 

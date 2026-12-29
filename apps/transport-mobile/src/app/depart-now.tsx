@@ -3,7 +3,7 @@ import {
   Body,
   Button,
   Field,
-  Hero,
+  PageTitle,
   Screen,
   Segmented,
   useApi,
@@ -74,7 +74,7 @@ export default function DepartNowScreen() {
 
   return (
     <Screen>
-      <Hero title={t.screens.departNow} />
+      <PageTitle title={t.screens.departNow} />
       <Body muted>{t.departNow.intro}</Body>
       {routes.loading && !routes.data ? <ActivityIndicator /> : null}
       {routes.error && !routes.data ? (
@@ -124,6 +124,7 @@ export default function DepartNowScreen() {
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button
             title={t.departNow.publish}
+            size="large"
             loading={busy}
             disabled={!chosenRoute || !chosenTime}
             onPress={() => void publish()}

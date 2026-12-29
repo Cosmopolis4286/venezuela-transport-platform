@@ -51,7 +51,7 @@ export class AuthGuard implements CanActivate {
         );
       }
     }
-    // Platform staff must have it on (ADR-360): until then only what turns it on is open.
+    // Platform staff must have it on (ADR-366): until then only what turns it on is open.
     if (
       this.config.get('MFA_REQUIRED_FOR_STAFF') &&
       this.config.get('MFA_ENCRYPTION_KEY') !== '' &&

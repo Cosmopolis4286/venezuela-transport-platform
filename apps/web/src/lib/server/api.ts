@@ -91,7 +91,7 @@ export async function apiRequest<T>(path: string, options: ApiRequest = {}): Pro
     ) {
       redirect('/login/mfa');
     }
-    // Platform staff must turn on two-step verification first (ADR-360).
+    // Platform staff must turn on two-step verification first (ADR-366).
     if (
       response.status === 403 &&
       isApiErrorResponse(body) &&

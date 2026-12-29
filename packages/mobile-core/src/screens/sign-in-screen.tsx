@@ -41,7 +41,7 @@ export function SignInScreen({
   const [mode, setMode] = useState<Mode>('code');
   const notice = state.status === 'signedOut' ? state.notice : undefined;
 
-  // The password or code was right and the account asks for its second step (ADR-360).
+  // The password or code was right and the account asks for its second step (ADR-366).
   if (state.status === 'mfaPending') {
     return (
       <Screen safeTop>
@@ -234,7 +234,7 @@ function PasswordSignIn({ onForgot, onUseCode }: { onForgot: () => void; onUseCo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // After a few wrong passwords the server asks for a captcha (ADR-354); the apps have none, so
-  // they send the person to the sign-in with a code instead (ADR-360).
+  // they send the person to the sign-in with a code instead (ADR-366).
   const [captcha, setCaptcha] = useState(false);
 
   const submit = async () => {
@@ -381,7 +381,7 @@ function ResetPassword({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** The second step: the code from the authenticator app, or a recovery code (ADR-360). */
+/** The second step: the code from the authenticator app, or a recovery code (ADR-366). */
 function MfaStep() {
   const { verifyMfa, cancelMfa } = useAuth();
   const t = useI18n().core.signIn;

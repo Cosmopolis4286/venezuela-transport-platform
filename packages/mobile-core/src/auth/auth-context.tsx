@@ -41,7 +41,7 @@ export type AuthState =
   | { status: 'signedIn'; user: UserProfile; offline?: boolean }
   /**
    * The password or code was right but the account has two-step verification: the session exists
-   * and waits for the code from the authenticator app (ADR-360). The apps treat it as signed out,
+   * and waits for the code from the authenticator app (ADR-366). The apps treat it as signed out,
    * and the sign-in screen asks for the code.
    */
   | { status: 'mfaPending'; user: UserProfile };
@@ -54,7 +54,7 @@ export interface AuthContextValue {
   requestCode(channel: OtpChannel, destination: string): Promise<OtpChallengeResponse>;
   verifyCode(challengeId: string, code: string): Promise<void>;
   signInWithPassword(email: string, password: string): Promise<void>;
-  /** Passes two-step verification with a 6-digit code or a recovery code (ADR-360). */
+  /** Passes two-step verification with a 6-digit code or a recovery code (ADR-366). */
   verifyMfa(code: string): Promise<void>;
   /** Gives up the pending sign-in (the session is closed). */
   cancelMfa(): Promise<void>;
@@ -183,7 +183,7 @@ export function AuthProvider({
   const signedIn = useCallback(
     async (response: AuthResponse) => {
       if (response.mfaRequired) {
-        // Signed in but locked: the code comes next (ADR-360).
+        // Signed in but locked: the code comes next (ADR-366).
         await api.startSession(response);
         setState({ status: 'mfaPending', user: response.user });
         return;

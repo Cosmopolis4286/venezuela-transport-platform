@@ -12,7 +12,8 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  Heading,
+  PageTitle,
   Row,
   Screen,
   Subheading,
@@ -66,7 +67,7 @@ export default function Finances() {
   if (access !== 'ok') {
     return (
       <Screen>
-        <Hero title="Cobros" subtitle={name} />
+        <PageTitle title="Cobros" subtitle={name} />
         <Body muted>
           {access === 'checking'
             ? 'Confirmando…'
@@ -85,7 +86,7 @@ export default function Finances() {
         <RefreshControl refreshing={settlement.loading} onRefresh={() => void reloadAll()} />
       }
     >
-      <Hero title="Cobros" subtitle={name} />
+      <PageTitle title="Cobros" subtitle={name} />
       {settlement.savedAt ? <SavedAt savedAt={settlement.savedAt} /> : null}
       {settlement.error && !settlement.data ? (
         <Banner tone="error">{settlement.error.userMessage}</Banner>
@@ -101,9 +102,10 @@ export default function Finances() {
                 <Body>{b.currency === 'USD' ? 'Dólares' : 'Bolívares'}</Body>
                 <Badge label={state.text} tone={state.tone} />
               </Row>
+              <Heading>{formatMoney(b.earned, b.currency)}</Heading>
+              <Body muted>Te corresponde</Body>
               <Body muted>Ventas: {formatMoney(b.gross, b.currency)}</Body>
               <Body muted>Comisión: {formatMoney(b.commission, b.currency)}</Body>
-              <Body muted>Te corresponde: {formatMoney(b.earned, b.currency)}</Body>
               <Body muted>Cobrado por ti: {formatMoney(b.collected, b.currency)}</Body>
               <Body muted>Pagado por VTP: {formatMoney(b.paidOut, b.currency)}</Body>
             </Card>

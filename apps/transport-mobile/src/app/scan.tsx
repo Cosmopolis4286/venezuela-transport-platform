@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  Hero,
+  PageTitle,
   Screen,
   Subheading,
   useColors,
@@ -65,7 +65,7 @@ export default function ScanScreen() {
 
   return (
     <Screen>
-      <Hero title="Validar boletos" />
+      <PageTitle title="Validar boletos" />
       {name ? <Body muted>{name}</Body> : null}
       <Body muted>
         {saved.list
@@ -88,7 +88,7 @@ export default function ScanScreen() {
             </Banner>
           ) : null}
           {result ? <ResultCard result={result} /> : null}
-          <Button title="Validar siguiente" onPress={next} />
+          <Button title="Validar siguiente" size="large" icon="scan" onPress={next} />
         </>
       ) : (
         <>
@@ -97,7 +97,7 @@ export default function ScanScreen() {
             <View
               style={{
                 height: 320,
-                borderRadius: 12,
+                borderRadius: 20,
                 overflow: 'hidden',
                 backgroundColor: colors.surface,
               }}
