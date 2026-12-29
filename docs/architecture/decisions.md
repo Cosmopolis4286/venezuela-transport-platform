@@ -4757,7 +4757,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Activar `MFA_REQUIRED_FOR_STAFF` deja fuera de la API (también en la app de transportistas) al personal que aún no active el 2FA hasta que lo haga en la web. Las apps no tienen aún pantalla para activar el 2FA (solo para pasarlo). Pasar el código en el móvil no está probado en un dispositivo.
 
-## ADR-367 — Taxi, cobros y salidas de transportistas: lo principal grande y lo destructivo en rojo
+## ADR-367 — App de transportistas en 3 idiomas, quinta tanda: «Mis cobros» y «Mi ganancia»
+
+**Contexto.** Siguen las tandas de ADR-348, 349, 362 y 363.
+
+**Decisión.** Se traducen `Mis cobros` (deuda de comisiones, recibos, dónde te pagamos) y `Mi ganancia` (resumen, gastos, carreras por tu cuenta). Los nombres de medios de cobro, tipos de gasto y modalidades y medios de pago de las carreras propias (que en `shared-types` solo existen en español) viven en el diccionario de la app; los medios de pago usan el diccionario compartido. Montos, fechas y porcentajes se formatean con el idioma activo; `tripPickerLabel` recibe el idioma (español por defecto).
+
+**Consecuencias.** Siguen en español los nombres de los campos de las cuentas de pago (`PAYMENT_ACCOUNT_FIELDS`, de `shared-types`) y los mensajes de error de la API sin `reason`. Quedan por traducir cuenta, efectivo, operaciones, supervisión, ubicación, solicitud, escáner, mantenimiento, vías y ayuda. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-368 — Taxi, cobros y salidas de transportistas: lo principal grande y lo destructivo en rojo
 
 **Contexto.** Continúa ADR-365 en las pantallas que faltaban de la app de transportistas.
 
