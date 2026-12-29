@@ -12,14 +12,15 @@ import {
   Body,
   Button,
   Card,
-  formatDate,
   Heading,
+  LoadError,
   Notice,
   Row,
   Screen,
-  statusTone,
   Subheading,
   TermsPrompt,
+  formatDate,
+  statusTone,
   useApi,
   useAuth,
   useCurrentUser,
@@ -186,7 +187,9 @@ export default function Home() {
           <DriverSummaryCard />
           <Subheading>{t.home.myTrips}</Subheading>
           {driving.error && !driving.data ? (
-            <Banner tone="error">{driving.error.userMessage}</Banner>
+            <LoadError onRetry={driving.reload} loading={driving.loading}>
+              {driving.error.userMessage}
+            </LoadError>
           ) : driving.data?.length ? (
             driving.data.map((trip, index) => (
               <Card key={trip.id}>
@@ -225,7 +228,9 @@ export default function Home() {
 
       <Subheading>{t.home.myOrganizations}</Subheading>
       {organizations.error && !organizations.data ? (
-        <Banner tone="error">{organizations.error.userMessage}</Banner>
+        <LoadError onRetry={organizations.reload} loading={organizations.loading}>
+          {organizations.error.userMessage}
+        </LoadError>
       ) : organizations.data?.length ? (
         organizations.data.map(({ organization, role }) => (
           <Card key={organization.id}>
@@ -300,7 +305,9 @@ export default function Home() {
           />
         </Card>
       ) : application.error && !application.data && !offline ? (
-        <Banner tone="error">{application.error.userMessage}</Banner>
+        <LoadError onRetry={application.reload} loading={application.loading}>
+          {application.error.userMessage}
+        </LoadError>
       ) : null}
     </Screen>
   );

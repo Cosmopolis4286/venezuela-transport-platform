@@ -1,5 +1,6 @@
 import {
   Banner,
+  LoadError,
   Body,
   Button,
   Card,
@@ -186,6 +187,8 @@ export function PaymentPanel<T>({
         <PaymentOptions
           options={options.data}
           loadingError={options.error?.userMessage}
+          onRetry={options.reload}
+          retrying={options.loading}
           busy={busy}
           onChoose={(method) => void choose(method)}
           onCancel={pending ? () => setChoosing(false) : undefined}
@@ -198,12 +201,16 @@ export function PaymentPanel<T>({
 function PaymentOptions({
   options,
   loadingError,
+  onRetry,
+  retrying,
   busy,
   onChoose,
   onCancel,
 }: {
   options: PaymentOption[] | undefined;
   loadingError: string | undefined;
+  onRetry: () => void | Promise<unknown>;
+  retrying: boolean;
   busy: string | null;
   onChoose: (method: PaymentMethod) => void;
   onCancel?: () => void;
@@ -211,7 +218,12 @@ function PaymentOptions({
   const colors = useColors();
   const shadow = useShadow();
   const { t, shared, locale } = useT();
-  if (loadingError) return <Banner tone="error">{loadingError}</Banner>;
+  if (loadingError)
+    return (
+      <LoadError onRetry={onRetry} loading={retrying}>
+        {loadingError}
+      </LoadError>
+    );
   if (!options) return <ActivityIndicator color={colors.text} />;
   return (
     <>

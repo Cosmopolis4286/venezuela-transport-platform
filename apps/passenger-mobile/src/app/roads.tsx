@@ -4,18 +4,19 @@ import {
   Body,
   Button,
   Card,
+  EmptyState,
   Field,
-  prepareEvidencePhoto,
+  LoadError,
   Screen,
   Segmented,
-  sendWithRetries,
+  SkeletonList,
   Subheading,
+  prepareEvidencePhoto,
+  sendWithRetries,
   useApi,
   useAuth,
-  userMessage,
   useToast,
-  EmptyState,
-  SkeletonList,
+  userMessage,
 } from '@vtp/mobile-core';
 import {
   ROAD_REPORT_CATEGORIES,
@@ -30,7 +31,6 @@ import {
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 
 /**

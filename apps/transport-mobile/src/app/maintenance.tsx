@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Field,
+  LoadError,
   PageTitle,
   Screen,
   Segmented,
@@ -94,7 +95,11 @@ export default function Maintenance() {
     <Screen refreshControl={<RefreshControl refreshing={overview.loading} onRefresh={reload} />}>
       <PageTitle title={t.maintenance.title} />
       <Body muted>{t.maintenance.intro}</Body>
-      {overview.error ? <Banner tone="error">{userMessage(overview.error)}</Banner> : null}
+      {overview.error ? (
+        <LoadError onRetry={overview.reload} loading={overview.loading}>
+          {userMessage(overview.error)}
+        </LoadError>
+      ) : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
       <Card>

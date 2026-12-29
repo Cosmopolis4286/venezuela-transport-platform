@@ -4,24 +4,24 @@ import {
   Body,
   Button,
   Card,
+  EmptyState,
   Heading,
   ListGroup,
   ListItem,
+  LoadError,
   Row,
   Screen,
   Segmented,
+  SkeletonList,
+  Text,
   useApi,
   useColors,
   useCurrentUser,
-  EmptyState,
-  SkeletonList,
-  Text,
 } from '@vtp/mobile-core';
 import { localTime, longDate, todayInVenezuela, type Booking } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
 import { useOlder } from '@/lib/use-older';

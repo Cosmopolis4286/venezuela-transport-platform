@@ -15,10 +15,11 @@ import {
   Body,
   Button,
   Field,
-  openLegalPage,
+  LoadError,
   Screen,
   Segmented,
   Subheading,
+  openLegalPage,
   useApi,
   useAuth,
   useCurrentUser,
@@ -48,7 +49,9 @@ export default function EditApplication() {
   if (resource.error && !isNew) {
     return (
       <Screen>
-        <Banner tone="error">{resource.error.userMessage}</Banner>
+        <LoadError onRetry={resource.reload} loading={resource.loading}>
+          {resource.error.userMessage}
+        </LoadError>
       </Screen>
     );
   }

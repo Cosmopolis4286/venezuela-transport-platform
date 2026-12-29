@@ -6,6 +6,7 @@ import {
   Card,
   EmptyState,
   Field,
+  LoadError,
   PageTitle,
   PressableScale,
   Screen,
@@ -189,7 +190,9 @@ export default function DepartNowScreen() {
       <Body muted>{t.departNow.intro}</Body>
       {routes.loading && !routes.data ? <ActivityIndicator /> : null}
       {routes.error && !routes.data ? (
-        <Banner tone="error">{routes.error.userMessage}</Banner>
+        <LoadError onRetry={routes.reload} loading={routes.loading}>
+          {routes.error.userMessage}
+        </LoadError>
       ) : null}
       {routes.data && !routes.data.length ? (
         <>

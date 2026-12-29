@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   Heading,
+  LoadError,
   Row,
   Screen,
   Subheading,
@@ -47,7 +48,9 @@ export default function ApplicationScreen() {
     return (
       <Screen>
         {resource.error ? (
-          <Banner tone="error">{resource.error.userMessage}</Banner>
+          <LoadError onRetry={resource.reload} loading={resource.loading}>
+            {resource.error.userMessage}
+          </LoadError>
         ) : (
           <ActivityIndicator />
         )}

@@ -1,9 +1,18 @@
-import { Body, Card, Field, Screen, SkeletonList, useApi, useColors, Text } from '@vtp/mobile-core';
+import {
+  Body,
+  Card,
+  Field,
+  LoadError,
+  Screen,
+  SkeletonList,
+  Text,
+  useApi,
+  useColors,
+} from '@vtp/mobile-core';
 import type { Stop } from '@vtp/shared-types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
-import { LoadError } from '@/components/load-error';
 import { SavedAt } from '@/components/saved-at';
 import { useT } from '@/i18n/use-t';
 import { useSearch } from '@/lib/search-context';

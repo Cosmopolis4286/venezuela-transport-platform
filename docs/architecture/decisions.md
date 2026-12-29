@@ -4876,3 +4876,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traducen `credential`, `AnnounceCard` y `RatePassengerCard` (los dos últimos se ven dentro de la pantalla de taxi). El rol de la credencial sale del diccionario `roles`; las esperas de «Sales en» se arman con el idioma.
 
 **Consecuencias.** Siguen en español el escáner de vehículo, ubicación (`locality`), solicitud (`application`), finanzas, avisos, registro e inicio de sesión de la app, así que `autoLocale="es"` se queda hasta traducirlas. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-382 — Errores de carga con «Intentar de nuevo» en las dos apps
+
+**Contexto.** La auditoría de UI/UX encontró que, cuando una pantalla no cargaba por falta de señal, la app de transportistas mostraba solo un aviso rojo, sin salida: quien no sabe que puede deslizar para refrescar se quedaba atascado. La app de pasajeros ya tenía un componente propio (`LoadError`: el aviso y un botón «Intentar de nuevo») en sus pantallas principales, pero no en el panel de pago, donde un fallo al cargar los métodos de pago dejaba el aviso sin botón.
+
+**Decisión.** `LoadError` pasa al kit compartido (`@vtp/mobile-core`, `ui/load-error.tsx`; el texto del botón está en `core.loadError.retry`, en es, en y pt-BR) y las dos apps lo usan. En transportistas, 22 avisos de error de carga (inicio, cobros, rentabilidad, cuenta, mantenimiento, credencial, taxis, salidas abiertas, supervisión, foto, vías, salir ahora, finanzas, solicitud, viaje) pasan a `LoadError` con el `reload` del recurso. En pasajeros, el panel de pago lo usa también para los métodos de pago. Los errores de acciones (guardar, pagar) no cambian: ahí el botón de la acción ya sirve para repetir.
+
+**Consecuencias.** Un fallo de carga siempre tiene un botón. Quien toca «Intentar de nuevo» ve el botón en carga mientras se reintenta. Lo que aún no tiene botón: los avisos de la lista «Cargar más» (pasajeros, `history.error`) y el mapa en vivo (`route-live`), que se actualizan solos.

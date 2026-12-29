@@ -5,16 +5,17 @@ import {
   Button,
   Card,
   Field,
+  LoadError,
   PageTitle,
-  prepareEvidencePhoto,
   Screen,
   Segmented,
-  sendWithRetries,
   Subheading,
+  prepareEvidencePhoto,
+  sendWithRetries,
   useApi,
   useAuth,
-  userMessage,
   useToast,
+  userMessage,
 } from '@vtp/mobile-core';
 import {
   ROAD_REPORT_CATEGORIES,
@@ -75,7 +76,11 @@ export default function RoadsScreen() {
       <PageTitle title={t.roads.title} />
       <Body muted>{t.roads.intro}</Body>
       {list.loading && !list.data ? <ActivityIndicator /> : null}
-      {list.error && !list.data ? <Banner tone="error">{list.error.userMessage}</Banner> : null}
+      {list.error && !list.data ? (
+        <LoadError onRetry={list.reload} loading={list.loading}>
+          {list.error.userMessage}
+        </LoadError>
+      ) : null}
       {list.data?.length === 0 ? <Body muted>{t.roads.none}</Body> : null}
       {list.data?.map((report) => (
         <Card key={report.id}>

@@ -3,6 +3,7 @@ import {
   Body,
   Button,
   Card,
+  LoadError,
   PageTitle,
   Screen,
   Subheading,
@@ -52,7 +53,11 @@ export default function OpenDeparturesScreen() {
       <PageTitle title={t.screens.openDepartures} />
       <Body muted>{t.openDepartures.intro}</Body>
       {open.loading && !open.data ? <ActivityIndicator /> : null}
-      {open.error && !open.data ? <Banner tone="error">{open.error.userMessage}</Banner> : null}
+      {open.error && !open.data ? (
+        <LoadError onRetry={open.reload} loading={open.loading}>
+          {open.error.userMessage}
+        </LoadError>
+      ) : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
       {open.data && !open.data.length ? <Banner tone="info">{t.openDepartures.none}</Banner> : null}
       {open.data?.map((departure) => {

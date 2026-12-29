@@ -4,19 +4,20 @@ import {
   Body,
   Button,
   Card,
+  LoadError,
   PageTitle,
   Row,
   Screen,
   Subheading,
   SupportButton,
+  Text,
+  VerifyPhone,
   useApi,
   useAuth,
   useColors,
   useCurrentUser,
   useEventStream,
   userMessage,
-  VerifyPhone,
-  Text,
 } from '@vtp/mobile-core';
 import {
   daysBetween,
@@ -50,7 +51,6 @@ import { ShareTickets } from '@/components/share-tickets';
 import { TicketCard } from '@/components/ticket-card';
 import { TicketLockGate } from '@/components/ticket-lock-gate';
 import { TicketPin } from '@/components/ticket-pin';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
 import { saveBooking, useSavedTickets } from '@/lib/saved-tickets-store';

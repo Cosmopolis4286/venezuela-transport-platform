@@ -6,6 +6,7 @@ import {
   Body,
   Button,
   Card,
+  LoadError,
   PageTitle,
   Row,
   Screen,
@@ -68,7 +69,11 @@ export default function PhotoScreen() {
     <Screen>
       <PageTitle title={t.screens.photo} />
       <Body muted>{t.photo.intro}</Body>
-      {photo.error && !photo.data ? <Banner tone="error">{photo.error.userMessage}</Banner> : null}
+      {photo.error && !photo.data ? (
+        <LoadError onRetry={photo.reload} loading={photo.loading}>
+          {photo.error.userMessage}
+        </LoadError>
+      ) : null}
       {shown ? (
         <Card>
           <View style={{ alignItems: 'center', gap: 8 }}>

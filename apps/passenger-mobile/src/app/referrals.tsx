@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   Field,
+  LoadError,
   Screen,
   Subheading,
   useApi,
@@ -14,7 +15,6 @@ import {
 import { normalizeReferralCode, type ReferralSummary } from '@vtp/shared-types';
 import { useState } from 'react';
 import { ActivityIndicator, Share } from 'react-native';
-import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 
 /** The passenger's invitation code, the friends who used it and the fee-free bookings earned. */

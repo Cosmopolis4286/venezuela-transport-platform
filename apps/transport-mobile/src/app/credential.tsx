@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Heading,
+  LoadError,
   PageTitle,
   Row,
   Screen,
@@ -97,7 +98,9 @@ export default function CredentialScreen() {
       <Body muted>{t.credential.intro}</Body>
       {error ? <Banner tone="error">{error}</Banner> : null}
       {credentials.error && !credentials.data ? (
-        <Banner tone="error">{credentials.error.userMessage}</Banner>
+        <LoadError onRetry={credentials.reload} loading={credentials.loading}>
+          {credentials.error.userMessage}
+        </LoadError>
       ) : null}
 
       {current && stored ? (

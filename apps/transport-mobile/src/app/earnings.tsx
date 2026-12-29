@@ -4,8 +4,9 @@ import {
   Button,
   Card,
   Field,
-  PageTitle,
+  LoadError,
   Notice,
+  PageTitle,
   Screen,
   Segmented,
   Subheading,
@@ -244,7 +245,11 @@ export default function EarningsScreen() {
     <Screen refreshControl={<RefreshControl refreshing={earnings.loading} onRefresh={reload} />}>
       <PageTitle title={t.earnings.title} />
       <Body muted>{t.earnings.intro}</Body>
-      {earnings.error ? <Banner tone="error">{userMessage(earnings.error)}</Banner> : null}
+      {earnings.error ? (
+        <LoadError onRetry={earnings.reload} loading={earnings.loading}>
+          {userMessage(earnings.error)}
+        </LoadError>
+      ) : null}
       {commission ? (
         // Independent drivers (ADR-045): commission, weekly payouts and the debt limit.
         <Card>

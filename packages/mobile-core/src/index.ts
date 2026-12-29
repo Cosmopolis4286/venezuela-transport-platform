@@ -25,6 +25,7 @@ export { CardReveal, PressableScale } from './ui/motion';
 export { Skeleton, SkeletonCard, SkeletonList } from './ui/skeleton';
 export { BarChart, HBarList, type Bar } from './ui/charts';
 export { EmptyState } from './ui/empty-state';
+export { LoadError } from './ui/load-error';
 export { ConnectionBar, useOffline } from './ui/connection-bar';
 export { BottomBar, useBarVisible } from './ui/bottom-bar';
 export { currentTab, normalizePath, tabMove, type BarTab } from './ui/bottom-bar-rules';

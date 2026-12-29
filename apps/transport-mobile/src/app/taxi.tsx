@@ -6,9 +6,10 @@ import {
   Card,
   Field,
   Heading,
-  PageTitle,
   LiveMap,
+  LoadError,
   Notice,
+  PageTitle,
   Screen,
   Segmented,
   sendSosWithRetry,
@@ -125,7 +126,11 @@ export default function TaxiScreen() {
     <Screen
       refreshControl={<RefreshControl refreshing={board.loading} onRefresh={() => void reload()} />}
     >
-      {board.error ? <Banner tone="error">{board.error.userMessage}</Banner> : null}
+      {board.error ? (
+        <LoadError onRetry={board.reload} loading={board.loading}>
+          {board.error.userMessage}
+        </LoadError>
+      ) : null}
       <Notice message={message} />
       {data?.suspension ? (
         // Suspended for low ratings (ADR-044): no lines to drive for until the team reviews it.

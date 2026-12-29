@@ -5,8 +5,9 @@ import {
   Button,
   Card,
   Field,
-  Heading,
   HBarList,
+  Heading,
+  LoadError,
   PageTitle,
   Screen,
   Segmented,
@@ -205,7 +206,11 @@ export default function Profit() {
         value={period}
         onChange={setPeriod}
       />
-      {profit.error ? <Banner tone="error">{userMessage(profit.error)}</Banner> : null}
+      {profit.error ? (
+        <LoadError onRetry={profit.reload} loading={profit.loading}>
+          {userMessage(profit.error)}
+        </LoadError>
+      ) : null}
       {data && data.byCurrency.length === 0 ? <Body muted>{t.profit.empty}</Body> : null}
       {(data?.byCurrency ?? []).map((f) => (
         <Card key={f.currency}>
