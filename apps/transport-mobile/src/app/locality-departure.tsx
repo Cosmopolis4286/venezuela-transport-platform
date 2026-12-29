@@ -3,7 +3,7 @@ import {
   Body,
   Button,
   Field,
-  Hero,
+  PageTitle,
   Screen,
   Segmented,
   useApi,
@@ -71,7 +71,7 @@ export default function LocalityDepartureScreen() {
 
   return (
     <Screen>
-      <Hero title={`Salida hacia ${params.name ?? ''}`} />
+      <PageTitle title={`Salida hacia ${params.name ?? ''}`} />
       <Body muted>
         Los pasajeros la ven y reservan ya, con el destino «por confirmar». Si VTP rechaza la
         localidad, la salida se cancela y se devuelve el dinero.

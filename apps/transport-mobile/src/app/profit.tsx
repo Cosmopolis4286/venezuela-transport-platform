@@ -7,7 +7,7 @@ import {
   Field,
   Heading,
   HBarList,
-  Hero,
+  PageTitle,
   Screen,
   Segmented,
   Subheading,
@@ -194,7 +194,7 @@ export default function Profit() {
     /^\d{1,10}([.,]\d{1,2})?$/.test(amount.trim()) && Number(amount.replace(',', '.')) > 0;
   return (
     <Screen refreshControl={<RefreshControl refreshing={profit.loading} onRefresh={reload} />}>
-      <Hero title="Mi ganancia" />
+      <PageTitle title="Mi ganancia" />
       <Body muted>
         Lo que te pagó la plataforma y lo que cobraste en efectivo, menos tus gastos. Solo tú lo
         ves.

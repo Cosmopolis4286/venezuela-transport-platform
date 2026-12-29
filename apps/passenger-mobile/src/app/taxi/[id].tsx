@@ -6,7 +6,7 @@ import {
   Card,
   Field,
   Heading,
-  Hero,
+  PageTitle,
   Screen,
   Segmented,
   sendSosWithRetry,
@@ -190,7 +190,7 @@ export default function TaxiRideScreen() {
       ) : null}
       {data ? (
         <>
-          <Hero title={ridePlace(data, t, shared)} />
+          <PageTitle title={ridePlace(data, t, shared)} />
           {data.scheduledFor ? (
             <Body>
               {t.ride.scheduled(

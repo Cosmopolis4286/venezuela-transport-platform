@@ -6,7 +6,7 @@ import {
   Card,
   Field,
   Heading,
-  Hero,
+  PageTitle,
   LiveMap,
   Notice,
   Screen,
@@ -395,7 +395,7 @@ export default function TaxiScreen() {
       ) : null}
       {!current && data ? (
         <>
-          <Hero title="Solicitudes de taxi" />
+          <PageTitle title="Solicitudes de taxi" />
           {data.lines.length === 0 ? (
             <Body muted>
               Solo los conductores de una línea de taxis o de mototaxis activa ven las solicitudes.

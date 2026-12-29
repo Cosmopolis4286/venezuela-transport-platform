@@ -3,7 +3,7 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  PageTitle,
   Screen,
   Subheading,
   useApi,
@@ -49,7 +49,7 @@ export default function OpenDeparturesScreen() {
 
   return (
     <Screen>
-      <Hero title={t.screens.openDepartures} />
+      <PageTitle title={t.screens.openDepartures} />
       <Body muted>{t.openDepartures.intro}</Body>
       {open.loading && !open.data ? <ActivityIndicator /> : null}
       {open.error && !open.data ? <Banner tone="error">{open.error.userMessage}</Banner> : null}

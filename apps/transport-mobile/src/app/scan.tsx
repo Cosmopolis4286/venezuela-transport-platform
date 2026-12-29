@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  Hero,
+  PageTitle,
   Screen,
   Subheading,
   useColors,
@@ -65,7 +65,7 @@ export default function ScanScreen() {
 
   return (
     <Screen>
-      <Hero title="Validar boletos" />
+      <PageTitle title="Validar boletos" />
       {name ? <Body muted>{name}</Body> : null}
       <Body muted>
         {saved.list

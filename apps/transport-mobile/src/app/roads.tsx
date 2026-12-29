@@ -5,7 +5,7 @@ import {
   Button,
   Card,
   Field,
-  Hero,
+  PageTitle,
   prepareEvidencePhoto,
   Screen,
   Segmented,
@@ -71,7 +71,7 @@ export default function RoadsScreen() {
 
   return (
     <Screen>
-      <Hero title="Estado de las vías" />
+      <PageTitle title="Estado de las vías" />
       <Body muted>
         Lo que reportan otras personas en los caminos. Lo «Sin verificar» todavía no lo confirma el
         equipo: tómalo como aviso.
