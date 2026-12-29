@@ -4885,7 +4885,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un fallo de carga siempre tiene un botón. Quien toca «Intentar de nuevo» ve el botón en carga mientras se reintenta. Lo que aún no tiene botón: los avisos de la lista «Cargar más» (pasajeros, `history.error`) y el mapa en vivo (`route-live`), que se actualizan solos.
 
-## ADR-383 — App de transportistas en 3 idiomas, duodécima tanda: «Mi localidad no está»
+## ADR-383 — Reservar dentro del portal cuando hay sesión
+
+**Contexto.** La búsqueda del portal (ADR-242) ya se veía dentro del menú, pero «Reservar» llevaba a `/es/reservar`, la página pública: el pasajero con sesión perdía el menú y el idioma de la web pública.
+
+**Decisión.** La página de reserva es un componente servidor compartido, `BookTrip` (`components/checkout/book-trip.tsx`), que usan `/es/reservar` y la nueva `/portal/search/book` (bajo `/portal/search` para que «Buscar viajes» siga marcado en el menú). `DepartureCard` recibe la ruta base de reserva según el contexto (`embedded`). El formulario (`CheckoutForm`) y la acción `reserveSeats` son los mismos; con `portal` la acción redirige a `/portal/bookings/<id>` (la vista de reserva ya existía) en vez de `/es/reserva/<id>`, y «Volver» regresa a la búsqueda del portal con los mismos filtros. La búsqueda de varios tramos (`/es/buscar/plan`) sigue pública. No cambia la API.
+
+**Consecuencias.** Un solo código para reservar en los dos sitios; la reserva sin cuenta sigue en la web pública. La acción confía en el campo `portal` solo para elegir a cuál de las dos páginas de la misma reserva (del propio usuario) redirige.
+
+## ADR-384 — App de transportistas en 3 idiomas, duodécima tanda: «Mi localidad no está»
 
 **Contexto.** Siguen las tandas de ADR-348 a 381.
 
