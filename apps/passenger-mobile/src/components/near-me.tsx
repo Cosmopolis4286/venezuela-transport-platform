@@ -1,4 +1,4 @@
-import { Body, Button, useApi } from '@vtp/mobile-core';
+import { useApi } from '@vtp/mobile-core';
 import type { Stop } from '@vtp/shared-types';
 import * as Location from 'expo-location';
 import { useState } from 'react';
@@ -7,10 +7,10 @@ import { nearestStop } from '@/lib/nearest-stop';
 import { useSearch } from '@/lib/search-context';
 
 /**
- * Fills the origin with the stop closest to the passenger. The distance is computed on the phone
+ * Gives the home search a `locate` that fills the origin with the stop closest to the passenger. The distance is computed on the phone
  * from the public stop list, so the position is never sent to the API (ADR-064).
  */
-export function NearMeButton() {
+export function useNearMe() {
   const { t } = useT();
   const { setStop } = useSearch();
   const stops = useApi<Stop[]>('/stops', { auth: false, cache: true });
@@ -37,15 +37,5 @@ export function NearMeButton() {
     }
   };
 
-  return (
-    <>
-      <Button
-        variant="link"
-        title={t.home.nearMe}
-        onPress={() => void locate()}
-        disabled={busy || !stops.data}
-      />
-      <Body muted>{note ?? t.home.nearPrivacy}</Body>
-    </>
-  );
+  return { locate: () => void locate(), disabled: busy || !stops.data, note };
 }
