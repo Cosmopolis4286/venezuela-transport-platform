@@ -32,6 +32,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **«Mis cobros» más claro en la app de transportistas (ADR-390)**: un bloque por moneda con lo que te deben o debes, la fecha del próximo pago y lo que falta para el mínimo, una barra del límite de deuda, cada empresa con su estado, tu cuenta de cobro resumida (con «Cambiar»), recibos plegados y las reglas en un desplegable.
 - **«¿Vuelves?» en tu reserva (ADR-388)**: con la reserva confirmada, dos enlaces buscan el regreso con un toque (ese mismo día o al siguiente). En el portal, «Buscar viajes» de una reserva vencida o cancelada ya no sale a la web pública.
 - **Reservar: política de cancelación a la vista y pasajeros plegables (ADR-385)**: antes de elegir asientos se ve cuánto devuelven si cancelas y qué llevar; con varios pasajeros, cada uno completo se pliega en una línea. La disponibilidad del viaje (`GET /trips/availability`) incluye `refundPolicy`.
 - **Reservar dentro del portal (ADR-383)**: con sesión iniciada, «Reservar» en la búsqueda del portal abre la reserva dentro del panel (con el menú) y sigue en «Mis viajes», sin saltar al sitio público. Usa la misma página y el mismo formulario que la web pública.

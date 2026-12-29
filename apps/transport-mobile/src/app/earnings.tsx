@@ -1,17 +1,23 @@
 import {
+  Badge,
   Banner,
   Body,
   Button,
   Card,
+  EmptyState,
   Field,
   LoadError,
   Notice,
   PageTitle,
   Screen,
   Segmented,
+  SkeletonCard,
+  spacing,
   Subheading,
+  Text,
   useApi,
   useAuth,
+  useColors,
   userMessage,
 } from '@vtp/mobile-core';
 import {
@@ -20,6 +26,7 @@ import {
   formatPaymentAmount,
   INTL_LOCALES,
   PAYMENT_ACCOUNT_FIELDS,
+  PAYOUT_ACCOUNT_HOLD_HOURS,
   PAYOUT_METHODS,
   type DriverDebt,
   type DriverDebtReceipt,
@@ -28,8 +35,16 @@ import {
   type DriverPayoutAccount,
 } from '@vtp/shared-types';
 import { useState } from 'react';
-import { RefreshControl, Share } from 'react-native';
+import { router } from 'expo-router';
+import { RefreshControl, Share, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
+import {
+  balanceTotals,
+  debtUse,
+  maskAccount,
+  missingForPayout,
+  nextPayoutDay,
+} from '@/lib/earnings';
 import { documentForm, pickDocument } from '@/lib/upload';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
@@ -197,21 +212,63 @@ const EMPTY: DriverPayoutAccount = {
   holderName: '',
 };
 
+const CURRENCIES = ['USD', 'VES'] as const;
+
+/** A thin bar: how much of the debt limit is used (red when it is over). */
+function DebtBar({ share }: { share: number }) {
+  const colors = useColors();
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
+      style={{ height: 10, borderRadius: 5, backgroundColor: colors.surface, overflow: 'hidden' }}
+    >
+      <View
+        style={{
+          width: `${Math.max(4, share * 100)}%`,
+          height: '100%',
+          borderRadius: 5,
+          backgroundColor:
+            share >= 1 ? colors.danger : share >= 0.6 ? colors.warning : colors.primary,
+        }}
+      />
+    </View>
+  );
+}
+
+/** One figure with its label, for the three numbers under each company. */
+function Stat({ label, value }: { label: string; value: string }) {
+  const colors = useColors();
+  return (
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{value}</Text>
+    </View>
+  );
+}
+
 /**
  * What the driver earned on routes that pay their drivers (ADR-030), and where the platform pays
- * them. Interurban routes usually pay the line instead; then there is nothing here.
+ * them. Interurban routes usually pay the line instead; then there is nothing here. First what
+ * matters now (what is owed to them or by them, and when the next payout is), then each company,
+ * the payout account and the receipts (ADR-389).
  */
 export default function EarningsScreen() {
   const { api } = useAuth();
   const { t, locale } = useT();
+  const colors = useColors();
   const earnings = useApi<DriverEarnings>('/me/earnings');
   const { reload } = earnings;
   useRefreshOnFocus(reload);
   // What the driver is typing; until then, the saved account (or an empty form).
   const [draft, setDraft] = useState<DriverPayoutAccount | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [allReceipts, setAllReceipts] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  const account = draft ?? earnings.data?.payoutAccount ?? EMPTY;
+  const saved = earnings.data?.payoutAccount ?? null;
+  const account = draft ?? saved ?? EMPTY;
   const update = (patch: Partial<DriverPayoutAccount>) => setDraft({ ...account, ...patch });
   const complete =
     account.bank.trim().length >= 2 &&
@@ -227,6 +284,7 @@ export default function EarningsScreen() {
       setMessage({ tone: 'success', text: t.earnings.saved });
       await reload();
       setDraft(null);
+      setEditing(false);
     } catch (error) {
       setMessage({ tone: 'error', text: userMessage(error) });
     } finally {
@@ -236,44 +294,103 @@ export default function EarningsScreen() {
 
   const debts = useApi<DriverDebt[]>('/me/debts');
   const receipts = useApi<DriverDebtReceipt[]>('/me/debt-receipts');
+  const [now] = useState(() => Date.now());
   const balances = earnings.data?.balances ?? [];
   const commission = earnings.data?.commission ?? null;
-  const pct = (rate: string) => `${Number(rate).toLocaleString(INTL_LOCALES[locale])} %`;
+  const intl = INTL_LOCALES[locale];
+  const pct = (rate: string) => `${Number(rate).toLocaleString(intl)} %`;
   const money = (amount: string, currency: 'USD' | 'VES') =>
     formatPaymentAmount(amount, currency, locale);
+  const num = (amount: number, currency: 'USD' | 'VES') => money(amount.toFixed(2), currency);
+  const totals = balanceTotals(balances);
+  const payoutDate = new Date(`${nextPayoutDay(now)}T12:00:00Z`).toLocaleDateString(intl, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+  const loading = earnings.loading && !earnings.data;
+  const showForm = editing || !saved;
+  const shownReceipts = allReceipts ? (receipts.data ?? []) : (receipts.data ?? []).slice(0, 3);
+
   return (
     <Screen refreshControl={<RefreshControl refreshing={earnings.loading} onRefresh={reload} />}>
       <PageTitle title={t.earnings.title} />
-      <Body muted>{t.earnings.intro}</Body>
       {earnings.error ? (
         <LoadError onRetry={earnings.reload} loading={earnings.loading}>
           {userMessage(earnings.error)}
         </LoadError>
       ) : null}
-      {commission ? (
-        // Independent drivers (ADR-045): commission, weekly payouts and the debt limit.
-        <Card>
-          <Subheading>{t.earnings.driveWithVtp}</Subheading>
-          <Body>
-            {t.earnings.commission(
-              pct(commission.rate),
-              commission.next
-                ? new Date(commission.next.from).toLocaleDateString(INTL_LOCALES[locale])
-                : null,
-              commission.next ? pct(commission.next.rate) : null,
-            )}
-          </Body>
-          <Body muted>
-            {t.earnings.commissionRules(
-              money(DRIVER_PAYOUT_MINIMUM.USD, 'USD'),
-              money(DRIVER_PAYOUT_MINIMUM.VES, 'VES'),
-              money(DRIVER_DEBT_LIMIT.USD, 'USD'),
-              money(DRIVER_DEBT_LIMIT.VES, 'VES'),
-            )}
-          </Body>
-        </Card>
+      {loading ? (
+        <>
+          <SkeletonCard />
+          <SkeletonCard />
+        </>
       ) : null}
-      {balances.length === 0 && !earnings.loading ? <Body muted>{t.earnings.noSales}</Body> : null}
+
+      {!loading && balances.length === 0 && !(debts.data ?? []).length ? (
+        <EmptyState icon="wallet-outline" title={t.earnings.emptyTitle} hint={t.earnings.noSales} />
+      ) : null}
+
+      {CURRENCIES.filter((c) => totals[c].toCollect > 0 || totals[c].owed > 0).map((currency) => {
+        const { toCollect, owed } = totals[currency];
+        const net = toCollect - owed;
+        const owing = net < 0;
+        const missing = missingForPayout(toCollect, currency);
+        const onItsWay = balances
+          .filter((b) => b.currency === currency)
+          .reduce((sum, b) => sum + Number(b.pending), 0);
+        const use = commission && owing ? debtUse(-net, DRIVER_DEBT_LIMIT[currency]) : null;
+        return (
+          <Card key={currency}>
+            <Body muted>{owing ? t.earnings.heroOwe : t.earnings.heroCollect}</Body>
+            <Text
+              accessibilityRole="header"
+              style={{
+                color: owing ? colors.danger : colors.text,
+                fontSize: 34,
+                fontWeight: '800',
+              }}
+            >
+              {num(Math.abs(net), currency)}
+            </Text>
+            {use ? (
+              <>
+                <DebtBar share={use.share} />
+                <Body muted>
+                  {use.left > 0
+                    ? t.earnings.debtLeft(num(use.left, currency))
+                    : t.earnings.debtOver}
+                </Body>
+              </>
+            ) : null}
+            {!owing && net > 0 ? (
+              <Body muted>
+                {missing > 0
+                  ? t.earnings.belowMinimum(
+                      num(missing, currency),
+                      money(DRIVER_PAYOUT_MINIMUM[currency], currency),
+                    )
+                  : t.earnings.nextPayout(payoutDate)}
+              </Body>
+            ) : null}
+            {onItsWay > 0 ? (
+              <Banner tone="info">{t.earnings.onItsWayShort(num(onItsWay, currency))}</Banner>
+            ) : null}
+            {!owing && net > 0 && !saved ? (
+              <>
+                <Banner tone="warning">{t.earnings.noAccountWarn}</Banner>
+                <Button
+                  title={t.earnings.addAccount}
+                  onPress={() => setEditing(true)}
+                  disabled={editing}
+                />
+              </>
+            ) : null}
+          </Card>
+        );
+      })}
+
       {(debts.data ?? []).map((debt) => (
         <PayDebt
           key={`${debt.organization.id}:${debt.currency}`}
@@ -284,75 +401,190 @@ export default function EarningsScreen() {
           }}
         />
       ))}
-      {balances.map((b) => (
-        <Card key={`${b.organization.id}:${b.currency}`}>
-          <Subheading>{b.organization.name}</Subheading>
-          {b.balance.startsWith('-') ? (
-            <Banner tone="warning">
-              {t.earnings.youOwe(money(b.balance.slice(1), b.currency))}
-            </Banner>
-          ) : (
-            <Body>{t.earnings.toCollect(money(b.balance, b.currency))}</Body>
-          )}
-          <Body muted>
-            {t.earnings.earned(
-              money(b.earned, b.currency),
-              money((Number(b.paidOut) - Number(b.pending)).toFixed(2), b.currency),
-              b.collected !== '0.00' ? money(b.collected, b.currency) : null,
-            )}
+
+      {balances.map((b) => {
+        const owing = b.balance.startsWith('-');
+        const clear = Number(b.balance) === 0;
+        return (
+          <Card key={`${b.organization.id}:${b.currency}`}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: spacing.md,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Subheading>{b.organization.name}</Subheading>
+              </View>
+              <Badge
+                tone={owing ? 'danger' : clear ? 'neutral' : 'success'}
+                label={
+                  owing
+                    ? t.earnings.statusOwe
+                    : clear
+                      ? t.earnings.statusClear
+                      : t.earnings.statusCollect
+                }
+              />
+            </View>
+            <Text
+              style={{
+                color: owing ? colors.danger : colors.text,
+                fontSize: 22,
+                fontWeight: '800',
+              }}
+            >
+              {money(owing ? b.balance.slice(1) : b.balance, b.currency)}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: spacing.md }}>
+              <Stat label={t.earnings.statEarned} value={money(b.earned, b.currency)} />
+              <Stat
+                label={t.earnings.statPaid}
+                value={money((Number(b.paidOut) - Number(b.pending)).toFixed(2), b.currency)}
+              />
+              {b.collected !== '0.00' ? (
+                <Stat label={t.earnings.statCommissions} value={money(b.collected, b.currency)} />
+              ) : null}
+            </View>
+          </Card>
+        );
+      })}
+
+      <Subheading>{t.earnings.accountTitle}</Subheading>
+      {saved && !showForm ? (
+        <Card>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: spacing.md,
+            }}
+          >
+            <Badge label={t.payoutMethod[saved.method]} tone="neutral" />
+            <Button
+              variant="link"
+              title={t.earnings.accountChange}
+              onPress={() => {
+                setDraft(null);
+                setEditing(true);
+              }}
+            />
+          </View>
+          <Body>
+            {saved.bank} · {maskAccount(saved.account)}
           </Body>
-          {b.pending !== '0.00' ? (
-            <Body muted>{t.earnings.onItsWay(money(b.pending, b.currency))}</Body>
+          <Body muted>
+            {saved.holderName} · {saved.holderId}
+          </Body>
+          <Body muted>{t.earnings.accountHold(PAYOUT_ACCOUNT_HOLD_HOURS)}</Body>
+        </Card>
+      ) : (
+        <Card>
+          <Segmented
+            label={t.earnings.method}
+            options={PAYOUT_METHODS.map((method) => ({
+              value: method,
+              label: t.payoutMethod[method],
+            }))}
+            value={account.method}
+            onChange={(method) => update({ method })}
+          />
+          <Field
+            label={account.method === 'usdt' ? t.earnings.network : t.earnings.bank}
+            value={account.bank}
+            onChangeText={(bank) => update({ bank })}
+            placeholder={account.method === 'usdt' ? 'TRC-20' : '0102 – Banco de Venezuela'}
+          />
+          <Field
+            label={t.payoutAccountLabel[account.method]}
+            value={account.account}
+            onChangeText={(value) => update({ account: value })}
+            keyboardType={account.method === 'usdt' ? 'default' : 'phone-pad'}
+            autoCapitalize="none"
+          />
+          <Field
+            label={t.earnings.holderId}
+            value={account.holderId}
+            onChangeText={(holderId) => update({ holderId })}
+            placeholder="V-12345678"
+            autoCapitalize="characters"
+          />
+          <Field
+            label={t.earnings.holderName}
+            value={account.holderName}
+            onChangeText={(holderName) => update({ holderName })}
+          />
+          {saved ? <Body muted>{t.earnings.accountHold(PAYOUT_ACCOUNT_HOLD_HOURS)}</Body> : null}
+          <Notice message={message} />
+          <Button title={t.earnings.save} loading={busy} disabled={!complete} onPress={save} />
+          {saved ? (
+            <Button
+              variant="secondary"
+              title={t.earnings.accountCancel}
+              onPress={() => {
+                setDraft(null);
+                setEditing(false);
+                setMessage(null);
+              }}
+            />
           ) : null}
         </Card>
-      ))}
+      )}
+      {!showForm ? <Notice message={message} /> : null}
 
       {receipts.data?.length ? (
         <>
           <Subheading>{t.earnings.receipts}</Subheading>
-          {receipts.data.slice(0, 10).map((receipt) => (
+          {shownReceipts.map((receipt) => (
             <Receipt key={receipt.id} receipt={receipt} />
           ))}
+          {receipts.data.length > 3 ? (
+            <Button
+              variant="link"
+              title={
+                allReceipts ? t.earnings.receiptsLess : t.earnings.receiptsAll(receipts.data.length)
+              }
+              onPress={() => setAllReceipts(!allReceipts)}
+            />
+          ) : null}
         </>
       ) : null}
 
-      <Subheading>{t.earnings.whereTitle}</Subheading>
-      <Segmented
-        label={t.earnings.method}
-        options={PAYOUT_METHODS.map((method) => ({
-          value: method,
-          label: t.payoutMethod[method],
-        }))}
-        value={account.method}
-        onChange={(method) => update({ method })}
+      <Button
+        variant="secondary"
+        title={t.earnings.seeProfit}
+        onPress={() => router.push('/profit')}
       />
-      <Field
-        label={account.method === 'usdt' ? t.earnings.network : t.earnings.bank}
-        value={account.bank}
-        onChangeText={(bank) => update({ bank })}
-        placeholder={account.method === 'usdt' ? 'TRC-20' : '0102 – Banco de Venezuela'}
-      />
-      <Field
-        label={t.payoutAccountLabel[account.method]}
-        value={account.account}
-        onChangeText={(value) => update({ account: value })}
-        keyboardType={account.method === 'usdt' ? 'default' : 'phone-pad'}
-        autoCapitalize="none"
-      />
-      <Field
-        label={t.earnings.holderId}
-        value={account.holderId}
-        onChangeText={(holderId) => update({ holderId })}
-        placeholder="V-12345678"
-        autoCapitalize="characters"
-      />
-      <Field
-        label={t.earnings.holderName}
-        value={account.holderName}
-        onChangeText={(holderName) => update({ holderName })}
-      />
-      <Notice message={message} />
-      <Button title={t.earnings.save} loading={busy} disabled={!complete} onPress={save} />
+
+      <Button variant="link" title={t.earnings.howTitle} onPress={() => setHowOpen(!howOpen)} />
+      {howOpen ? (
+        <Card>
+          <Body>{t.earnings.intro}</Body>
+          {commission ? (
+            <>
+              <Subheading>{t.earnings.driveWithVtp}</Subheading>
+              <Body>
+                {t.earnings.commission(
+                  pct(commission.rate),
+                  commission.next ? new Date(commission.next.from).toLocaleDateString(intl) : null,
+                  commission.next ? pct(commission.next.rate) : null,
+                )}
+              </Body>
+              <Body muted>
+                {t.earnings.commissionRules(
+                  money(DRIVER_PAYOUT_MINIMUM.USD, 'USD'),
+                  money(DRIVER_PAYOUT_MINIMUM.VES, 'VES'),
+                  money(DRIVER_DEBT_LIMIT.USD, 'USD'),
+                  money(DRIVER_DEBT_LIMIT.VES, 'VES'),
+                )}
+              </Body>
+            </>
+          ) : null}
+        </Card>
+      ) : null}
     </Screen>
   );
 }

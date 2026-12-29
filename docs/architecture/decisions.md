@@ -4940,3 +4940,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Un bloque grande por moneda con lo que le quedó al conductor, la comparación con los mismos días anteriores (una segunda consulta a `/me/profit`, sin cambios en el API), el porcentaje de lo que entró que le quedó, y lo que entró y gastó. Debajo, de dónde viene el ingreso (plataforma, por su cuenta, efectivo), en qué gastó (barras por moneda), el gráfico por día con su mejor día y el promedio por día trabajado. Los formularios se abren con dos botones (**Una carrera**, **Un gasto**) y se cierran con el mismo. Los cálculos viven en `lib/profit-insights.ts` con pruebas.
 
 **Consecuencias.** La comparación aparece solo si el periodo anterior tuvo ganancia distinta de cero. Los textos nuevos están en es/en/pt-BR. Sin probar en un teléfono real.
+
+## ADR-390 — «Mis cobros» de la app de transportistas: primero lo que importa ahora
+
+**Contexto.** La pantalla era una lista plana de tarjetas con frases largas («Ganado X · ya pagado Y · pagaste de comisiones Z»), el formulario de la cuenta de cobro siempre abierto y vacío aunque ya hubiera una guardada, y las reglas de la comisión arriba, antes de las cifras.
+
+**Decisión.** Orden nuevo: un bloque por moneda con lo neto (**Por cobrar** o **Debes**), la fecha del próximo pago (`nextPayoutDay`: los lunes desde las 9:00, hora de Venezuela, como el job de la API), lo que falta para el mínimo del pago semanal, lo que está en camino y, para quien conduce con VTP y debe, una barra contra `DRIVER_DEBT_LIMIT`; luego las deudas por pagar, cada empresa con estado y tres cifras, la cuenta de cobro resumida (número oculto, «Cambiar», aviso de las 48 h) y los recibos (los tres últimos y «Ver todos»). Estado vacío con icono, esqueletos al cargar, enlace a Mi ganancia y las reglas en un desplegable. Cálculos puros en `lib/earnings.ts` con pruebas. Sin cambios de API.
+
+**Consecuencias.** No hay historial de cada viaje ni de cada pago semanal: la API solo da saldos; hacerlo pide un endpoint nuevo. Pantalla no probada en un teléfono.
