@@ -8,12 +8,12 @@ import {
   Row,
   Screen,
   SectionLabel,
+  SkeletonList,
   Subheading,
   SupportButton,
   VerifyPhone,
   useApi,
   useAuth,
-  useColors,
   useCurrentUser,
   useEventStream,
   userMessage,
@@ -31,7 +31,7 @@ import {
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { ConnectionWarning } from '@/components/connection-warning';
 import { DriverCard } from '@/components/driver-card';
 import { BookingHero } from '@/components/booking-hero';
@@ -59,7 +59,6 @@ export default function BookingScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = safeRouteId(params.id);
   const { api } = useAuth();
-  const colors = useColors();
   const { t, shared, locale } = useT();
   const user = useCurrentUser();
   const booking = useApi<Booking>(id ? `/me/bookings/${id}` : null);
@@ -109,7 +108,7 @@ export default function BookingScreen() {
             ) : null}
           </>
         ) : (
-          <ActivityIndicator color={colors.text} />
+          <SkeletonList count={3} />
         )}
       </Screen>
     );

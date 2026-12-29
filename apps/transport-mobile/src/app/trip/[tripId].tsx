@@ -27,6 +27,7 @@ import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, RefreshControl, Share } from 'react-native';
 import { useT } from '@/i18n/use-t';
+import { feedback } from '@/lib/feedback';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
 import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
 import { noSignal, withTimeout } from '@/lib/no-signal';
@@ -78,6 +79,7 @@ export default function TripScreen() {
           method: 'POST',
         }),
       );
+      feedback('success');
       setNotices((n) => ({ ...n, [stopId]: t.tripScreen.notice }));
       await manifest.reload();
     } catch (e) {
@@ -165,6 +167,7 @@ export default function TripScreen() {
       await withTimeout(
         api.request(`/me/driving/${encodeURIComponent(tripId)}/${step}`, { body: { at } }),
       );
+      feedback('success');
       await manifest.reload();
     } catch (e) {
       const early =

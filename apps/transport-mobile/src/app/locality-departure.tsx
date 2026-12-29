@@ -6,6 +6,7 @@ import {
   PageTitle,
   Screen,
   Segmented,
+  SkeletonList,
   useApi,
   useAuth,
   userMessage,
@@ -13,7 +14,6 @@ import {
 import { DRIVER_DEPARTURE_MAX_SEATS, type DriverTrip, type NearbyStop } from '@vtp/shared-types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
 const SEATS = Array.from({ length: DRIVER_DEPARTURE_MAX_SEATS }, (_, i) => String(i + 1));
@@ -75,7 +75,7 @@ export default function LocalityDepartureScreen() {
     <Screen>
       <PageTitle title={t.locality.departureTitle(params.name ?? '')} />
       <Body muted>{t.locality.departureIntro}</Body>
-      {origins.loading && !origins.data ? <ActivityIndicator /> : null}
+      {origins.loading && !origins.data ? <SkeletonList count={2} /> : null}
       {origins.data && !choices.length ? <Banner tone="info">{t.locality.noStops}</Banner> : null}
       {choices.length ? (
         <>

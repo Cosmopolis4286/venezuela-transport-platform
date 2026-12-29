@@ -7,6 +7,7 @@ import {
   PageTitle,
   Row,
   Screen,
+  SkeletonList,
   Text,
   useApi,
   useColors,
@@ -19,7 +20,7 @@ import {
   type TripPack,
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, RefreshControl } from 'react-native';
+import { RefreshControl } from 'react-native';
 import { PaymentPanel } from '@/components/payment-panel';
 import { useT } from '@/i18n/use-t';
 import { safeRouteId } from '@/lib/route-id';
@@ -42,7 +43,7 @@ export default function TripPackScreen() {
             {pack.error.userMessage}
           </LoadError>
         ) : (
-          <ActivityIndicator color={colors.text} />
+          <SkeletonList count={3} />
         )}
       </Screen>
     );

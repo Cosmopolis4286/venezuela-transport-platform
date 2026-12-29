@@ -8,6 +8,7 @@ import {
   PageTitle,
   Screen,
   Segmented,
+  SkeletonList,
   Subheading,
   Text,
   useApi,
@@ -23,7 +24,7 @@ import {
 } from '@vtp/shared-types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
 import { ShareLocation, type Coordinates } from '@/components/share-location';
 import { StretchRideForm } from '@/components/stretch-ride-form';
 import { parseLastStretch } from '@/lib/last-stretch';
@@ -183,7 +184,7 @@ function RequestTaxi() {
               {terminals.error.userMessage}
             </LoadError>
           ) : null}
-          {terminals.loading && !terminals.data ? <ActivityIndicator color={colors.text} /> : null}
+          {terminals.loading && !terminals.data ? <SkeletonList count={2} /> : null}
           {terminals.data?.length === 0 ? <Body muted>{t.taxi.noneYet}</Body> : null}
           {terminals.data?.map((terminal) => {
             const selected = terminal.id === terminalId;

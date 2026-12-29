@@ -9,6 +9,7 @@ import {
   PageTitle,
   Screen,
   Segmented,
+  SkeletonList,
   Subheading,
   prepareEvidencePhoto,
   sendWithRetries,
@@ -29,7 +30,6 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
 /**
@@ -75,7 +75,7 @@ export default function RoadsScreen() {
     <Screen>
       <PageTitle title={t.roads.title} />
       <Body muted>{t.roads.intro}</Body>
-      {list.loading && !list.data ? <ActivityIndicator /> : null}
+      {list.loading && !list.data ? <SkeletonList count={3} /> : null}
       {list.error && !list.data ? (
         <LoadError onRetry={list.reload} loading={list.loading}>
           {list.error.userMessage}

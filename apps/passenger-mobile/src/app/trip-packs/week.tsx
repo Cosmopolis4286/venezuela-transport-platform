@@ -7,6 +7,7 @@ import {
   PageTitle,
   Screen,
   Segmented,
+  SkeletonList,
   Subheading,
   useApi,
   useAuth,
@@ -26,7 +27,6 @@ import {
 } from '@vtp/shared-types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
 /**
@@ -122,7 +122,7 @@ export default function WeekScreen() {
         title={t.packs.weekTitle}
         subtitle={t.packs.weekIntro(longDate(`${monday}T12:00:00-04:00`, locale))}
       />
-      {going.loading && !going.data ? <ActivityIndicator /> : null}
+      {going.loading && !going.data ? <SkeletonList count={2} /> : null}
       {going.data && !going.data.length ? <Banner tone="info">{t.packs.weekNone}</Banner> : null}
       {going.data?.length ? (
         <Card>

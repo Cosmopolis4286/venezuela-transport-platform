@@ -4964,3 +4964,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Orden nuevo: un bloque por moneda con lo neto (**Por cobrar** o **Debes**), la fecha del próximo pago (`nextPayoutDay`: los lunes desde las 9:00, hora de Venezuela, como el job de la API), lo que falta para el mínimo del pago semanal, lo que está en camino y, para quien conduce con VTP y debe, una barra contra `DRIVER_DEBT_LIMIT`; luego las deudas por pagar, cada empresa con estado y tres cifras, la cuenta de cobro resumida (número oculto, «Cambiar», aviso de las 48 h) y los recibos (los tres últimos y «Ver todos»). Estado vacío con icono, esqueletos al cargar, enlace a Mi ganancia y las reglas en un desplegable. Cálculos puros en `lib/earnings.ts` con pruebas. Sin cambios de API.
 
 **Consecuencias.** No hay historial de cada viaje ni de cada pago semanal: la API solo da saldos; hacerlo pide un endpoint nuevo. Pantalla no probada en un teléfono.
+
+## ADR-393 — Esqueletos de carga en lugar de la ruedita y vibración al confirmar los pasos importantes
+
+**Contexto.** La auditoría de UI/UX de las apps encontró que 16 pantallas mostraban una ruedita sola mientras cargaban (cobros, rutas, salidas, paquetes, referidos, viaje, reserva, solicitud…), aunque el kit ya tiene un esqueleto (`SkeletonList`) que usaban otras pantallas. También eran pocos los pasos que confirmaban con una vibración corta: solo escanear, tomar un taxi, la caja y el pago confirmado.
+
+**Decisión.** (1) Las ruedas de carga de pantalla o de lista pasan a `SkeletonList` (2 o 3 tarjetas, anunciado como «Cargando» a los lectores de pantalla). Quedan las ruedas pequeñas dentro de un botón o de una fila que está trabajando. (2) Vibración de éxito en: pasajeros, al apartar los puestos y al avisar un pago; transportistas, al publicar una salida, al marcar «Llegué» a una parada y al marcar la salida o la llegada del viaje. La app de pasajeros tiene su propio `feedback` (igual al de transportistas); nunca falla si el teléfono no vibra.
+
+**Consecuencias.** Sin cambios de comportamiento ni de textos. Sin probar en teléfono: hay que revisar que la vibración no moleste y que el esqueleto no parpadee en conexiones rápidas.
