@@ -251,7 +251,7 @@ function Stat({ label, value }: { label: string; value: string }) {
  * What the driver earned on routes that pay their drivers (ADR-030), and where the platform pays
  * them. Interurban routes usually pay the line instead; then there is nothing here. First what
  * matters now (what is owed to them or by them, and when the next payout is), then each company,
- * the payout account and the receipts (ADR-391).
+ * the payout account and the receipts (ADR-392).
  */
 export default function EarningsScreen() {
   const { api } = useAuth();

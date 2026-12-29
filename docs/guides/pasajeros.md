@@ -171,6 +171,8 @@ Cuando se confirma el dinero, la reserva pasa a **Confirmada**, ves un **código
 llega un aviso al teléfono y un correo. Si pagaste de menos, en otra moneda o tarde, la app te
 avisa y el dinero se te devuelve.
 
+La pantalla de la reserva abre como un **pase de abordar**: la empresa y la clase, el estado, el trayecto en grande, la fecha y hora, y el **código de reserva**. Con la reserva confirmada, los **boletos con su QR** van justo debajo (es lo que muestras al subir); después vienen el conductor, el mapa y el precio, y al final **Más opciones** (reportar un problema, calificar la línea, factura y soporte) y **Cancelar**.
+
 Antes de pagar, la reserva muestra la **política de cancelación** de la empresa (cuánto se
 devuelve según cuántas horas antes canceles), para que la conozcas antes de comprar.
 
