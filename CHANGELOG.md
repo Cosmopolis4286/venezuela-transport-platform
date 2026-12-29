@@ -30,6 +30,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **El tema se elige en un menú (ADR-374)**: el botón de tema de los paneles abre un menú con Claro, Oscuro y Sistema (igual que tu dispositivo), en vez de rotar entre iconos.
 - **Activar los dos pasos desde las apps (ADR-370)**: en la cuenta de la app de pasajeros y en «Más» de la de transportistas puedes activar la verificación en dos pasos, guardar los códigos de recuperación, generar nuevos o desactivarla.
 - **Dos pasos en las apps y obligatorio para el personal (ADR-366)**: las apps de pasajeros y de transportistas piden el código de verificación en dos pasos al entrar; si la contraseña pide captcha, ofrecen entrar con un código. El personal de la plataforma ve un aviso si no tiene los dos pasos, y se puede exigir con `MFA_REQUIRED_FOR_STAFF`.
 - **Interruptor para exigir los dos pasos al personal (ADR-369)**: en Roles y permisos, los administradores deciden si la verificación en dos pasos es obligatoria para el personal; viene apagada (piloto). Reemplaza a la variable `MFA_REQUIRED_FOR_STAFF`.
