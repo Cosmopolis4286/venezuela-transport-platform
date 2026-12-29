@@ -313,9 +313,17 @@ los reportes de la empresa.
 ## 7. Mis cobros
 
 En las rutas que les pagan a sus conductores (por defecto, las urbanas y suburbanas), lo que pagan
-los pasajeros de tus viajes es tuyo. En **Mis cobros** ves cuánto te deben por cada empresa y
-registras dónde cobrar: pago móvil, transferencia o USDT, con banco o red, teléfono, cuenta o
-billetera, cédula y nombre del titular. La plataforma te transfiere lo que te corresponde y lo
+los pasajeros de tus viajes es tuyo. **Mis cobros** abre con un bloque grande por moneda: **Por cobrar**
+(o **Debes a la plataforma**, en rojo), con la fecha del próximo pago automático (los lunes), lo que
+te falta para llegar al mínimo si aún no lo alcanzas, lo que ya va en camino a tu cuenta y, si
+conduces con VTP y debes, una barra que muestra cuánto de tu límite de deuda llevas y cuánto te queda
+antes de quedar sin conexión. Si tienes saldo y no has registrado tu cuenta de cobro, un aviso te lo
+dice y un botón te lleva a agregarla. Más abajo, cada empresa con su estado (**Por cobrar**, **Debes** o
+**Al día**) y sus cifras de ganado, pagado y comisiones pagadas. Tu cuenta de cobro se ve resumida
+(medio, banco, número oculto salvo los últimos cuatro dígitos y titular) con **Cambiar**; los recibos
+muestran los tres últimos y **Ver los N recibos**; **Ver mi ganancia con gastos** abre Mi ganancia, y
+**¿Cómo funcionan mis cobros?** explica las reglas. Registras dónde cobrar: pago móvil, transferencia
+o USDT, con banco o red, teléfono, cuenta o billetera, cédula y nombre del titular. La plataforma te transfiere lo que te corresponde y lo
 registra; tu saldo baja al mismo tiempo. Si tu empresa cobra con sus propias cuentas, te paga ella.
 
 **Si conduces con VTP** (ADR-045), Mis cobros te muestra además la comisión de VTP por viaje (y,
