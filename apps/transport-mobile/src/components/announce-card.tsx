@@ -16,19 +16,16 @@ import {
   type DriverAnnouncements,
 } from '@vtp/shared-types';
 import { useState } from 'react';
+import { useT } from '@/i18n/use-t';
 import { feedback } from '@/lib/feedback';
 
-const MODE_NAME = { taxi: 'taxi', motorcycle: 'moto' } as const;
-const WAITS = [
-  { value: '30', label: '30 min' },
-  { value: '60', label: '1 h' },
-  { value: '120', label: '2 h' },
-  { value: '180', label: '3 h' },
-] as const;
+const WAIT_MINUTES = ['30', '60', '120', '180'] as const;
 
 const optionKey = (o: AnnounceOption) => `${o.from.id}:${o.to.id}:${o.mode}`;
-const optionName = (o: Pick<AnnounceOption, 'from' | 'to' | 'mode'>) =>
-  `${o.from.name} → ${o.to.name} (${MODE_NAME[o.mode as keyof typeof MODE_NAME] ?? o.mode})`;
+const optionName = (
+  o: Pick<AnnounceOption, 'from' | 'to' | 'mode'>,
+  modes: Record<string, string>,
+) => `${o.from.name} → ${o.to.name} (${modes[o.mode] ?? o.mode})`;
 
 /**
  * "Hoy voy a Tucupita" (ADR-323): the driver says which stretch they will ride and when. The
@@ -36,6 +33,16 @@ const optionName = (o: Pick<AnnounceOption, 'from' | 'to' | 'mode'>) =>
  */
 export function AnnounceCard() {
   const { api } = useAuth();
+  const { t } = useT();
+  const waits = WAIT_MINUTES.map((value) => ({
+    value,
+    label:
+      value === '60'
+        ? t.announce.hour
+        : Number(value) >= 120
+          ? t.announce.hours(Number(value) / 60)
+          : t.announce.minutes(Number(value)),
+  }));
   const view = useApi<DriverAnnouncements>('/me/taxi/announcements');
   const [choice, setChoice] = useState<string | null>(null);
   const [wait, setWait] = useState<string>('60');
@@ -64,50 +71,50 @@ export function AnnounceCard() {
 
   return (
     <>
-      <Heading>Hoy voy a…</Heading>
+      <Heading>{t.announce.title}</Heading>
       <Card>
-        <Body muted>
-          Avisa a qué tramo vas y a qué hora sales: los pasajeros que piden ese tramo lo ven, y los
-          que ya esperan reciben un aviso. No te obliga a nada.
-        </Body>
+        <Body muted>{t.announce.body}</Body>
         {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
         {data.announcements.map((a) => (
           <Card key={a.id}>
-            <Body>{optionName(a)}</Body>
-            <Body muted>Sales a las {networkClock(a.departsAt)}</Body>
+            <Body>{optionName(a, t.announce.mode)}</Body>
+            <Body muted>{t.announce.leavesAt(networkClock(a.departsAt))}</Body>
             <Button
-              title="Quitar anuncio"
+              title={t.announce.remove}
               variant="secondary"
               disabled={busy}
               onPress={() =>
                 void act(
                   () => api.request(`/me/taxi/announcements/${a.id}/cancel`, { method: 'POST' }),
-                  'Quitaste el anuncio.',
+                  t.announce.removed,
                 )
               }
             />
           </Card>
         ))}
         {data.announcements.length >= ANNOUNCEMENT_MAX_ACTIVE ? (
-          <Body muted>
-            Tienes {ANNOUNCEMENT_MAX_ACTIVE} anuncios: quita uno para anunciar otro.
-          </Body>
+          <Body muted>{t.announce.full(ANNOUNCEMENT_MAX_ACTIVE)}</Body>
         ) : (
           <>
-            <Body>¿A dónde vas?</Body>
+            <Body>{t.announce.where}</Body>
             {data.options.map((o) => (
               <Button
                 key={optionKey(o)}
-                title={optionName(o)}
+                title={optionName(o, t.announce.mode)}
                 variant={optionKey(o) === choice ? 'primary' : 'secondary'}
                 onPress={() => setChoice(optionKey(o))}
               />
             ))}
             {chosen ? (
               <>
-                <Segmented label="Sales en" options={WAITS} value={wait} onChange={setWait} />
+                <Segmented
+                  label={t.announce.leavesIn}
+                  options={waits}
+                  value={wait}
+                  onChange={setWait}
+                />
                 <Button
-                  title="Anunciar"
+                  title={t.announce.announce}
                   loading={busy}
                   onPress={() =>
                     void act(
@@ -121,7 +128,7 @@ export function AnnounceCard() {
                             departsAt: new Date(Date.now() + Number(wait) * 60_000).toISOString(),
                           },
                         }),
-                      'Listo: los pasajeros de ese tramo lo verán.',
+                      t.announce.done,
                     )
                   }
                 />

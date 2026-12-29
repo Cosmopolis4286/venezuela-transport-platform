@@ -13,14 +13,11 @@ import {
   useAuth,
   userMessage,
 } from '@vtp/mobile-core';
-import {
-  ORGANIZATION_ROLE_LABELS,
-  type IssuedStaffCredential,
-  type StaffCredential,
-} from '@vtp/shared-types';
+import { type IssuedStaffCredential, type StaffCredential } from '@vtp/shared-types';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { QrCode } from '@/components/qr-code';
 import { shownCredential } from '@/lib/staff-credential';
 import {
@@ -41,6 +38,7 @@ export default function CredentialScreen() {
     name?: string;
   }>();
   const { api } = useAuth();
+  const { t } = useT();
   const credentials = useApi<StaffCredential[]>('/me/credentials/staff');
   const [stored, setStored] = useState<StoredCredential | null>(() =>
     readStoredCredential(organizationId),
@@ -88,24 +86,16 @@ export default function CredentialScreen() {
   };
 
   const confirmRevoke = () =>
-    Alert.alert(
-      'Desactivar credencial',
-      'El código deja de valer de inmediato. Puedes sacar otro cuando quieras.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Desactivar', style: 'destructive', onPress: () => void revoke() },
-      ],
-    );
+    Alert.alert(t.credential.revokeTitle, t.credential.revokeBody, [
+      { text: t.credential.cancel, style: 'cancel' },
+      { text: t.credential.revoke, style: 'destructive', onPress: () => void revoke() },
+    ]);
 
   return (
     <Screen>
-      <PageTitle title="Mi credencial" />
+      <PageTitle title={t.credential.title} />
       {name ? <Body muted>{name}</Body> : null}
-      <Body muted>
-        Es un código para que tu empresa, un supervisor o un inspector comprueben que trabajas aquí.
-        No contiene tus datos y no da permisos: quien lo lee ve tu nombre, tu rol y si sigues
-        vigente.
-      </Body>
+      <Body muted>{t.credential.intro}</Body>
       {error ? <Banner tone="error">{error}</Banner> : null}
       {credentials.error && !credentials.data ? (
         <LoadError onRetry={credentials.reload} loading={credentials.loading}>
@@ -118,20 +108,20 @@ export default function CredentialScreen() {
           <QrCode value={stored.qr} />
           <View style={{ gap: 6, alignItems: 'center' }}>
             <Row>
-              <Badge label={ORGANIZATION_ROLE_LABELS[current.role]} tone="success" />
-              <Badge label={`Vence ${current.expiresAt.slice(0, 10)}`} />
+              <Badge label={t.roles[current.role]} tone="success" />
+              <Badge label={t.credential.expires(current.expiresAt.slice(0, 10))} />
             </Row>
             <Heading>{current.organizationName}</Heading>
           </View>
-          <Body muted>Muéstralo cuando te lo pidan. No lo compartas por fotos ni mensajes.</Body>
+          <Body muted>{t.credential.showIt}</Body>
           <Button
-            title="Renovar código"
+            title={t.credential.renew}
             variant="secondary"
             loading={busy}
             onPress={() => void issue()}
           />
           <Button
-            title="Perdí mi teléfono / desactivar"
+            title={t.credential.lost}
             variant="secondary"
             disabled={busy}
             onPress={confirmRevoke}
@@ -139,12 +129,8 @@ export default function CredentialScreen() {
         </Card>
       ) : credentials.data ? (
         <Card>
-          <Body>
-            {known
-              ? 'Tienes una credencial activa pero no está en este teléfono (el código no se puede recuperar). Saca una nueva: la anterior dejará de valer.'
-              : 'Todavía no tienes credencial en este teléfono.'}
-          </Body>
-          <Button title="Sacar mi credencial" loading={busy} onPress={() => void issue()} />
+          <Body>{known ? t.credential.known : t.credential.none}</Body>
+          <Button title={t.credential.issue} loading={busy} onPress={() => void issue()} />
         </Card>
       ) : null}
     </Screen>

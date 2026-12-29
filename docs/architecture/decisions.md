@@ -4869,7 +4869,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin cambios de API. No se recuerda la última ruta ni los últimos puestos entre sesiones. Pantalla no probada en un teléfono.
 
-## ADR-381 — Errores de carga con «Intentar de nuevo» en las dos apps
+## ADR-381 — App de transportistas en 3 idiomas, undécima tanda: credencial, «Hoy voy a…» y calificar al pasajero
+
+**Contexto.** Siguen las tandas de ADR-348 a 378.
+
+**Decisión.** Se traducen `credential`, `AnnounceCard` y `RatePassengerCard` (los dos últimos se ven dentro de la pantalla de taxi). El rol de la credencial sale del diccionario `roles`; las esperas de «Sales en» se arman con el idioma.
+
+**Consecuencias.** Siguen en español el escáner de vehículo, ubicación (`locality`), solicitud (`application`), finanzas, avisos, registro e inicio de sesión de la app, así que `autoLocale="es"` se queda hasta traducirlas. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-382 — Errores de carga con «Intentar de nuevo» en las dos apps
 
 **Contexto.** La auditoría de UI/UX encontró que, cuando una pantalla no cargaba por falta de señal, la app de transportistas mostraba solo un aviso rojo, sin salida: quien no sabe que puede deslizar para refrescar se quedaba atascado. La app de pasajeros ya tenía un componente propio (`LoadError`: el aviso y un botón «Intentar de nuevo») en sus pantallas principales, pero no en el panel de pago, donde un fallo al cargar los métodos de pago dejaba el aviso sin botón.
 
