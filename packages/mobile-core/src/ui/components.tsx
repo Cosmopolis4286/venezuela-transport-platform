@@ -148,16 +148,23 @@ export function Body({
   children,
   muted = false,
   selectable = false,
+  small = false,
 }: {
   children: ReactNode;
   muted?: boolean;
   selectable?: boolean;
+  /** Caption size (13 pt) for notes that must not compete with the main action. */
+  small?: boolean;
 }) {
   const colors = useColors();
   return (
     <Text
       selectable={selectable}
-      style={[styles.body, { color: muted ? colors.muted : colors.text }]}
+      style={[
+        styles.body,
+        small ? styles.small : null,
+        { color: muted ? colors.muted : colors.text },
+      ]}
     >
       {children}
     </Text>
@@ -432,13 +439,55 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  variant = 'chips',
 }: {
   label?: string;
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /**
+   * `chips` (default): pills that wrap to several rows. `tabs`: one row of equal parts inside a
+   * grey track, the chosen one lifted in white (the mode selector of the passenger home).
+   */
+  variant?: 'chips' | 'tabs';
 }) {
   const colors = useColors();
+  const shadow = useShadow();
+  if (variant === 'tabs') {
+    return (
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        style={[styles.tabsTrack, { backgroundColor: colors.surface }]}
+      >
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              onPress={() => onChange(option.value)}
+              style={[styles.tab, selected ? [shadow, { backgroundColor: colors.card }] : null]}
+            >
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={{
+                  color: selected ? colors.text : colors.muted,
+                  fontSize: 14,
+                  fontWeight: selected ? '700' : '600',
+                }}
+              >
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   return (
     <View style={styles.field}>
       {label ? <Text style={[styles.label, { color: colors.text }]}>{label}</Text> : null}
@@ -660,6 +709,15 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontSize: 12, fontWeight: '700' },
   segmented: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tabsTrack: { flexDirection: 'row', borderRadius: 14, padding: 4, gap: 4 },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   segment: {
     borderWidth: 1,
     borderRadius: 999,
