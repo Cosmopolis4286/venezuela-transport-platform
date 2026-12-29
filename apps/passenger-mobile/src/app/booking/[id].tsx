@@ -8,6 +8,7 @@ import {
   PageTitle,
   Row,
   Screen,
+  SkeletonList,
   Subheading,
   SupportButton,
   Text,
@@ -33,7 +34,7 @@ import {
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { ConnectionWarning } from '@/components/connection-warning';
 import { DriverCard } from '@/components/driver-card';
 import { BookingTimeline } from '@/components/booking-timeline';
@@ -111,7 +112,7 @@ export default function BookingScreen() {
             ) : null}
           </>
         ) : (
-          <ActivityIndicator color={colors.text} />
+          <SkeletonList count={3} />
         )}
       </Screen>
     );

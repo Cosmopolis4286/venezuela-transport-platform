@@ -18,6 +18,7 @@ import {
   LoadError,
   Screen,
   Segmented,
+  SkeletonList,
   Subheading,
   openLegalPage,
   useApi,
@@ -27,7 +28,6 @@ import {
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { isDateBetween, todayIso } from '@/lib/validation';
 
 const DOCUMENT_TYPE_LABELS: Record<IdentityDocumentType, string> = {
@@ -42,7 +42,7 @@ export default function EditApplication() {
   if (resource.loading) {
     return (
       <Screen>
-        <ActivityIndicator />
+        <SkeletonList count={3} />
       </Screen>
     );
   }

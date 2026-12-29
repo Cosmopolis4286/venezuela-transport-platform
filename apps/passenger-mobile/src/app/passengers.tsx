@@ -41,6 +41,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { useT } from '@/i18n/use-t';
+import { feedback } from '@/lib/feedback';
 import { useBookingDraft } from '@/lib/booking-draft';
 import { detailsForSeats } from '@/lib/booking-seats';
 import { travelersToOffer } from '@/lib/saved-travelers';
@@ -214,6 +215,7 @@ export default function PassengersScreen() {
       // A minor's data is never kept on the phone (ADR-247).
       saveTravelers(passengers.filter((p) => p.birthDate === undefined));
       clear();
+      feedback('success');
       // Back from the booking goes to the results, not to a seat map with stale selections.
       router.dismissTo('/results');
       router.push({ pathname: '/booking/[id]', params: { id: booking.id } });

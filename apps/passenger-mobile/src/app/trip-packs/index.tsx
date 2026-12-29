@@ -8,6 +8,7 @@ import {
   PageTitle,
   Row,
   Screen,
+  SkeletonList,
   Subheading,
   Text,
   useApi,
@@ -24,7 +25,7 @@ import {
 } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl } from 'react-native';
+import { Pressable, RefreshControl } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { PACK_TONE } from '@/lib/trip-packs';
 
@@ -80,7 +81,7 @@ export default function TripPacks() {
       ))}
 
       <Subheading>{t.packs.forSale}</Subheading>
-      {products.loading && !products.data ? <ActivityIndicator color={colors.text} /> : null}
+      {products.loading && !products.data ? <SkeletonList count={3} /> : null}
       {products.data?.length === 0 ? <Body muted>{t.packs.none}</Body> : null}
       {products.data?.map((product) => (
         <Card key={product.id}>
