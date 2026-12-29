@@ -30,6 +30,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Activar los dos pasos desde las apps (ADR-369)**: en la cuenta de la app de pasajeros y en «Más» de la de transportistas puedes activar la verificación en dos pasos, guardar los códigos de recuperación, generar nuevos o desactivarla.
 - **Dos pasos en las apps y obligatorio para el personal (ADR-366)**: las apps de pasajeros y de transportistas piden el código de verificación en dos pasos al entrar; si la contraseña pide captcha, ofrecen entrar con un código. El personal de la plataforma ve un aviso si no tiene los dos pasos, y se puede exigir con `MFA_REQUIRED_FOR_STAFF`.
 - **Pantallas de entrada más atractivas (ADR-359)**: panel con una ruta animada, garantías en tarjetas de vidrio y titular con degradado; fondo suave detrás del formulario, tarjetas flotantes y un pie nuevo con la marca y los enlaces legales. Con «reducir movimiento» activado, todo queda quieto.
 - **Llaves de acceso (ADR-357)**: se puede entrar con la huella, la cara o el PIN del teléfono o computador, sin contraseña ni código. Se agregan y quitan en Mi cuenta → Seguridad; el botón «Entrar con huella o llave de acceso» está en la pantalla de entrada. Entrar así cuenta también como verificación en dos pasos.

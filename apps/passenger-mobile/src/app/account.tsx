@@ -18,6 +18,7 @@ import {
   NotificationPreferences,
   TelegramConnect,
   TermsPrompt,
+  TwoStep,
   useApi,
   useAuth,
   useColors,
@@ -119,6 +120,7 @@ export default function Account() {
         </Card>
       ) : null}
       <VerifyPhone />
+      <TwoStep />
       <AppLockToggle setting={APP_LOCK_SETTING} appName="VTP" />
       <TicketLockToggle />
       <Button

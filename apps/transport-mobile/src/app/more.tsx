@@ -10,6 +10,7 @@ import {
   SectionLabel,
   SupportButton,
   TelegramConnect,
+  TwoStep,
   useAuth,
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
@@ -74,6 +75,7 @@ export default function More() {
       <SectionLabel>{t.more.myAccount}</SectionLabel>
       <LanguagePicker />
       <AppLockToggle />
+      <TwoStep />
       <Button
         variant="outline"
         icon="log-out-outline"

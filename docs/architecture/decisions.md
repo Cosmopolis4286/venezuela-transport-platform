@@ -4764,3 +4764,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traducen `Mis cobros` (deuda de comisiones, recibos, dónde te pagamos) y `Mi ganancia` (resumen, gastos, carreras por tu cuenta). Los nombres de medios de cobro, tipos de gasto y modalidades y medios de pago de las carreras propias (que en `shared-types` solo existen en español) viven en el diccionario de la app; los medios de pago usan el diccionario compartido. Montos, fechas y porcentajes se formatean con el idioma activo; `tripPickerLabel` recibe el idioma (español por defecto).
 
 **Consecuencias.** Siguen en español los nombres de los campos de las cuentas de pago (`PAYMENT_ACCOUNT_FIELDS`, de `shared-types`) y los mensajes de error de la API sin `reason`. Quedan por traducir cuenta, efectivo, operaciones, supervisión, ubicación, solicitud, escáner, mantenimiento, vías y ayuda. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-369 — Activar los dos pasos desde las apps
+
+**Contexto.** ADR-366 hizo que las apps pidieran el código de dos pasos al entrar, pero solo se podían activar desde la web.
+
+**Decisión.** Componente compartido `TwoStep` en `@vtp/mobile-core` (tarjeta en la cuenta de la app de pasajeros y en «Más» de la de transportistas): `GET /me/mfa`; **Activar** crea el secreto (`setup`), abre la app de autenticación con el enlace `otpauth://` o deja ver la clave para teclearla (no se dibuja un QR: no se puede escanear la pantalla del mismo teléfono), pide el primer código (`enable`) y muestra una sola vez los códigos de recuperación con **Compartir** (hoja del sistema, sin copiar al portapapeles). Con los dos pasos activos permite generar códigos nuevos o desactivar, siempre con un código. Se oculta a invitados y si el servidor no tiene `MFA_ENCRYPTION_KEY`. Textos en es/en/pt-BR en `core.twoStep`.
+
+**Consecuencias.** Sin cambios de API. No probado en un teléfono: solo tipos y las rutas que ya cubre el e2e de la web.
