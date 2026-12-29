@@ -1028,6 +1028,9 @@ const es = {
     tripCancelled:
       'La empresa canceló esta salida: {reason}. Si ya pagaste, te devolvemos el monto completo.',
     searchAgain: 'Buscar viajes',
+    returnTitle: '¿Vuelves?',
+    returnSameDay: 'Ese mismo día',
+    returnNextDay: 'Al día siguiente',
     sessionExpired: 'Tu sesión venció. Inténtalo de nuevo.',
     stepSeats: 'Asientos',
     stepPassengers: 'Pasajeros',
@@ -2210,6 +2213,9 @@ const en: Messages = {
     tripCancelled:
       'The operator cancelled this departure: {reason}. If you already paid, we refund the full amount.',
     searchAgain: 'Search trips',
+    returnTitle: 'Coming back?',
+    returnSameDay: 'The same day',
+    returnNextDay: 'The next day',
     sessionExpired: 'Your session expired. Please try again.',
     stepSeats: 'Seats',
     stepPassengers: 'Passengers',
@@ -3392,6 +3398,9 @@ const ptBR: Messages = {
     tripCancelled:
       'A empresa cancelou esta saída: {reason}. Se você já pagou, devolvemos o valor total.',
     searchAgain: 'Buscar viagens',
+    returnTitle: 'Vai voltar?',
+    returnSameDay: 'No mesmo dia',
+    returnNextDay: 'No dia seguinte',
     sessionExpired: 'Sua sessão venceu. Tente novamente.',
     stepSeats: 'Assentos',
     stepPassengers: 'Passageiros',

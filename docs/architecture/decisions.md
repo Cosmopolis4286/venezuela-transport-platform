@@ -4924,3 +4924,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) El título pasa a `PageTitle` (sin bloque azul), también en el segundo paso y en el registro. (2) El selector «Con un código / Con contraseña» y el del canal del código (SMS, WhatsApp, Correo) usan las pestañas de una fila (`variant="tabs"`); con la opción «Tengo un código de acceso» de los conductores, que tiene un texto largo, el primero sigue como botones que pueden bajar de fila. (3) Los botones principales de cada paso (enviar código, entrar, verificar, restablecer, crear cuenta) son grandes (64 pt). (4) La casilla de aceptar los términos mide 28 pt con área de toque ampliada y muestra una marca de verificación al elegirla.
 
 **Consecuencias.** Sin cambios de comportamiento ni de textos: solo presentación. Sin probar en teléfono; falta revisar el selector de tres opciones de transportistas con la letra grande.
+
+## ADR-388 — «¿Vuelves?» en la reserva confirmada
+
+**Contexto.** Después de comprar un viaje, buscar el regreso exigía volver a la búsqueda y escribir otra vez origen, destino y fecha. Además, en una reserva vencida o cancelada abierta dentro del portal, «Buscar viajes» llevaba a la búsqueda pública.
+
+**Decisión.** La página de una reserva confirmada que aún no salió muestra `ReturnTrip`: dos enlaces a la búsqueda con las paradas intercambiadas, para la misma fecha del viaje o el día siguiente. La búsqueda es la del sitio donde se abre la reserva (`/portal/search` o `/<lang>/buscar`); el enlace «Buscar viajes» de las reservas vencidas o canceladas usa la misma. Sin cambios de API.
+
+**Consecuencias.** No se reserva solo: el pasajero elige la hora del regreso. Textos en es/en/pt-BR.

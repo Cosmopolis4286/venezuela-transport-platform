@@ -21,6 +21,7 @@ import { BookingPaymentReceipt } from '@/components/checkout/booking-payment-rec
 import { BookingProblemReport } from '@/components/checkout/booking-problem-report';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
+import { ReturnTrip } from '@/components/checkout/return-trip';
 import { Money, RateNote } from '@/components/checkout/money';
 import { SaveAccount } from '@/components/checkout/save-account';
 import { CrumbLabel } from '@/components/layout/crumb';
@@ -95,6 +96,8 @@ export async function BookingView({
   const shared = sharedMessages(locale);
   const lang = localeSegment(locale);
   const c = t.checkout;
+  // The search of the same site: the portal's when the booking is opened inside it.
+  const searchBase = base.startsWith('/portal/') ? '/portal/search' : `/${lang}/buscar`;
   const [booking, rate, isGuest] = await Promise.all([
     loadBooking(id),
     loadOfficialRate(),
@@ -104,7 +107,7 @@ export async function BookingView({
     return (
       <section className="flex max-w-2xl flex-col gap-4">
         <Alert variant="destructive">{c.notFound}</Alert>
-        <SearchLink lang={lang} label={c.searchAgain} />
+        <SearchLink href={searchBase} label={c.searchAgain} />
       </section>
     );
   }
@@ -207,7 +210,7 @@ export async function BookingView({
           <p className="text-muted-foreground">
             {booking.status === 'expired' ? c.expiredHint : ''}
           </p>
-          <SearchLink lang={lang} label={c.searchAgain} />
+          <SearchLink href={searchBase} label={c.searchAgain} />
         </>
       ) : null}
 
@@ -216,6 +219,9 @@ export async function BookingView({
       ) : null}
       {booking.status === 'confirmed' ? (
         <BookingTimeline booking={booking} locale={locale} />
+      ) : null}
+      {booking.status === 'confirmed' && !departed ? (
+        <ReturnTrip booking={booking} searchBase={searchBase} locale={locale} t={c} />
       ) : null}
       {live ? <BookingLivePanel live={live} locale={locale} /> : null}
       {booking.payment ? <BookingPaymentReceipt payment={booking.payment} locale={locale} /> : null}
@@ -441,10 +447,10 @@ function vesEquivalent(amount: string, currency: Payment['currency'], rate: VesR
   return currency === 'USDT' ? toVes(amount, 'USD', rate) : null;
 }
 
-function SearchLink({ lang, label }: { lang: string; label: string }) {
+function SearchLink({ href, label }: { href: string; label: string }) {
   return (
     <Button asChild className="w-fit">
-      <Link href={`/${lang}/buscar`}>{label}</Link>
+      <Link href={href}>{label}</Link>
     </Button>
   );
 }
