@@ -297,6 +297,9 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         arrivesAt: `${addDays(date, 1)}T09:30:00-04:00`,
       });
       expect(before.layout?.seats).toHaveLength(30);
+      // What cancelling returns is known before booking (the operator's tiers, ADR-384).
+      expect(before.refundPolicy?.length).toBeGreaterThan(0);
+      expect(before.refundPolicy?.[0]).toEqual({ hoursBefore: expect.any(Number), percent: 100 });
       await availability({ ...trip, from: maracaibo.id, to: caracas.id }).expect(404);
       await availability({ ...trip, serviceDate: addDays(today, -1) }).expect(404);
       // Segment without a fare: visible but not bookable online.

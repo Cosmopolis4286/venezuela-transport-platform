@@ -4892,3 +4892,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** La página de reserva es un componente servidor compartido, `BookTrip` (`components/checkout/book-trip.tsx`), que usan `/es/reservar` y la nueva `/portal/search/book` (bajo `/portal/search` para que «Buscar viajes» siga marcado en el menú). `DepartureCard` recibe la ruta base de reserva según el contexto (`embedded`). El formulario (`CheckoutForm`) y la acción `reserveSeats` son los mismos; con `portal` la acción redirige a `/portal/bookings/<id>` (la vista de reserva ya existía) en vez de `/es/reserva/<id>`, y «Volver» regresa a la búsqueda del portal con los mismos filtros. La búsqueda de varios tramos (`/es/buscar/plan`) sigue pública. No cambia la API.
 
 **Consecuencias.** Un solo código para reservar en los dos sitios; la reserva sin cuenta sigue en la web pública. La acción confía en el campo `portal` solo para elegir a cuál de las dos páginas de la misma reserva (del propio usuario) redirige.
+
+## ADR-384 — La página de reserva dice la política de cancelación antes de apartar
+
+**Contexto.** El pasajero conocía lo que le devolvían al cancelar solo después de reservar (`Booking.refundPolicy`, ADR-329). Con varios pasajeros, además, el formulario largo quedaba abierto de principio a fin.
+
+**Decisión.** `GET /trips/availability` devuelve también `refundPolicy` (los tramos del operador para el ámbito de la ruta, los mismos de `Booking.refundPolicy`; opcional en el tipo para versiones viejas de la API). `BookTrip` muestra un cuadro plegable con el resumen («reembolso del 100 % hasta 24 h antes»), la lista completa y «Antes de viajar»; `RefundList` es el mismo componente que usa la página de la reserva. Con más de un pasajero, cada uno completo puede plegarse en una línea («Listo» / «Editar»); los campos plegados siguen en el formulario, así que se envían igual. No se tocó el resumen ni el botón fijos, que ya existían.
+
+**Consecuencias.** Un campo más en la respuesta pública de disponibilidad. Los textos del cuadro están en es/en/pt-BR.
