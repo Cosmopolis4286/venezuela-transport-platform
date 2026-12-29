@@ -4772,3 +4772,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traducen `Mi cuenta con la empresa` (saldo, arrastre, vales y regla de reparto) y `Ventas en efectivo` (ruta, tramo, pasajeros, ventas por enviar y del día). Los montos usan el idioma activo. El motivo con que el conductor anula una venta se manda al servidor en el idioma de la app y queda guardado así en la venta.
 
 **Consecuencias.** Quedan en español operaciones, supervisión, ubicación, solicitud, escáner, mantenimiento, vías, ayuda, la tarjeta de cierre del viaje y el resultado de validar un boleto. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-369 — Exigir los dos pasos al personal: un interruptor en la administración
+
+**Contexto.** ADR-366 dejó la exigencia detrás de la variable `MFA_REQUIRED_FOR_STAFF`, que obliga a reiniciar el servidor y que un administrador no puede ver. En el piloto no se usará.
+
+**Decisión.** Migración 0198: `platform_settings.staff_mfa_required` (apagado por defecto). La variable de entorno se elimina. Los administradores (`staff.manage`) lo cambian en Roles y permisos (`GET/PUT /admin/staff-security`, con confirmación y registro en auditoría `auth.staff_mfa_policy`); la pantalla muestra cuántas personas del personal ya tienen los dos pasos. El `AuthGuard` consulta el ajuste (caché de 10 s por instancia, como los permisos de rol). Solo puede estar encendido si el servidor tiene `MFA_ENCRYPTION_KEY`. Para encenderlo, el administrador debe tener los dos pasos (409 `MFA_ADMIN_FIRST`), para no dejarse fuera.
+
+**Consecuencias.** Encenderlo se nota en todas las instancias en segundos. Si todo el personal lo perdiera (p. ej. por borrar sus secretos) no habría quién lo apague desde la web: bastaría `update platform_settings set staff_mfa_required = false`.

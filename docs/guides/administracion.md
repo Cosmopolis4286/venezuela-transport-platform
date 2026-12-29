@@ -31,7 +31,9 @@ aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca d
 
 ## Tu verificación en dos pasos (todo el personal)
 
-Si tu cuenta da acceso a la administración y no tiene verificación en dos pasos, arriba aparece un aviso con el enlace **Actívala ahora** (Mi cuenta → Seguridad). Si la plataforma la exige (`MFA_REQUIRED_FOR_STAFF`), al entrar te lleva a una pantalla para activarla antes de seguir: escanea el código con tu app de autenticación, escribe los 6 dígitos y guarda los códigos de recuperación.
+Si tu cuenta da acceso a la administración y no tiene verificación en dos pasos, arriba aparece un aviso con el enlace **Actívala ahora** (Mi cuenta → Seguridad).
+
+Los administradores deciden si es obligatoria en **Cuentas y accesos → Roles y permisos → Verificación en dos pasos del personal** (**Exigir a todo el personal** / **Dejar de exigir**). Viene apagada, para el piloto. Para exigirla, tu propia cuenta debe tenerla activa. Una vez exigida, quien del personal no la tenga solo puede activarla (la web lo lleva a una pantalla para eso) antes de seguir usando la administración o las apps. La pantalla muestra cuántas personas del personal ya la tienen.
 
 ## Revisiones (`/admin`)
 
