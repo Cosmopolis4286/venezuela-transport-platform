@@ -15,15 +15,11 @@ import {
   type PickedPoint,
   Text,
 } from '@vtp/mobile-core';
-import {
-  insideVenezuela,
-  STOP_PROPOSAL_STATUS_LABELS,
-  type NearbyStop,
-  type StopProposal,
-} from '@vtp/shared-types';
+import { insideVenezuela, type NearbyStop, type StopProposal } from '@vtp/shared-types';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useT } from '@/i18n/use-t';
 
 /** A stop closer than this to the marked point is shown, so the same place is not proposed twice. */
 const NEAR_KM = 3;
@@ -34,6 +30,7 @@ const NEAR_KM = 3;
  */
 export default function LocalityScreen() {
   const { api } = useAuth();
+  const { t } = useT();
   const mine = useApi<StopProposal[]>('/me/stop-proposals');
   const [point, setPoint] = useState<PickedPoint | null>(null);
   const nearby = useApi<NearbyStop[]>(
@@ -66,13 +63,13 @@ export default function LocalityScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        setError('Sin permiso de ubicación: marca el lugar en el mapa.');
+        setError(t.locality.noPermission);
         return;
       }
       const here = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       setPoint({ latitude: here.coords.latitude, longitude: here.coords.longitude });
     } catch {
-      setError('No pudimos ver tu ubicación. Márcala en el mapa.');
+      setError(t.locality.cannotLocate);
     } finally {
       setLocating(false);
     }
@@ -108,12 +105,9 @@ export default function LocalityScreen() {
 
   return (
     <Screen>
-      <PageTitle title="Mi localidad no está" />
-      <Body muted>
-        ¿Sales a un lugar que no aparece al buscar? Márcalo en el mapa y VTP lo revisa. Mientras
-        tanto puedes publicar una salida hacia allá.
-      </Body>
-      <Subheading>1. Marca el lugar</Subheading>
+      <PageTitle title={t.locality.title} />
+      <Body muted>{t.locality.intro}</Body>
+      <Subheading>{t.locality.step1}</Subheading>
       <LocationPicker
         value={point}
         onChange={(next) => {
@@ -125,43 +119,33 @@ export default function LocalityScreen() {
             ? [{ id: s.id, latitude: s.latitude, longitude: s.longitude }]
             : [],
         )}
-        label="Mapa para marcar la localidad: toca el lugar o arrastra el pin"
+        label={t.locality.mapLabel}
       />
-      <Button title="Usar mi ubicación" loading={locating} onPress={() => void locate()} />
+      <Button title={t.locality.useMine} loading={locating} onPress={() => void locate()} />
       {point ? (
         <Body muted>
-          Marcado: {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}
+          {t.locality.marked(point.latitude.toFixed(5), point.longitude.toFixed(5))}
         </Body>
       ) : (
-        <Body muted>
-          Toca el mapa donde queda la localidad. Los círculos verdes ya existen en VTP.
-        </Body>
+        <Body muted>{t.locality.tapMap}</Body>
       )}
-      {outside ? (
-        <Banner tone="error">Ese punto no está en Venezuela. Muévelo en el mapa.</Banner>
-      ) : null}
+      {outside ? <Banner tone="error">{t.locality.outside}</Banner> : null}
       {close.length ? (
         <Banner tone="info">
-          Cerca ya hay: {close.map((s) => `${s.name} · ${s.city} (${s.distanceKm} km)`).join('; ')}.
-          Si es el mismo lugar, no hace falta proponerlo.
+          {t.locality.nearby(
+            close.map((s) => `${s.name} · ${s.city} (${s.distanceKm} km)`).join('; '),
+          )}
         </Banner>
       ) : null}
-      <Subheading>2. Dinos cómo se llama</Subheading>
-      <Field label="Nombre de la localidad" value={name} onChangeText={setName} maxLength={120} />
-      <Field label="Ciudad o pueblo" value={city} onChangeText={setCity} maxLength={80} />
-      <Field label="Estado" value={state} onChangeText={setState} maxLength={60} />
-      <Field
-        label="¿Para qué la necesitas? (opcional)"
-        value={note}
-        onChangeText={setNote}
-        maxLength={300}
-      />
+      <Subheading>{t.locality.step2}</Subheading>
+      <Field label={t.locality.name} value={name} onChangeText={setName} maxLength={120} />
+      <Field label={t.locality.city} value={city} onChangeText={setCity} maxLength={80} />
+      <Field label={t.locality.state} value={state} onChangeText={setState} maxLength={60} />
+      <Field label={t.locality.why} value={note} onChangeText={setNote} maxLength={300} />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {sent ? (
-        <Banner tone="success">La enviamos a revisión. Te avisamos cuando VTP responda.</Banner>
-      ) : null}
+      {sent ? <Banner tone="success">{t.locality.sent}</Banner> : null}
       <Button
-        title="Enviar a revisión"
+        title={t.locality.send}
         loading={busy}
         disabled={!ready}
         onPress={() => void send()}
@@ -169,14 +153,14 @@ export default function LocalityScreen() {
 
       {mine.data?.length ? (
         <>
-          <Subheading>Lo que has enviado</Subheading>
+          <Subheading>{t.locality.mine}</Subheading>
           {mine.data.map((p) => (
             <Card key={p.id}>
               <Text style={{ fontWeight: '600' }}>
                 {p.name} · {p.city}
               </Text>
               <Badge
-                label={STOP_PROPOSAL_STATUS_LABELS[p.status]}
+                label={t.locality.status[p.status]}
                 tone={
                   p.status === 'rejected'
                     ? 'danger'
@@ -186,14 +170,12 @@ export default function LocalityScreen() {
                 }
               />
               {p.status === 'merged' && p.stop ? (
-                <Body muted>
-                  Ya existía: {p.stop.name} ({p.stop.city})
-                </Body>
+                <Body muted>{t.locality.existed(p.stop.name, p.stop.city)}</Body>
               ) : null}
               {p.status === 'rejected' && p.reviewNote ? <Body muted>{p.reviewNote}</Body> : null}
               {p.status === 'pending' ? (
                 <Button
-                  title="Publicar una salida hacia aquí"
+                  title={t.locality.publish}
                   onPress={() =>
                     router.push({
                       pathname: '/locality-departure',

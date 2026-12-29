@@ -4893,7 +4893,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un solo código para reservar en los dos sitios; la reserva sin cuenta sigue en la web pública. La acción confía en el campo `portal` solo para elegir a cuál de las dos páginas de la misma reserva (del propio usuario) redirige.
 
-## ADR-384 — La página de reserva dice la política de cancelación antes de apartar
+## ADR-384 — App de transportistas en 3 idiomas, duodécima tanda: «Mi localidad no está»
+
+**Contexto.** Siguen las tandas de ADR-348 a 381.
+
+**Decisión.** Se traducen `locality` (proponer una localidad en el mapa) y `locality-departure` (publicar una salida hacia ella). Los estados de la propuesta, que en `shared-types` solo existen en español, pasan al diccionario.
+
+**Consecuencias.** Siguen en español el escáner de vehículo, la solicitud (`application`, con `DocumentRow` y `ExceptionsCard`), finanzas, avisos, registro e inicio de sesión; `autoLocale="es"` se queda. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-385 — La página de reserva dice la política de cancelación antes de apartar
 
 **Contexto.** El pasajero conocía lo que le devolvían al cancelar solo después de reservar (`Booking.refundPolicy`, ADR-329). Con varios pasajeros, además, el formulario largo quedaba abierto de principio a fin.
 

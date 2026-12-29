@@ -14,6 +14,7 @@ import { DRIVER_DEPARTURE_MAX_SEATS, type DriverTrip, type NearbyStop } from '@v
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { useT } from '@/i18n/use-t';
 
 const SEATS = Array.from({ length: DRIVER_DEPARTURE_MAX_SEATS }, (_, i) => String(i + 1));
 /** Venezuela is UTC-4 all year. */
@@ -26,6 +27,7 @@ const venezuelaDay = (offsetDays: number) =>
  */
 export default function LocalityDepartureScreen() {
   const { api } = useAuth();
+  const { t } = useT();
   const params = useLocalSearchParams<{
     proposalId: string;
     name: string;
@@ -71,36 +73,29 @@ export default function LocalityDepartureScreen() {
 
   return (
     <Screen>
-      <PageTitle title={`Salida hacia ${params.name ?? ''}`} />
-      <Body muted>
-        Los pasajeros la ven y reservan ya, con el destino «por confirmar». Si VTP rechaza la
-        localidad, la salida se cancela y se devuelve el dinero.
-      </Body>
+      <PageTitle title={t.locality.departureTitle(params.name ?? '')} />
+      <Body muted>{t.locality.departureIntro}</Body>
       {origins.loading && !origins.data ? <ActivityIndicator /> : null}
-      {origins.data && !choices.length ? (
-        <Banner tone="info">
-          No hay paradas de VTP cerca de esa localidad para salir desde allí.
-        </Banner>
-      ) : null}
+      {origins.data && !choices.length ? <Banner tone="info">{t.locality.noStops}</Banner> : null}
       {choices.length ? (
         <>
           <Segmented
-            label="1. Sales de"
+            label={t.locality.from}
             options={choices.map((s) => ({ value: s.id, label: `${s.name} · ${s.city}` }))}
             value={chosen ?? ''}
             onChange={setOrigin}
           />
           <Segmented
-            label="2. Día"
+            label={t.locality.day}
             options={[
-              { value: '0', label: 'Hoy' },
-              { value: '1', label: 'Mañana' },
+              { value: '0', label: t.operations.today },
+              { value: '1', label: t.operations.tomorrow },
             ]}
             value={day}
             onChange={setDay}
           />
           <Field
-            label="3. Hora de salida (HH:MM)"
+            label={t.locality.time}
             value={time}
             onChangeText={setTime}
             placeholder="05:30"
@@ -108,13 +103,13 @@ export default function LocalityDepartureScreen() {
             maxLength={5}
           />
           <Segmented
-            label="4. Puestos libres"
+            label={t.locality.seats}
             options={SEATS.map((value) => ({ value, label: value }))}
             value={seats}
             onChange={setSeats}
           />
           <Field
-            label="5. Precio por puesto (USD)"
+            label={t.locality.price}
             value={price}
             onChangeText={setPrice}
             placeholder="8.00"
@@ -122,7 +117,7 @@ export default function LocalityDepartureScreen() {
           />
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button
-            title="Publicar salida"
+            title={t.locality.publishDeparture}
             loading={busy}
             disabled={!chosen || !valid}
             onPress={() => void publish()}
