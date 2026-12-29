@@ -270,3 +270,18 @@ export interface PasskeyLoginRequest {
   response: Record<string, unknown>;
   client: AuthClient;
 }
+
+/** `GET/PUT /api/v1/admin/staff-security`: whether platform staff must use two-step verification (ADR-367). */
+export interface StaffSecuritySettings {
+  /** When on, staff without two-step verification can only turn it on. Off by default. */
+  mfaRequired: boolean;
+  /** False when the server has no `MFA_ENCRYPTION_KEY`: it cannot be required. */
+  mfaAvailable: boolean;
+  /** Staff accounts that already have it on, and how many staff accounts there are. */
+  staffWithMfa: number;
+  staffTotal: number;
+}
+
+export interface StaffSecurityRequest {
+  mfaRequired: boolean;
+}
