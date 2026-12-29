@@ -4820,3 +4820,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** El botón abre un menú «Tema» con tres opciones con nombre y explicación (Claro: siempre claro; Oscuro: siempre oscuro; Sistema: igual que tu dispositivo) y la actual marcada. Solo cambia la interfaz: la clave guardada, el valor por defecto (claro) y el script de la cabecera siguen igual. Se elimina la función `nextTheme`, que ya no se usa.
 
 **Consecuencias.** Un toque más para cambiar de tema; a cambio, se ve qué opciones hay.
+
+## ADR-375 — El menú de la cuenta reúne atajos y el tema
+
+**Contexto.** El menú de la cuenta tenía solo enlaces generales y el selector de tema (ADR-374) era un botón suelto junto a la campana. Para activar los dos pasos (ADR-352, ADR-369) había que entrar a Mi cuenta y buscar. El menú propio (`TopMenu`) no se manejaba con el teclado.
+
+**Decisión.** `UserMenu` muestra el correo, atajos a **Seguridad** (con un punto de aviso «Activa los dos pasos» si el servidor ofrece la verificación y el usuario no la tiene; si `/me/mfa` falla, no se muestra), **Mis avisos** y **Ayuda** (los de la administración dentro de `/admin`), el selector de tema como tres botones (`ThemeChoice`, reemplaza a `ThemeToggle` y al botón de la cabecera; misma clave guardada y mismo script) y **Salir** en rojo. `TopMenu` pasa el foco al primer elemento al abrir, mueve con flechas, Inicio y Fin, y con Esc devuelve el foco al botón; Tab fuera del panel lo cierra. No se añadió cambio de organización ni confirmación al salir: no hay datos que lo pidan hoy.
+
+**Consecuencias.** La cabecera queda sin el botón de tema; quien no ha iniciado sesión no tiene selector (como antes). Los demás menús de `TopMenu` (idioma, herramientas) ganan el manejo de teclado.
