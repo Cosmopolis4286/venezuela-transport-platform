@@ -56,6 +56,7 @@ export {
 export { notifyPushArrived, onPushArrived } from './push/push-signal';
 export { DeleteAccount, LegalLinks, TermsPrompt, openLegalPage, webUrl } from './legal/legal-links';
 export { SupportButton } from './support/support-button';
+export { TwoStep } from './security/two-step';
 export { NotificationPreferences } from './notices/notification-preferences';
 export { TelegramConnect } from './telegram/telegram-connect';
 export { VerifyPhone } from './verification/verify-phone';

@@ -46,6 +46,35 @@ const es = {
     mfaVerify: 'Verificar',
     mfaCancel: 'Cancelar y salir',
   },
+  twoStep: {
+    title: 'Verificación en dos pasos',
+    intro:
+      'Además de tu contraseña o código, pediremos un código de 6 dígitos de una app de autenticación (Google Authenticator, Authy, 1Password…). Aunque alguien robe tu contraseña, no podrá entrar.',
+    turnOn: 'Activar',
+    setupIntro:
+      '1. Abre tu app de autenticación con el botón de abajo (o agrega la clave a mano). 2. Escribe aquí el código de 6 dígitos que muestra.',
+    openApp: 'Abrir mi app de autenticación',
+    orTypeKey: 'Si no se abre, agrega esta clave a mano:',
+    code: 'Código',
+    codeHint: 'Del app de autenticación, o un código de recuperación.',
+    confirm: 'Confirmar y activar',
+    cancel: 'Cancelar',
+    on: 'Verificación en dos pasos activada.',
+    codesIntro:
+      'Guarda estos códigos de recuperación en un lugar seguro. Cada uno sirve una sola vez si pierdes el teléfono. No volverán a mostrarse.',
+    share: 'Guardar o compartir los códigos',
+    savedThem: 'Ya los guardé',
+    statusOn: 'Activada',
+    recoveryLeft: (n: number) =>
+      n === 1 ? 'Te queda 1 código de recuperación.' : `Te quedan ${n} códigos de recuperación.`,
+    renew: 'Generar códigos de recuperación nuevos',
+    renewIntro: 'Los anteriores dejarán de servir. Confirma con un código de tu app.',
+    renewConfirm: 'Generar códigos nuevos',
+    disable: 'Desactivar',
+    disableIntro:
+      'Tu cuenta quedará protegida solo por tu contraseña o código. Confirma con un código de tu app.',
+    disableConfirm: 'Desactivar',
+  },
   register: {
     title: 'Crear cuenta',
     intro: 'También puedes entrar sin contraseña con un código por SMS, WhatsApp o correo.',
@@ -214,6 +243,35 @@ const en: CoreMessages = {
     mfaVerify: 'Verify',
     mfaCancel: 'Cancel and sign out',
   },
+  twoStep: {
+    title: 'Two-step verification',
+    intro:
+      'Besides your password or code, we will ask for a 6-digit code from an authenticator app (Google Authenticator, Authy, 1Password…). Even if someone steals your password, they cannot get in.',
+    turnOn: 'Turn on',
+    setupIntro:
+      '1. Open your authenticator app with the button below (or add the key by hand). 2. Type the 6-digit code it shows here.',
+    openApp: 'Open my authenticator app',
+    orTypeKey: 'If it does not open, add this key by hand:',
+    code: 'Code',
+    codeHint: 'From the authenticator app, or a recovery code.',
+    confirm: 'Confirm and turn on',
+    cancel: 'Cancel',
+    on: 'Two-step verification is on.',
+    codesIntro:
+      'Keep these recovery codes somewhere safe. Each works once if you lose your phone. They will not be shown again.',
+    share: 'Save or share the codes',
+    savedThem: 'I saved them',
+    statusOn: 'On',
+    recoveryLeft: (n) =>
+      n === 1 ? 'You have 1 recovery code left.' : `You have ${n} recovery codes left.`,
+    renew: 'Generate new recovery codes',
+    renewIntro: 'The old ones will stop working. Confirm with a code from your app.',
+    renewConfirm: 'Generate new codes',
+    disable: 'Turn off',
+    disableIntro:
+      'Your account will be protected by your password or code only. Confirm with a code from your app.',
+    disableConfirm: 'Turn off',
+  },
   register: {
     title: 'Create account',
     intro: 'You can also sign in without a password using a code by SMS, WhatsApp or e-mail.',
@@ -379,6 +437,35 @@ const ptBR: CoreMessages = {
     mfaCode: 'Código',
     mfaVerify: 'Verificar',
     mfaCancel: 'Cancelar e sair',
+  },
+  twoStep: {
+    title: 'Verificação em duas etapas',
+    intro:
+      'Além da senha ou do código, pediremos um código de 6 dígitos de um app autenticador (Google Authenticator, Authy, 1Password…). Mesmo que roubem sua senha, ninguém entra.',
+    turnOn: 'Ativar',
+    setupIntro:
+      '1. Abra seu app autenticador com o botão abaixo (ou adicione a chave à mão). 2. Digite aqui o código de 6 dígitos que ele mostra.',
+    openApp: 'Abrir meu app autenticador',
+    orTypeKey: 'Se não abrir, adicione esta chave à mão:',
+    code: 'Código',
+    codeHint: 'Do app autenticador, ou um código de recuperação.',
+    confirm: 'Confirmar e ativar',
+    cancel: 'Cancelar',
+    on: 'Verificação em duas etapas ativada.',
+    codesIntro:
+      'Guarde estes códigos de recuperação em um lugar seguro. Cada um vale uma vez se você perder o telefone. Não serão mostrados de novo.',
+    share: 'Salvar ou compartilhar os códigos',
+    savedThem: 'Já guardei',
+    statusOn: 'Ativada',
+    recoveryLeft: (n) =>
+      n === 1 ? 'Resta 1 código de recuperação.' : `Restam ${n} códigos de recuperação.`,
+    renew: 'Gerar novos códigos de recuperação',
+    renewIntro: 'Os anteriores deixam de valer. Confirme com um código do seu app.',
+    renewConfirm: 'Gerar novos códigos',
+    disable: 'Desativar',
+    disableIntro:
+      'Sua conta ficará protegida só pela senha ou código. Confirme com um código do seu app.',
+    disableConfirm: 'Desativar',
   },
   register: {
     title: 'Criar conta',

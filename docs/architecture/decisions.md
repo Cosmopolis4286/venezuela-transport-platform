@@ -4781,7 +4781,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Encenderlo se nota en todas las instancias en segundos. Si todo el personal lo perdiera (p. ej. por borrar sus secretos) no habría quién lo apague desde la web: bastaría `update platform_settings set staff_mfa_required = false`.
 
-## ADR-370 — App de transportistas en 3 idiomas, séptima tanda: «Salidas del día» y «Supervisión de hoy»
+## ADR-370 — Activar los dos pasos desde las apps
+
+**Contexto.** ADR-366 hizo que las apps pidieran el código de dos pasos al entrar, pero solo se podían activar desde la web.
+
+**Decisión.** Componente compartido `TwoStep` en `@vtp/mobile-core` (tarjeta en la cuenta de la app de pasajeros y en «Más» de la de transportistas): `GET /me/mfa`; **Activar** crea el secreto (`setup`), abre la app de autenticación con el enlace `otpauth://` o deja ver la clave para teclearla (no se dibuja un QR: no se puede escanear la pantalla del mismo teléfono), pide el primer código (`enable`) y muestra una sola vez los códigos de recuperación con **Compartir** (hoja del sistema, sin copiar al portapapeles). Con los dos pasos activos permite generar códigos nuevos o desactivar, siempre con un código. Se oculta a invitados y si el servidor no tiene `MFA_ENCRYPTION_KEY`. Textos en es/en/pt-BR en `core.twoStep`.
+
+**Consecuencias.** Sin cambios de API. No probado en un teléfono: solo tipos y las rutas que ya cubre el e2e de la web.
+
+## ADR-371 — App de transportistas en 3 idiomas, séptima tanda: «Salidas del día» y «Supervisión de hoy»
 
 **Contexto.** Siguen las tandas de ADR-348, 349, 362, 363, 367 y 368.
 
