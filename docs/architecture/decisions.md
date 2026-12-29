@@ -4812,3 +4812,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) En las solicitudes de taxi, «Tomar» y «Tomar el viaje» son botones grandes (64 pt) y «Tomar» pasa de secundario a principal: es la acción de la pantalla. (2) «Ya pagué» (cobros del conductor) es grande. (3) «Cancelar la salida» usa la variante `danger` (rojo), como las demás acciones que no se pueden deshacer.
 
 **Consecuencias.** Solo cambia el aspecto; los permisos y las confirmaciones no cambian. Sin probar en teléfono.
+
+## ADR-374 — Inicio de pasajeros más parecido al boceto: pestañas en una fila y búsqueda compacta
+
+**Contexto.** Al probar el inicio rediseñado (ADR-358) en un teléfono real, la tarjeta de búsqueda no se parecía al boceto aprobado: los tres modos eran píldoras que saltaban a dos filas, una frase explicativa, «Usar mi ubicación» con su aviso de privacidad e «Intercambiar» ocupaban tres bloques sueltos, y el botón «Buscar salidas» quedaba fuera de la primera pantalla.
+
+**Decisión.** (1) `Segmented` gana la variante `tabs`: una fila de partes iguales sobre una pista gris, con la elegida elevada en blanco; solo la usa el selector de modo del inicio (las demás siguen como píldoras). (2) Las etiquetas pasan a «Viaje largo / Mi zona / Moto o taxi» (en inglés «Long trip / My area / Taxi or moto»; en portugués «Viagem longa / Minha zona / Moto ou táxi») para que quepan en una fila. (3) «Usar mi ubicación» e «Intercambiar» comparten una fila entre origen y destino. (4) La frase de cada modo y el aviso de que la ubicación no se envía pasan a una nota en letra pequeña (`Body small`) debajo del botón; el aviso se mantiene porque es la promesa de privacidad del ADR-064. (5) Los campos de parada son algo más bajos. (6) `useNearMe` reemplaza al botón `NearMeButton` para que la pantalla decida dónde mostrar la ubicación y su nota.
+
+**Consecuencias.** Solo cambia la presentación; la búsqueda, la ubicación en el teléfono y los permisos no cambian. El selector de idioma sigue al final del inicio (el boceto lo tenía en Cuenta): queda como decisión del dueño. Sin probar de nuevo en teléfono.
