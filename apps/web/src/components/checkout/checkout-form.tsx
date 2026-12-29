@@ -85,6 +85,7 @@ export interface CheckoutTrip {
 export function CheckoutForm({
   trip,
   lang,
+  portal = false,
   locale,
   maxSeats,
   needsTerms,
@@ -94,6 +95,8 @@ export function CheckoutForm({
 }: {
   trip: CheckoutTrip;
   lang: string;
+  /** Inside the portal (signed in): the payment page is the portal's, not the public one. */
+  portal?: boolean;
   locale: Locale;
   maxSeats: number;
   needsTerms: boolean;
@@ -286,6 +289,7 @@ export function CheckoutForm({
       action={reserveSeats}
       hidden={{
         lang,
+        ...(portal ? { portal: '1' } : {}),
         scheduleId: trip.scheduleId,
         serviceDate: trip.serviceDate,
         fromStopId: trip.fromStopId,
