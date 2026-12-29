@@ -1,11 +1,13 @@
 import {
+  DEFAULT_LOCALE,
   formatMoney,
   networkClock,
-  TAXI_DIRECTION_LABELS,
-  TRANSPORT_MODE_LABELS,
+  sharedMessages,
   toNetworkIso,
+  type Locale,
   type TaxiRequest,
 } from '@vtp/shared-types';
+import { MESSAGES } from '@/i18n/messages';
 
 /**
  * Terminal rides: "Terminal La Bandera → Av. Bolívar…" (or the other way). Stretch rides (ADR-028):
@@ -13,9 +15,10 @@ import {
  */
 export function rideRoute(
   ride: Pick<TaxiRequest, 'kind' | 'direction' | 'terminal' | 'from' | 'to' | 'address'>,
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
   if (ride.kind === 'stretch' || !ride.terminal) {
-    return `${ride.from?.city ?? '?'} → ${ride.to?.city ?? '?'} · buscar en ${ride.address}`;
+    return `${ride.from?.city ?? '?'} → ${ride.to?.city ?? '?'} · ${MESSAGES[locale].taxi.findAt(ride.address)}`;
   }
   return ride.direction === 'from_terminal'
     ? `${ride.terminal.name} → ${ride.address}`
@@ -41,19 +44,25 @@ export function requestSummary(
     'kind' | 'direction' | 'mode' | 'scheduledFor' | 'passengers' | 'requestedAt'
   >,
   now = Date.now(),
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
-  const people = `${ride.passengers} ${ride.passengers === 1 ? 'pasajero' : 'pasajeros'}`;
+  const t = MESSAGES[locale].taxi;
+  const shared = sharedMessages(locale);
+  const people = t.people(ride.passengers);
   if (ride.scheduledFor) {
     const day = toNetworkIso(ride.scheduledFor);
-    const when = `para el ${day.slice(8, 10)}/${day.slice(5, 7)} ${networkClock(ride.scheduledFor)}`;
-    return `${TRANSPORT_MODE_LABELS[ride.mode]} · ${when} · ${people}`;
+    const when = t.forDay(
+      `${day.slice(8, 10)}/${day.slice(5, 7)}`,
+      networkClock(ride.scheduledFor),
+    );
+    return `${shared.transportMode[ride.mode]} · ${when} · ${people}`;
   }
   const minutes = Math.max(0, Math.floor((now - Date.parse(ride.requestedAt)) / 60_000));
-  const ago = minutes < 1 ? 'recién pedido' : `hace ${minutes} min`;
+  const ago = minutes < 1 ? t.justRequested : t.ago(minutes);
   const what =
     ride.kind === 'stretch' || !ride.direction
-      ? `${TRANSPORT_MODE_LABELS[ride.mode]} ahora`
-      : TAXI_DIRECTION_LABELS[ride.direction];
+      ? t.modeNow(shared.transportMode[ride.mode])
+      : shared.taxiDirection[ride.direction];
   return `${what} · ${people} · ${ago}`;
 }
 
@@ -68,10 +77,13 @@ export function parseFare(input: string): string | null {
  * Late-cancellation fees the passenger owes from earlier rides: the driver collects them in cash
  * on top of the fare (null when there are none).
  */
-export function feesNotice(fees: TaxiRequest['feesDue']): string | null {
+export function feesNotice(
+  fees: TaxiRequest['feesDue'],
+  locale: Locale = DEFAULT_LOCALE,
+): string | null {
   if (!fees.length) return null;
   const sums = new Map<TaxiRequest['feesDue'][number]['currency'], number>();
   for (const f of fees) sums.set(f.currency, (sums.get(f.currency) ?? 0) + Number(f.amount));
-  const total = [...sums].map(([c, n]) => formatMoney(n.toFixed(2), c)).join(' + ');
-  return `Cobra además ${total} de una cancelación anterior del pasajero (en efectivo).`;
+  const total = [...sums].map(([c, n]) => formatMoney(n.toFixed(2), c, locale)).join(' + ');
+  return MESSAGES[locale].taxi.fees(total);
 }

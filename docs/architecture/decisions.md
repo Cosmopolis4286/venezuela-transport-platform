@@ -4804,3 +4804,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traduce «Validar boletos» (cámara, código manual, lista sin señal) y la tarjeta de resultado. Las tres funciones de `shared-types` reciben un `locale` opcional con español por defecto, así que el portal web no cambia.
 
 **Consecuencias.** Quedan en español taxi, escáner de vehículo, ubicación, solicitud, mantenimiento, vías, ayuda y credencial. Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-373 — App de transportistas en 3 idiomas, novena tanda: «Solicitudes de taxi»
+
+**Contexto.** Siguen las tandas de ADR-348 a 372.
+
+**Decisión.** Se traduce la pantalla de taxi y mototaxi (conectarse, tomar viajes, recoger, terminar, liberar, no se presentó, emergencia) y los textos de `lib/taxi-board` (`rideRoute`, `requestSummary`, `feesNotice`), que reciben un idioma opcional con español por defecto. Los estados y direcciones salen del diccionario compartido.
+
+**Consecuencias.** Quedan en español el escáner de vehículo, ubicación, solicitud, mantenimiento, vías, ayuda y credencial, y los textos de `AnnounceCard` y `RatePassengerCard`. Traducciones en/pt-BR sin revisar por un hablante.
