@@ -55,3 +55,13 @@ describe('ticketErrorMessage', () => {
     expect(ticketErrorMessage(500, 'Error del servidor')).toBe('Error del servidor');
   });
 });
+
+describe('in other languages', () => {
+  it('translates the verdict and the errors', () => {
+    expect(ticketVerdict(base, 'en').title).toBe('Valid ticket: may board');
+    expect(ticketVerdict({ ...base, result: 'already_boarded' }, 'pt-BR').title).toBe(
+      'Este bilhete já foi usado',
+    );
+    expect(ticketErrorMessage(404, 'x', 'en')).toMatch(/not found/);
+  });
+});

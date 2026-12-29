@@ -26,3 +26,11 @@ describe('supervision helpers', () => {
     expect(soldPercent({ soldSeats: 0, capacity: 0 })).toBe(0);
   });
 });
+
+describe('tripProgress in other languages', () => {
+  it('follows the language asked for', () => {
+    const base = { cancellation: null, departedAt: null, arrivedAt: null };
+    expect(tripProgress(base, 'en').label).toBe('About to leave');
+    expect(tripProgress({ ...base, departedAt: 't' }, 'pt-BR').label).toBe('A caminho');
+  });
+});

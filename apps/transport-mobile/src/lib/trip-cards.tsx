@@ -95,7 +95,7 @@ export function PickupStopCard({
   notice: string | null;
   onArrive: () => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const left = arrivedAt ? waitLeft(arrivedAt, now) : 0;
   const boarding = pickup.waiting.length + pickup.boarded.length + pickup.unpaid.length;
   return (
@@ -115,7 +115,7 @@ export function PickupStopCard({
             {t.pickup.seat(p.seatNumber, `${p.firstName} ${p.lastName}`)}
             {p.minor ? t.pickup.minor : ''}
           </Body>
-          {p.minor ? <Body muted>{minorBoardingNotice(p.minorAuthorized)}</Body> : null}
+          {p.minor ? <Body muted>{minorBoardingNotice(p.minorAuthorized, locale)}</Body> : null}
           {p.pickup ? (
             <>
               <Body muted>{t.pickup.atDoor(p.pickup.reference)}</Body>

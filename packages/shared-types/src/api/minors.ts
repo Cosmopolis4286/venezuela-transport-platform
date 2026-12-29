@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, type Locale } from '../i18n/locales.js';
 import { ageOn } from './onboarding.js';
 
 /**
@@ -51,8 +52,25 @@ export function minorsProblem(
  * `authorized`: the buyer declared they are the representative and the minor has no adult in the
  * booking, so the driver asks for the written authorization and the minor's document.
  */
-export function minorBoardingNotice(authorized: boolean): string {
-  return authorized
-    ? 'Menor de edad que viaja sin adulto en la reserva: pide su documento y la autorización escrita de su representante.'
-    : 'Menor de edad: debe viajar con el adulto de su reserva.';
+const MINOR_NOTICES: Record<Locale, { authorized: string; withAdult: string }> = {
+  es: {
+    authorized:
+      'Menor de edad que viaja sin adulto en la reserva: pide su documento y la autorización escrita de su representante.',
+    withAdult: 'Menor de edad: debe viajar con el adulto de su reserva.',
+  },
+  en: {
+    authorized:
+      'Minor travelling without an adult on the booking: ask for their document and the written authorization of their guardian.',
+    withAdult: 'Minor: must travel with the adult on their booking.',
+  },
+  'pt-BR': {
+    authorized:
+      'Menor de idade viajando sem adulto na reserva: peça o documento e a autorização escrita do responsável.',
+    withAdult: 'Menor de idade: deve viajar com o adulto da sua reserva.',
+  },
+};
+
+export function minorBoardingNotice(authorized: boolean, locale: Locale = DEFAULT_LOCALE): string {
+  const t = MINOR_NOTICES[locale];
+  return authorized ? t.authorized : t.withAdult;
 }
