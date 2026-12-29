@@ -4884,3 +4884,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `LoadError` pasa al kit compartido (`@vtp/mobile-core`, `ui/load-error.tsx`; el texto del botón está en `core.loadError.retry`, en es, en y pt-BR) y las dos apps lo usan. En transportistas, 22 avisos de error de carga (inicio, cobros, rentabilidad, cuenta, mantenimiento, credencial, taxis, salidas abiertas, supervisión, foto, vías, salir ahora, finanzas, solicitud, viaje) pasan a `LoadError` con el `reload` del recurso. En pasajeros, el panel de pago lo usa también para los métodos de pago. Los errores de acciones (guardar, pagar) no cambian: ahí el botón de la acción ya sirve para repetir.
 
 **Consecuencias.** Un fallo de carga siempre tiene un botón. Quien toca «Intentar de nuevo» ve el botón en carga mientras se reintenta. Lo que aún no tiene botón: los avisos de la lista «Cargar más» (pasajeros, `history.error`) y el mapa en vivo (`route-live`), que se actualizan solos.
+
+## ADR-383 — App de transportistas en 3 idiomas, duodécima tanda: «Mi localidad no está»
+
+**Contexto.** Siguen las tandas de ADR-348 a 381.
+
+**Decisión.** Se traducen `locality` (proponer una localidad en el mapa) y `locality-departure` (publicar una salida hacia ella). Los estados de la propuesta, que en `shared-types` solo existen en español, pasan al diccionario.
+
+**Consecuencias.** Siguen en español el escáner de vehículo, la solicitud (`application`, con `DocumentRow` y `ExceptionsCard`), finanzas, avisos, registro e inicio de sesión; `autoLocale="es"` se queda. Traducciones en/pt-BR sin revisar por un hablante.
