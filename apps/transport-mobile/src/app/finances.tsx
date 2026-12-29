@@ -12,6 +12,7 @@ import {
   Body,
   Button,
   Card,
+  Heading,
   PageTitle,
   Row,
   Screen,
@@ -101,9 +102,10 @@ export default function Finances() {
                 <Body>{b.currency === 'USD' ? 'Dólares' : 'Bolívares'}</Body>
                 <Badge label={state.text} tone={state.tone} />
               </Row>
+              <Heading>{formatMoney(b.earned, b.currency)}</Heading>
+              <Body muted>Te corresponde</Body>
               <Body muted>Ventas: {formatMoney(b.gross, b.currency)}</Body>
               <Body muted>Comisión: {formatMoney(b.commission, b.currency)}</Body>
-              <Body muted>Te corresponde: {formatMoney(b.earned, b.currency)}</Body>
               <Body muted>Cobrado por ti: {formatMoney(b.collected, b.currency)}</Body>
               <Body muted>Pagado por VTP: {formatMoney(b.paidOut, b.currency)}</Body>
             </Card>
