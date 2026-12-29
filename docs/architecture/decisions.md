@@ -4749,7 +4749,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Solo cambia el aspecto; ninguna ruta, permiso ni texto nuevo (el texto de «Te corresponde» ya existía). Sin probar en teléfono.
 
-## ADR-366 — App de transportistas en 3 idiomas, quinta tanda: «Mis cobros» y «Mi ganancia»
+## ADR-366 — Dos pasos en las apps móviles y obligatorios para el personal
+
+**Contexto.** La verificación en dos pasos (ADR-352) y el captcha (ADR-354) solo existían en la web: una cuenta con 2FA entraba por la app sin dar el código (la sesión quedaba bloqueada con 403 en todo), y tras varios intentos fallidos la app no sabía qué hacer. Además, el personal de la plataforma —que mueve dinero y cuentas— podía no tener 2FA.
+
+**Decisión.** (1) `GET /me` añade `mfaPending: true` si la sesión es de una cuenta con 2FA que aún no pasó el código; así una app que reabre con la sesión guardada lo sabe. (2) `@vtp/mobile-core`: nuevo estado `mfaPending` (las apps lo tratan como sin sesión) y la pantalla de entrada pide el código de la app de autenticación o uno de recuperación (`verifyMfa`, `cancelMfa`); se aplica a todas las vías de entrada (contraseña, código, registro). (3) Captcha en las apps: no llevan WebView ni Turnstile; ante `CAPTCHA_REQUIRED` la app explica y ofrece entrar con un código por SMS, WhatsApp o correo, que no depende de la contraseña. (4) `MFA_REQUIRED_FOR_STAFF` (apagado por defecto; necesita `MFA_ENCRYPTION_KEY`): con él, quien tiene rol de plataforma y no tiene 2FA recibe 403 `MFA_SETUP_REQUIRED` en todo salvo `/me`, `/me/mfa`, `setup`, `enable` y cerrar sesión; la web lo manda a `/login/mfa-setup` y, al activarlo, a `/admin`. `setup` y `enable` quedan abiertos a sesiones pendientes (ya devuelven 409 si el 2FA estaba activo). (5) Sin la variable, el panel de administración muestra un aviso a quien no lo tiene.
+
+**Consecuencias.** Activar `MFA_REQUIRED_FOR_STAFF` deja fuera de la API (también en la app de transportistas) al personal que aún no active el 2FA hasta que lo haga en la web. Las apps no tienen aún pantalla para activar el 2FA (solo para pasarlo). Pasar el código en el móvil no está probado en un dispositivo.
+
+## ADR-367 — App de transportistas en 3 idiomas, quinta tanda: «Mis cobros» y «Mi ganancia»
 
 **Contexto.** Siguen las tandas de ADR-348, 349, 362 y 363.
 

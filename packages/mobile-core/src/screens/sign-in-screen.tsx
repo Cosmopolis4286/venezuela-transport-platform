@@ -1,6 +1,6 @@
 import type { OtpChallengeResponse, OtpChannel } from '@vtp/shared-types';
 import { useEffect, useState } from 'react';
-import { userMessage } from '../api/errors';
+import { ApiError, userMessage } from '../api/errors';
 import { useAuth } from '../auth/auth-context';
 import { useI18n } from '../i18n/i18n-context';
 import { LegalLinks } from '../legal/legal-links';
@@ -41,6 +41,16 @@ export function SignInScreen({
   const [mode, setMode] = useState<Mode>('code');
   const notice = state.status === 'signedOut' ? state.notice : undefined;
 
+  // The password or code was right and the account asks for its second step (ADR-366).
+  if (state.status === 'mfaPending') {
+    return (
+      <Screen safeTop>
+        <Hero title={t.mfaTitle} subtitle={t.mfaIntro} />
+        <MfaStep />
+      </Screen>
+    );
+  }
+
   return (
     <Screen safeTop>
       <Hero title={title} subtitle={subtitle} />
@@ -63,7 +73,7 @@ export function SignInScreen({
           ) : mode === 'accessCode' ? (
             <AccessCodeSignIn />
           ) : (
-            <PasswordSignIn onForgot={() => setMode('reset')} />
+            <PasswordSignIn onForgot={() => setMode('reset')} onUseCode={() => setMode('code')} />
           )}
         </>
       )}
@@ -216,13 +226,16 @@ function AccessCodeSignIn() {
   );
 }
 
-function PasswordSignIn({ onForgot }: { onForgot: () => void }) {
+function PasswordSignIn({ onForgot, onUseCode }: { onForgot: () => void; onUseCode: () => void }) {
   const { signInWithPassword } = useAuth();
   const t = useI18n().core.signIn;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // After a few wrong passwords the server asks for a captcha (ADR-354); the apps have none, so
+  // they send the person to the sign-in with a code instead (ADR-366).
+  const [captcha, setCaptcha] = useState(false);
 
   const submit = async () => {
     setBusy(true);
@@ -230,7 +243,12 @@ function PasswordSignIn({ onForgot }: { onForgot: () => void }) {
     try {
       await signInWithPassword(email.trim(), password);
     } catch (e) {
-      setError(userMessage(e));
+      if (e instanceof ApiError && e.reason === 'CAPTCHA_REQUIRED') {
+        setCaptcha(true);
+        setError(t.captchaUseCode);
+      } else {
+        setError(userMessage(e));
+      }
       setBusy(false);
     }
   };
@@ -256,8 +274,10 @@ function PasswordSignIn({ onForgot }: { onForgot: () => void }) {
         onSubmitEditing={submit}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
+      {captcha ? <Button title={t.useCodeInstead} onPress={onUseCode} /> : null}
       <Button
         title={t.enter}
+        variant={captcha ? 'secondary' : undefined}
         onPress={submit}
         loading={busy}
         disabled={!email.trim() || !password}
@@ -357,6 +377,51 @@ function ResetPassword({ onBack }: { onBack: () => void }) {
         </>
       )}
       <Button variant="link" title={t.backToSignIn} onPress={onBack} />
+    </>
+  );
+}
+
+/** The second step: the code from the authenticator app, or a recovery code (ADR-366). */
+function MfaStep() {
+  const { verifyMfa, cancelMfa } = useAuth();
+  const t = useI18n().core.signIn;
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await verifyMfa(code);
+    } catch (e) {
+      setError(userMessage(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Field
+        label={t.mfaCode}
+        value={code}
+        onChangeText={setCode}
+        keyboardType="default"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="one-time-code"
+        textContentType="oneTimeCode"
+        maxLength={23}
+        onSubmitEditing={submit}
+      />
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Button
+        title={t.mfaVerify}
+        onPress={submit}
+        loading={busy}
+        disabled={code.trim().length < 6}
+      />
+      <Button variant="link" title={t.mfaCancel} onPress={() => void cancelMfa()} />
     </>
   );
 }

@@ -38,7 +38,13 @@ export type AuthState =
    * `offline`: no signal to load the session, so the app opened with the profile saved on the
    * phone (only with a `cache`, ADR-051); it keeps trying and leaves this state by itself.
    */
-  | { status: 'signedIn'; user: UserProfile; offline?: boolean };
+  | { status: 'signedIn'; user: UserProfile; offline?: boolean }
+  /**
+   * The password or code was right but the account has two-step verification: the session exists
+   * and waits for the code from the authenticator app (ADR-366). The apps treat it as signed out,
+   * and the sign-in screen asks for the code.
+   */
+  | { status: 'mfaPending'; user: UserProfile };
 
 export interface AuthContextValue {
   state: AuthState;
@@ -48,6 +54,10 @@ export interface AuthContextValue {
   requestCode(channel: OtpChannel, destination: string): Promise<OtpChallengeResponse>;
   verifyCode(challengeId: string, code: string): Promise<void>;
   signInWithPassword(email: string, password: string): Promise<void>;
+  /** Passes two-step verification with a 6-digit code or a recovery code (ADR-366). */
+  verifyMfa(code: string): Promise<void>;
+  /** Gives up the pending sign-in (the session is closed). */
+  cancelMfa(): Promise<void>;
   /** One-use code a company gave a driver without e-mail (ADR-061). */
   signInWithAccessCode(code: string): Promise<void>;
   /** E-mails a code to choose a new password (same answer for unknown e-mails). */
@@ -88,7 +98,8 @@ export async function loadSession(api: ApiClient, cache: ResponseCache | null): 
       cache?.clear();
       return { status: 'signedOut', expired: true };
     }
-    return { status: 'signedIn', user: await api.request<UserProfile>('/me') };
+    const user = await api.request<UserProfile>('/me');
+    return user.mfaPending ? { status: 'mfaPending', user } : { status: 'signedIn', user };
   } catch (error) {
     if (!api.hasSession) return { status: 'signedOut' };
     const saved = cache?.read<UserProfile>(PROFILE_KEY);
@@ -171,6 +182,12 @@ export function AuthProvider({
    */
   const signedIn = useCallback(
     async (response: AuthResponse) => {
+      if (response.mfaRequired) {
+        // Signed in but locked: the code comes next (ADR-366).
+        await api.startSession(response);
+        setState({ status: 'mfaPending', user: response.user });
+        return;
+      }
       const guestToken =
         state.status === 'signedIn' && state.user.guest && !response.user.guest
           ? await api.accessToken()
@@ -210,6 +227,14 @@ export function AuthProvider({
             body: { email, password, client: api.client },
           }),
         ),
+      verifyMfa: async (code) => {
+        await api.request('/me/mfa/verify', { body: { code: code.trim() } });
+        setState({ status: 'signedIn', user: await api.request<UserProfile>('/me') });
+      },
+      cancelMfa: async () => {
+        await api.endSession();
+        setState({ status: 'signedOut' });
+      },
       signInWithAccessCode: async (code) =>
         signedIn(
           await api.request<AuthResponse>('/auth/access-code', {
