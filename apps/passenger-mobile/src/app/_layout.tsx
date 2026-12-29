@@ -3,6 +3,7 @@ import {
   AuthProvider,
   Button,
   I18nProvider,
+  ThemeProvider,
   ToastProvider,
   SplashScreen,
   useAuth,
@@ -154,19 +155,21 @@ export default function RootLayout() {
   return (
     // The device's language by default; the passenger can choose another on the home screen.
     <I18nProvider>
-      <AuthProvider api={api} cache={responseCache}>
-        {/* Optional lock on open (off until the passenger turns it on in "Mi cuenta"). */}
-        <AppLockGate setting={APP_LOCK_SETTING} appName="VTP">
-          <SearchProvider>
-            <BookingDraftProvider>
-              <ToastProvider>
-                <RootNavigator />
-              </ToastProvider>
-            </BookingDraftProvider>
-          </SearchProvider>
-        </AppLockGate>
-        <StatusBar style="auto" />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider api={api} cache={responseCache}>
+          {/* Optional lock on open (off until the passenger turns it on in "Mi cuenta"). */}
+          <AppLockGate setting={APP_LOCK_SETTING} appName="VTP">
+            <SearchProvider>
+              <BookingDraftProvider>
+                <ToastProvider>
+                  <RootNavigator />
+                </ToastProvider>
+              </BookingDraftProvider>
+            </SearchProvider>
+          </AppLockGate>
+          <StatusBar style="auto" />
+        </AuthProvider>
+      </ThemeProvider>
     </I18nProvider>
   );
 }

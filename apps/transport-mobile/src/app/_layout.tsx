@@ -1,6 +1,7 @@
 import {
   AuthProvider,
   I18nProvider,
+  ThemeProvider,
   ToastProvider,
   SplashScreen,
   useAuth,
@@ -132,14 +133,16 @@ export default function RootLayout() {
     // Partly translated (ADR-348): it stays in Spanish until the person picks another language.
     <I18nProvider autoLocale="es">
       {/* Saved screens and profile: the app opens and works without signal (ADR-051). */}
-      <AuthProvider api={api} cache={responseCache}>
-        <AppLockGate>
-          <ToastProvider>
-            <RootNavigator />
-          </ToastProvider>
-        </AppLockGate>
-        <StatusBar style="auto" />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider api={api} cache={responseCache}>
+          <AppLockGate>
+            <ToastProvider>
+              <RootNavigator />
+            </ToastProvider>
+          </AppLockGate>
+          <StatusBar style="auto" />
+        </AuthProvider>
+      </ThemeProvider>
     </I18nProvider>
   );
 }

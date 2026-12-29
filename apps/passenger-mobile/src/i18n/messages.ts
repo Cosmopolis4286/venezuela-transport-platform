@@ -755,6 +755,10 @@ const es = {
   account: {
     hello: (name: string | null) => (name ? `Hola, ${name}` : 'Hola'),
     yourAccount: 'Tu cuenta',
+    contact: 'Datos de contacto',
+    security: 'Seguridad',
+    preferences: 'Preferencias',
+    helpSection: 'Ayuda',
     alsoWorks: (names: string[]) => `Tu cuenta también trabaja con ${names.join(', ')}`,
     useDriverApp:
       'Para atender viajes o ver tu empresa, usa la app VTP Transportistas con esta misma cuenta. Aquí compras y viajas como cualquier pasajero.',
@@ -1660,6 +1664,10 @@ const en: Messages = {
   account: {
     hello: (name) => (name ? `Hello, ${name}` : 'Hello'),
     yourAccount: 'Your account',
+    contact: 'Contact details',
+    security: 'Security',
+    preferences: 'Preferences',
+    helpSection: 'Help',
     alsoWorks: (names) => `Your account also works with ${names.join(', ')}`,
     useDriverApp:
       'To run trips or see your company, use the VTP Transportistas app with this same account. Here you buy and travel like any passenger.',
@@ -2569,6 +2577,10 @@ const ptBR: Messages = {
   account: {
     hello: (name) => (name ? `Olá, ${name}` : 'Olá'),
     yourAccount: 'Sua conta',
+    contact: 'Dados de contato',
+    security: 'Segurança',
+    preferences: 'Preferências',
+    helpSection: 'Ajuda',
     alsoWorks: (names) => `Sua conta também trabalha com ${names.join(', ')}`,
     useDriverApp:
       'Para atender viagens ou ver sua empresa, use o app VTP Transportistas com esta mesma conta. Aqui você compra e viaja como qualquer passageiro.',

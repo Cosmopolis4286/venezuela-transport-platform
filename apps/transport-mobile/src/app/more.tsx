@@ -3,6 +3,7 @@ import {
   DeleteAccount,
   Heading,
   LanguagePicker,
+  ThemePicker,
   ListGroup,
   ListItem,
   NotificationPreferences,
@@ -72,10 +73,16 @@ export default function More() {
           onPress={() => router.push('/help')}
         />
       </ListGroup>
-      <SectionLabel>{t.more.myAccount}</SectionLabel>
+      <SectionLabel>{t.more.preferences}</SectionLabel>
       <LanguagePicker />
+      <ThemePicker />
+      <NotificationPreferences app="transport" />
+      <TelegramConnect app="transport" />
+      <SectionLabel>{t.more.security}</SectionLabel>
       <AppLockToggle />
       <TwoStep />
+      <SectionLabel>{t.more.myAccount}</SectionLabel>
+      <SupportButton />
       <Button
         variant="outline"
         icon="log-out-outline"
@@ -94,10 +101,7 @@ export default function More() {
           ]);
         }}
       />
-      <NotificationPreferences app="transport" />
-      <TelegramConnect app="transport" />
       <DeleteAccount />
-      <SupportButton />
     </Screen>
   );
 }
