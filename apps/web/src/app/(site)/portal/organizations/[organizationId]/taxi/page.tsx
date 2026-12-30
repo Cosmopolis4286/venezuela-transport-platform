@@ -84,6 +84,39 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
         </p>
       </div>
 
+      {taxiLine ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-5">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Viajes interurbanos programados</CardTitle>
+              <CardDescription>
+                Además de aceptar solicitudes bajo demanda, tu línea puede publicar recorridos
+                interurbanos con horarios, tarifas por parada y puestos. Las salidas programadas
+                se administran por separado de los taxis solicitados al momento.
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {canManage ? (
+                <Link
+                  href={`/portal/organizations/${organization.id}/routes`}
+                  className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  Gestionar rutas y horarios
+                </Link>
+              ) : null}
+              {canDispatch ? (
+                <Link
+                  href={`/portal/organizations/${organization.id}/dispatch`}
+                  className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+                >
+                  Confirmar y despachar salidas
+                </Link>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {board ? <BoardStats /> : null}
 
       {/* What is done all day goes first; the fares, the map and the terminals are set up once. */}
