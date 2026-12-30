@@ -4,18 +4,19 @@ import {
   Body,
   Button,
   Card,
-  PageTitle,
   Notice,
+  PageTitle,
   Row,
   Screen,
   Segmented,
+  SkeletonList,
   Subheading,
+  Text,
   useApi,
   useAuth,
   useColors,
   useCurrentUser,
   userMessage,
-  Text,
 } from '@vtp/mobile-core';
 import {
   formatPaymentAmount,
@@ -29,7 +30,7 @@ import {
 } from '@vtp/shared-types';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { feedback } from '@/lib/feedback';
@@ -171,7 +172,7 @@ export default function CashScreen() {
       {routes.savedAt ? <SavedAt savedAt={routes.savedAt} /> : null}
 
       <Subheading>{t.cash.route}</Subheading>
-      {routes.loading && !routes.data ? <ActivityIndicator color={colors.text} /> : null}
+      {routes.loading && !routes.data ? <SkeletonList count={2} /> : null}
       {routes.data && !active.length ? <Body muted>{t.cash.noRoutes}</Body> : null}
       <View style={{ gap: 8 }}>
         {active.map((r) =>

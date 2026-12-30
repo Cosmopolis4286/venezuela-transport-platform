@@ -217,7 +217,7 @@ const CURRENCIES = ['USD', 'VES'] as const;
 
 const PAGE = 20;
 
-/** The latest movements of the balance, a page at a time (ADR-393). */
+/** The latest movements of the balance, a page at a time (ADR-394). */
 function Movements() {
   const { api } = useAuth();
   const { t, locale } = useT();

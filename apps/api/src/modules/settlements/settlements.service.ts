@@ -482,7 +482,7 @@ export class SettlementsService {
   }
 
   /**
-   * `GET /me/earnings/history`: what moved the driver's balance, newest first (ADR-393). Sales,
+   * `GET /me/earnings/history`: what moved the driver's balance, newest first (ADR-394). Sales,
    * cancellations and commissions come from the ledger entries of their trips and rides; payouts
    * from the payouts to them, and commissions they paid from the ones they sent.
    */

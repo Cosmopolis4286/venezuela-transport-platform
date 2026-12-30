@@ -4965,7 +4965,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** No hay historial de cada viaje ni de cada pago semanal: la API solo da saldos; hacerlo pide un endpoint nuevo. Pantalla no probada en un teléfono.
 
-## ADR-393 — Historial de movimientos del conductor
+## ADR-393 — Esqueletos de carga en lugar de la ruedita y vibración al confirmar los pasos importantes
+
+**Contexto.** La auditoría de UI/UX de las apps encontró que 16 pantallas mostraban una ruedita sola mientras cargaban (cobros, rutas, salidas, paquetes, referidos, viaje, reserva, solicitud…), aunque el kit ya tiene un esqueleto (`SkeletonList`) que usaban otras pantallas. También eran pocos los pasos que confirmaban con una vibración corta: solo escanear, tomar un taxi, la caja y el pago confirmado.
+
+**Decisión.** (1) Las ruedas de carga de pantalla o de lista pasan a `SkeletonList` (2 o 3 tarjetas, anunciado como «Cargando» a los lectores de pantalla). Quedan las ruedas pequeñas dentro de un botón o de una fila que está trabajando. (2) Vibración de éxito en: pasajeros, al apartar los puestos y al avisar un pago; transportistas, al publicar una salida, al marcar «Llegué» a una parada y al marcar la salida o la llegada del viaje. La app de pasajeros tiene su propio `feedback` (igual al de transportistas); nunca falla si el teléfono no vibra.
+
+**Consecuencias.** Sin cambios de comportamiento ni de textos. Sin probar en teléfono: hay que revisar que la vibración no moleste y que el esqueleto no parpadee en conexiones rápidas.
+
+## ADR-394 — Historial de movimientos del conductor
 
 **Contexto.** «Mis cobros» (ADR-392) solo mostraba saldos: el conductor no podía ver de dónde venía el número ni cuándo le pagamos.
 

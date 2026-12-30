@@ -111,7 +111,7 @@ anota `payee` (`organization` o `driver`); si cobra la empresa (ADR-027) siempre
   (`SettlementBalance.forDrivers` las muestra aparte) y la empresa ve el saldo de cada conductor.
 - El conductor indica en la app de transportistas (**Mis cobros**) dónde cobrar
   (`driver_payout_accounts`: medio, banco, cuenta o teléfono, cédula y nombre del titular) y ve su
-  saldo (`GET /me/earnings`) y sus movimientos, del más nuevo al más viejo (`GET /me/earnings/history?before=&limit=`, ADR-393).
+  saldo (`GET /me/earnings`) y sus movimientos, del más nuevo al más viejo (`GET /me/earnings/history?before=&limit=`, ADR-394).
 - Un administrador le paga desde la liquidación de la empresa (`payouts.driver_user_id`); nunca
   más que su saldo (`409 PAYOUT_EXCEEDS_BALANCE`). Se anula igual que cualquier pago.
 

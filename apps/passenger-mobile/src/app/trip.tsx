@@ -9,10 +9,10 @@ import {
   PageTitle,
   Screen,
   Segmented,
+  SkeletonList,
   Subheading,
   useApi,
   useAuth,
-  useColors,
   usePolling,
 } from '@vtp/mobile-core';
 import {
@@ -28,7 +28,6 @@ import {
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { PaymentMethodsNotice } from '@/components/payment-methods-notice';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { SeatMap } from '@/components/seat-map';
@@ -54,7 +53,6 @@ export default function TripScreen() {
   const { from, to } = useSearch();
   const { state, api } = useAuth();
   const draft = useBookingDraft();
-  const colors = useColors();
   const { t, shared, locale } = useT();
   const [selected, setSelected] = useState<string[]>([]);
   const [count, setCount] = useState('1');
@@ -151,7 +149,7 @@ export default function TripScreen() {
             {trip.error.userMessage}
           </LoadError>
         ) : (
-          <ActivityIndicator color={colors.text} />
+          <SkeletonList count={3} />
         )}
       </Screen>
     );
