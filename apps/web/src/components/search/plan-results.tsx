@@ -279,7 +279,9 @@ function RideLeg({
       </p>
       {leg.zoneId ? (
         <Link
-          href={`${portal ? '/portal/taxi' : `/${localeSegment(locale)}/taxi/pedir`}?${new URLSearchParams({
+          href={`${
+            portal ? '/portal/taxi' : `/${localeSegment(locale)}/taxi/pedir`
+          }?${new URLSearchParams({
             ...(portal ? { tipo: 'tramo', zona: leg.zoneId } : { zona: leg.zoneId }),
             desde: leg.from.id,
             hasta: leg.to.id,
