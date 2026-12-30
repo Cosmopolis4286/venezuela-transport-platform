@@ -312,11 +312,13 @@ export async function SearchResults({
                     <ul className="flex flex-col gap-4">
                       {journeys.map((journey) => (
                         <JourneyCard
-                        key={journey.id}
-                        journey={journey}
-                        locale={locale}
-                        bookBase={embedded ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`}
-                      />
+                          key={journey.id}
+                          journey={journey}
+                          locale={locale}
+                          bookBase={
+                            embedded ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`
+                          }
+                        />
                       ))}
                     </ul>
                   </section>
