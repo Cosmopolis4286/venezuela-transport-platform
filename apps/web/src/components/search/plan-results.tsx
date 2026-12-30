@@ -230,6 +230,21 @@ function PlanCard({
                   : ''}
                 {t.plan.seats(leg.departure.seatsAvailable)}
               </p>
+              <p
+                className={
+                  leg.departure.operationalStatus === 'confirmed' && !leg.departure.serviceNotice
+                    ? 'text-xs text-green-700 dark:text-green-400'
+                    : 'text-xs text-amber-700 dark:text-amber-400'
+                }
+              >
+                {leg.departure.serviceNotice
+                  ? `Sin servicio: ${leg.departure.serviceNotice.reason}`
+                  : leg.departure.operationalStatus === 'confirmed'
+                    ? 'Salida confirmada'
+                    : leg.departure.operationalStatus === 'vehicle_unavailable'
+                      ? 'Unidad no disponible'
+                      : 'Pendiente de confirmación'}
+              </p>
               {leg.departure.serviceNotice ||
               leg.departure.operationalStatus !== 'confirmed' ? null : (
                 <Link
