@@ -455,15 +455,15 @@ function DepartureCard({ departure }: { departure: Departure }) {
         <Body muted>{departure.from.name}</Body>
         <Body muted>{departure.to.name}</Body>
       </View>
-      <Body muted>
-        {frequency
-          ? t.results.frequency(
-              departure.headwayMinutes!,
-              localTime(departure.departsAt),
-              localTime(departure.lastDepartsAt!),
-            )
-          : `${formatDuration(departure.durationMinutes)} · ${t.results.seatsFree(departure.seatsAvailable, departure.seats)}`}
-      </Body>
+      {frequency ? (
+        <Body muted>
+          {t.results.frequency(
+            departure.headwayMinutes!,
+            localTime(departure.departsAt),
+            localTime(departure.lastDepartsAt!),
+          )}
+        </Body>
+      ) : null}
       <View
         style={{
           borderTopWidth: 1,
