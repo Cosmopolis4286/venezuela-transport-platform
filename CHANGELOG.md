@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
+- **Mis cobros (app de transportistas)**: al deslizar para refrescar también se recargan los movimientos, no solo los saldos.
 - **Foto de perfil en las apps**: la foto de la galería se subía tal cual (varios MB) y con poca señal fallaba con «No pudimos conectar con el servidor». Ahora se reduce a 720 px en JPEG antes de enviarla, igual que ya se hacía con los documentos.
 - **Las apps ya no se cierran en «Mis avisos»**: la pantalla usaba `Intl.RelativeTimeFormat` para «Hoy» y «Ayer», que Android (Hermes) no tiene. Ahora esas palabras salen de los diccionarios (es/en/pt-BR).
 - **Pantallas de entrada en modo oscuro**: el fondo, la tarjeta del formulario y el pie quedaban claros y con letras casi invisibles; ahora siguen el tema oscuro.
