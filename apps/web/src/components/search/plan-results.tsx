@@ -38,9 +38,12 @@ const ridesParam = (value: string): PlanRideFilter =>
 export async function PlanResults({
   searchParams,
   locale,
+  portal = false,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
   locale: Locale;
+  /** Keep planning and the next booking step inside the signed-in portal. */
+  portal?: boolean;
 }) {
   const params = await searchParams;
   const t = MESSAGES[locale];
@@ -51,7 +54,8 @@ export async function PlanResults({
   const rides = ridesParam(param(params.rides));
   const complete = from && to && date && from !== to;
   const plans = complete ? sortPlans(await searchPlans(from, to, date, rides), sort) : [];
-  const base = `/${localeSegment(locale)}/buscar/plan`;
+  const base = portal ? '/portal/search/plan' : `/${localeSegment(locale)}/buscar/plan`;
+  const searchBase = portal ? '/portal/search' : `/${localeSegment(locale)}/buscar`;
   const href = (changes: { sort?: PlanSort; rides?: PlanRideFilter }) => {
     const next = { sort, rides, ...changes };
     const query = new URLSearchParams({ from, to, date });
@@ -73,18 +77,28 @@ export async function PlanResults({
   };
   return (
     <>
-      <section className="bg-navy py-8">
-        <div className="container">
-          <SearchForm
-            from={from}
-            to={to}
-            date={date || undefined}
-            locale={locale}
-            action={`/${localeSegment(locale)}/buscar`}
-          />
-        </div>
-      </section>
-      <div className="container flex flex-col gap-6 py-8">
+      {portal ? (
+        <SearchForm
+          from={from}
+          to={to}
+          date={date || undefined}
+          locale={locale}
+          action={searchBase}
+        />
+      ) : (
+        <section className="bg-navy py-8">
+          <div className="container">
+            <SearchForm
+              from={from}
+              to={to}
+              date={date || undefined}
+              locale={locale}
+              action={searchBase}
+            />
+          </div>
+        </section>
+      )}
+      <div className={portal ? 'flex flex-col gap-6' : 'container flex flex-col gap-6 py-8'}>
         {!complete ? (
           <Alert>{t.results.choose}</Alert>
         ) : (
@@ -96,7 +110,7 @@ export async function PlanResults({
               <p className="text-sm text-muted-foreground">
                 {longDate(date, locale)} · {t.plan.intro} ·{' '}
                 <Link
-                  href={`/${localeSegment(locale)}/buscar?${new URLSearchParams({ from, to, date })}`}
+                  href={`${searchBase}?${new URLSearchParams({ from, to, date })}`}
                   className="font-medium text-primary underline-offset-2 hover:underline"
                 >
                   {t.plan.back}
@@ -125,7 +139,7 @@ export async function PlanResults({
             ) : (
               <ul className="flex flex-col gap-4">
                 {plans.map((plan) => (
-                  <PlanCard key={plan.id} plan={plan} locale={locale} />
+                  <PlanCard key={plan.id} plan={plan} locale={locale} portal={portal} />
                 ))}
               </ul>
             )}
@@ -136,7 +150,15 @@ export async function PlanResults({
   );
 }
 
-function PlanCard({ plan, locale }: { plan: TripPlan; locale: Locale }) {
+function PlanCard({
+  plan,
+  locale,
+  portal,
+}: {
+  plan: TripPlan;
+  locale: Locale;
+  portal: boolean;
+}) {
   const t = MESSAGES[locale];
   const badges: Record<PlanBadge, string> = {
     fastest: t.plan.badgeFastest,
@@ -211,7 +233,7 @@ function PlanCard({ plan, locale }: { plan: TripPlan; locale: Locale }) {
               {leg.departure.serviceNotice ||
               leg.departure.operationalStatus !== 'confirmed' ? null : (
                 <Link
-                  href={`/${localeSegment(locale)}/reservar?${new URLSearchParams({
+                  href={`${portal ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`}?${new URLSearchParams({
                     scheduleId: leg.departure.scheduleId,
                     date: leg.departure.serviceDate,
                     from: leg.departure.from.id,
