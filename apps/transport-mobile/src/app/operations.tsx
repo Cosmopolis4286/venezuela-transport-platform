@@ -16,6 +16,8 @@ import {
   Button,
   Card,
   Field,
+  ListGroup,
+  ListItem,
   LoadError,
   Notice,
   PageTitle,
@@ -427,6 +429,7 @@ function DepartureCard({
 }) {
   const { t, locale, shared } = useT();
   const [panel, setPanel] = useState<Panel>(null);
+  const [menu, setMenu] = useState(false);
   const state = departureState(departure, locale);
   const ends = routeEnds(departure.route.name);
   const editable = !departure.cancellation && !departure.departedAt;
@@ -435,6 +438,11 @@ function DepartureCard({
     onChanged();
   };
   const toggle = (next: Exclude<Panel, null>) => setPanel(panel === next ? null : next);
+  // One entry of the «More actions» list: closes the list and opens that action's panel.
+  const choose = (next: Exclude<Panel, null>) => {
+    setMenu(false);
+    toggle(next);
+  };
   return (
     <Card>
       <Row>
@@ -462,36 +470,50 @@ function DepartureCard({
         <>
           <Row>
             <Button
-              variant="secondary"
+              variant={departure.vehicle && departure.driver ? 'secondary' : 'primary'}
               title={
                 departure.vehicle && departure.driver ? t.operations.change : t.operations.assign
               }
               onPress={() => toggle('assign')}
             />
-            <Button variant="secondary" title={t.operations.move} onPress={() => toggle('move')} />
-          </Row>
-          <Row>
             <Button
               variant="secondary"
-              title={t.operations.cancelDeparture}
-              onPress={() => toggle('cancel')}
-            />
-            <Button
-              variant="secondary"
-              title={t.operations.noServiceButton}
-              onPress={() => toggle('notice')}
+              icon={menu ? 'chevron-up' : 'ellipsis-horizontal'}
+              title={t.operations.moreActions}
+              onPress={() => setMenu((open) => !open)}
             />
           </Row>
-          {departure.tripId ? (
-            <Button
-              variant="secondary"
-              title={
-                departure.delay
-                  ? t.operations.delayButton(departure.delay.minutes)
-                  : t.operations.notifyDelay
-              }
-              onPress={() => toggle('delay')}
-            />
+          {menu ? (
+            <ListGroup>
+              <ListItem
+                icon="swap-horizontal"
+                title={t.operations.move}
+                onPress={() => choose('move')}
+              />
+              {departure.tripId ? (
+                <ListItem
+                  icon="time-outline"
+                  title={
+                    departure.delay
+                      ? t.operations.delayButton(departure.delay.minutes)
+                      : t.operations.notifyDelay
+                  }
+                  onPress={() => choose('delay')}
+                />
+              ) : null}
+              <ListItem
+                icon="notifications-off-outline"
+                tone="warning"
+                title={t.operations.noServiceButton}
+                onPress={() => choose('notice')}
+              />
+              <ListItem
+                icon="close-circle-outline"
+                tone="danger"
+                title={t.operations.cancelDeparture}
+                onPress={() => choose('cancel')}
+              />
+            </ListGroup>
           ) : null}
           {panel === 'assign' ? (
             <AssignPanel
