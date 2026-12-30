@@ -219,6 +219,8 @@ const es = {
     take: 'Tomar esta salida',
   },
   photo: {
+    profileNote:
+      'Esta foto es solo tuya. La que ven tus pasajeros es la de conductor, que revisa tu empresa o VTP.',
     intro:
       'Tus pasajeros ven tu foto, tu nombre y la placa antes de subir: les da confianza. Tómatela de frente, con buena luz, sin lentes oscuros ni gorra. La revisa tu empresa (o VTP) antes de que la vean.',
     noCamera: 'Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.',
@@ -413,6 +415,22 @@ const es = {
     howTitle: '¿Cómo funcionan mis cobros?',
     seeProfit: 'Ver mi ganancia con gastos',
     emptyTitle: 'Aún no tienes cobros',
+    movementsTitle: 'Movimientos',
+    movementsEmpty: 'Cuando cobres un viaje o te paguemos, aparece aquí.',
+    movementsMore: 'Ver más movimientos',
+    movementsLoading: 'Cargando…',
+    kind: {
+      trip: 'Viaje cobrado',
+      ride: 'Carrera cobrada',
+      cancellation: 'Viaje cancelado',
+      ride_fee: 'Cargo por cancelación tardía',
+      commission: 'Comisión de VTP',
+      penalty: 'Descuento por cancelar',
+      payout: 'Pago de la plataforma',
+      debt_payment: 'Pago de comisiones',
+    },
+    payoutPending: 'En camino',
+    payoutSent: 'Enviado',
   },
   profit: {
     title: 'Mi ganancia',
@@ -1100,6 +1118,8 @@ const en: Messages = {
     take: 'Take this departure',
   },
   photo: {
+    profileNote:
+      'This photo is only yours. The one your passengers see is the driver photo, which your company or VTP reviews.',
     intro:
       'Your passengers see your photo, your name and the plate before boarding: it gives them confidence. Take it facing the camera, in good light, without dark glasses or a cap. Your company (or VTP) reviews it before they see it.',
     noCamera: 'No permission to use the camera. Turn it on in the phone settings.',
@@ -1284,6 +1304,22 @@ const en: Messages = {
     howTitle: 'How do my payments work?',
     seeProfit: 'See my profit with expenses',
     emptyTitle: 'You have no payments yet',
+    movementsTitle: 'Activity',
+    movementsEmpty: 'When you collect a trip or we pay you, it shows up here.',
+    movementsMore: 'See more activity',
+    movementsLoading: 'Loading…',
+    kind: {
+      trip: 'Trip collected',
+      ride: 'Ride collected',
+      cancellation: 'Trip cancelled',
+      ride_fee: 'Late-cancellation fee',
+      commission: 'VTP commission',
+      penalty: 'Deduction for cancelling',
+      payout: 'Payment from the platform',
+      debt_payment: 'Commission payment',
+    },
+    payoutPending: 'On its way',
+    payoutSent: 'Sent',
   },
   profit: {
     title: 'My profit',
@@ -1973,6 +2009,8 @@ const ptBR: Messages = {
     take: 'Pegar esta saída',
   },
   photo: {
+    profileNote:
+      'Esta foto é só sua. A que seus passageiros veem é a de motorista, que sua empresa ou a VTP revisa.',
     intro:
       'Seus passageiros veem sua foto, seu nome e a placa antes de embarcar: isso dá confiança. Tire-a de frente, com boa luz, sem óculos escuros nem boné. Sua empresa (ou a VTP) a analisa antes de eles a verem.',
     noCamera: 'Sem permissão para usar a câmera. Ative nas configurações do telefone.',
@@ -2158,6 +2196,22 @@ const ptBR: Messages = {
     howTitle: 'Como funcionam meus recebimentos?',
     seeProfit: 'Ver meu lucro com despesas',
     emptyTitle: 'Você ainda não tem recebimentos',
+    movementsTitle: 'Movimentos',
+    movementsEmpty: 'Quando você receber uma viagem ou pagarmos, aparece aqui.',
+    movementsMore: 'Ver mais movimentos',
+    movementsLoading: 'Carregando…',
+    kind: {
+      trip: 'Viagem recebida',
+      ride: 'Corrida recebida',
+      cancellation: 'Viagem cancelada',
+      ride_fee: 'Taxa por cancelamento tardio',
+      commission: 'Comissão da VTP',
+      penalty: 'Desconto por cancelar',
+      payout: 'Pagamento da plataforma',
+      debt_payment: 'Pagamento de comissões',
+    },
+    payoutPending: 'A caminho',
+    payoutSent: 'Enviado',
   },
   profit: {
     title: 'Meu lucro',

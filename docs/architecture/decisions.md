@@ -4973,7 +4973,25 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin cambios de comportamiento ni de textos. Sin probar en teléfono: hay que revisar que la vibración no moleste y que el esqueleto no parpadee en conexiones rápidas.
 
-## ADR-394 — «Salidas del día»: una acción principal y el resto en «Más acciones»
+## ADR-394 — Foto de perfil que sí sube, y «Mi cuenta» con la foto al frente
+
+**Contexto.** Cambiar la foto de perfil fallaba en los teléfonos. Las dos apps pedían permiso a la galería (`requestMediaLibraryPermissionsAsync`) antes de abrir el selector, pero la app de transporte declaraba `photosPermission: false` y Android 13 o superior ya no concede ese permiso: se mostraba «Permite el acceso a tus fotos» y nunca se abría el selector. Además la tarjeta estaba duplicada en cada app, con textos fijos en español y usaba la API `manipulateAsync` ya en desuso.
+
+**Decisión.** Una sola `ProfilePhotoCard` en `@vtp/mobile-core`: abre directo el selector del sistema (no necesita permiso para elegir una foto), la ajusta con el mismo reductor que las demás fotos (`prepareEvidencePhoto`, JPEG liviano) y la sube a `PUT /me/profile-photo`. Muestra la foto grande con el nombre debajo (toque para cambiarla), avisa si se subió o no, y si la imagen no carga vuelve a las iniciales. Textos en es/en/pt-BR (`core.profilePhoto`). «Mi cuenta» abre con esta tarjeta en lugar de las iniciales más una tarjeta aparte.
+
+**¿Pasa por KYC la foto de un transportista?** No esta foto: es de la cuenta, solo la ve su dueño (`/me/profile-photo/file` exige la sesión) y no aparece ante pasajeros ni empresas. La foto que los pasajeros sí ven es la de conductor (ADR-053), que ya se toma con la cámara y la revisa la empresa o VTP; la app de transporte lo explica bajo la tarjeta y enlaza a esa pantalla. Si algún día la foto de perfil se mostrara a otros, tendría que pasar por esa misma revisión.
+
+**Consecuencias.** No cambia el API. Sin probar en un teléfono real.
+
+## ADR-395 — Historial de movimientos del conductor
+
+**Contexto.** «Mis cobros» (ADR-392) solo mostraba saldos: el conductor no podía ver de dónde venía el número ni cuándo le pagamos.
+
+**Decisión.** `GET /me/earnings/history?before=&limit=` devuelve `DriverMovement[]`, del más nuevo al más viejo, sin tabla nueva: asientos del libro (`settlement_entries` con `payee = driver`, por el conductor del viaje o de la carrera) y pagos (`payouts` del conductor sin anular; `to_operator` es un pago recibido, `from_operator` una comisión pagada). La paginación sigue la de los demás historiales (`before` = fecha del último ítem, `limit` hasta 100, 30 por defecto). Cada fuente se consulta con `limit` y se mezcla, así que una página es correcta aunque una fuente tenga muchos más. La app lo muestra como «Movimientos» con «Ver más».
+
+**Consecuencias.** Dos asientos con el mismo instante exacto pueden quedar fuera de una página al paginar por `before` (mismo límite que los demás historiales). Los pagos anulados no aparecen. No hay detalle por viaje (ruta, hora): solo el código de reserva.
+
+## ADR-396 — «Salidas del día»: una acción principal y el resto en «Más acciones»
 
 **Contexto.** En la app de transportistas (despacho), cada salida del día mostraba cinco botones del mismo peso seguidos: asignar o cambiar vehículo y conductor, mover pasajeros, cancelar la salida, sin servicio y avisar retraso. Con varias salidas la pantalla era una pared de botones, y «Cancelar salida» (irreversible) quedaba a la misma altura que las acciones del día a día, a un toque de equivocarse.
 

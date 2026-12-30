@@ -324,7 +324,7 @@ dice y un botón te lleva a agregarla. Más abajo, cada empresa con su estado (*
 **Al día**) y sus cifras de ganado, pagado y comisiones pagadas. Tu cuenta de cobro se ve resumida
 (medio, banco, número oculto salvo los últimos cuatro dígitos y titular) con **Cambiar**; los recibos
 muestran los tres últimos y **Ver los N recibos**; **Ver mi ganancia con gastos** abre Mi ganancia, y
-**¿Cómo funcionan mis cobros?** explica las reglas. Registras dónde cobrar: pago móvil, transferencia
+**¿Cómo funcionan mis cobros?** explica las reglas. En **Movimientos** ves, del más reciente al más viejo, cada viaje o carrera cobrada, cancelación, comisión, los pagos que te enviamos (con **En camino** hasta que transferimos) y los pagos de comisiones que hiciste; **Ver más movimientos** trae los anteriores. Registras dónde cobrar: pago móvil, transferencia
 o USDT, con banco o red, teléfono, cuenta o billetera, cédula y nombre del titular. La plataforma te transfiere lo que te corresponde y lo
 registra; tu saldo baja al mismo tiempo. Si tu empresa cobra con sus propias cuentas, te paga ella.
 
@@ -381,3 +381,7 @@ Si tienes el rol **Conductor** de una empresa (o conduces con VTP), al iniciar s
 ### Cambiar de teléfono
 
 La app reconoce tu teléfono sin que hagas nada. Si abordas pasajeros desde otro teléfono (por ejemplo, el tuyo se dañó), los abordajes valen igual, pero tu empresa los verá como "Teléfono sin aprobar" hasta que apruebe el nuevo. Avísale para que lo haga.
+
+## Tu foto de perfil y tu foto de conductor
+
+En el inicio de la app, tu **foto de perfil** va arriba con tu nombre: toca para elegir otra de tu galería (sin permisos especiales) o **Quitar foto**. Es solo tuya y nadie más la ve. La foto que **ven tus pasajeros** es otra: la de conductor, que te tomas con la cámara y revisa tu empresa o VTP antes de mostrarse; el botón bajo la tarjeta te lleva a esa pantalla.
