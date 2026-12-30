@@ -19,7 +19,7 @@ test('a taxi line can publish a scheduled interurban route by capacity without a
 
   await expect(page.getByRole('heading', { level: 1, name: s.taxiRouteName })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Precios' })).toBeVisible();
-  await expect(page.getByText('6.50', { exact: true })).toBeVisible();
+  await expect(page.getByLabel(/Precio de .* a .*/)).toHaveValue('6.50');
   await expect(page.getByRole('heading', { name: 'Horarios' })).toBeVisible();
   await expect(page.getByText(/10:30 →/)).toBeVisible();
   await expect(page.getByText(/4 puestos/)).toBeVisible();
