@@ -6,7 +6,7 @@ import {
   sharedMessages,
   type Locale,
 } from '@vtp/shared-types';
-import { ArrowLeft, ArrowRight, Armchair, Bus, ChevronDown, Clock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Armchair, Bike, Bus, CarTaxiFront, ChevronDown, Clock, Ship } from 'lucide-react';
 import Link from 'next/link';
 import { CheckoutForm } from '@/components/checkout/checkout-form';
 import { Money } from '@/components/checkout/money';
@@ -99,6 +99,8 @@ export async function BookTrip({
   const left = trip.capacity - trip.takenSeats.length;
   // Only worth saying when it is running out (and for seated services).
   const seatsLeft = trip.headwayMinutes === null && left > 0 && left <= 10 ? left : null;
+  const VehicleIcon =
+    trip.mode === 'car' ? CarTaxiFront : trip.mode === 'motorcycle' ? Bike : trip.mode === 'boat' ? Ship : Bus;
   return (
     <section className="flex max-w-5xl flex-col gap-6">
       {back}
@@ -116,8 +118,8 @@ export async function BookTrip({
         <div className="flex flex-col gap-5 p-5 sm:p-7">
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1">
-              <Bus className="h-3.5 w-3.5" aria-hidden />
-              {operator}
+              <VehicleIcon className="h-3.5 w-3.5" aria-hidden />
+              {shared.transportMode[trip.mode]} · {operator}
             </span>
             <span className="rounded-full bg-white/15 px-3 py-1">
               {shared.serviceClass[trip.serviceClass]}
