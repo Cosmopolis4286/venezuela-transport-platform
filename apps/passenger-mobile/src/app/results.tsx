@@ -371,7 +371,11 @@ function DepartureCard({ departure }: { departure: Departure }) {
             <Badge label={shared.serviceClass[departure.serviceClass]} />
             {departure.operator.rating?.average ? (
               <Text style={{ color: colors.muted, fontSize: 12 }}>
-                ★ {t.reviews.average(departure.operator.rating.average.toFixed(1), departure.operator.rating.count)}
+                ★{' '}
+                {t.reviews.average(
+                  departure.operator.rating.average.toFixed(1),
+                  departure.operator.rating.count,
+                )}
               </Text>
             ) : null}
           </Row>
@@ -417,7 +421,14 @@ function DepartureCard({ departure }: { departure: Departure }) {
       ) : departure.operationalStatus === 'pending' ? (
         <Banner tone="info">Pendiente de confirmación del transportista.</Banner>
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingTop: spacing.xs }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.md,
+          paddingTop: spacing.xs,
+        }}
+      >
         <Text style={time}>{localTime(departure.departsAt)}</Text>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }} />
@@ -461,7 +472,14 @@ function DepartureCard({ departure }: { departure: Departure }) {
           gap: spacing.xs,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.md }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: spacing.md,
+          }}
+        >
           <View style={{ flex: 1, gap: 2 }}>
             {departure.fare ? <Body muted>{t.results.perPassenger}</Body> : null}
             <Text style={{ color: colors.text, fontSize: 25, fontWeight: '800' }}>
