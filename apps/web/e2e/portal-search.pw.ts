@@ -29,9 +29,9 @@ test('searching trips from the portal keeps the person inside it', async ({ page
   await page.goto(
     `/portal/search/plan?from=${s.originId}&to=${s.destinationId}&date=${s.serviceDate}`,
   );
-  await expect(page).toHaveURL(/\/portal\\/search\\/plan\\?/);
+  await expect(page).toHaveURL(/\/portal\/search\/plan\?/);
   await expect(page.getByRole('heading', { name: 'Planificar viaje' })).toBeVisible();
   const reserve = page.getByRole('link', { name: 'Reservar', exact: true }).first();
   await expect(reserve).toBeVisible();
-  await expect(reserve).toHaveAttribute('href', /\/portal\\/search\\/book\\?/);
+  await expect(reserve).toHaveAttribute('href', /\/portal\/search\/book\?/);
 });
