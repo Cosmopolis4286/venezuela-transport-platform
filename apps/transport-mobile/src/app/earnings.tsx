@@ -31,6 +31,7 @@ import {
   type DriverDebt,
   type DriverDebtReceipt,
   type DriverEarnings,
+  type DriverMovement,
   type PaymentMethod,
   type DriverPayoutAccount,
 } from '@vtp/shared-types';
@@ -213,6 +214,112 @@ const EMPTY: DriverPayoutAccount = {
 };
 
 const CURRENCIES = ['USD', 'VES'] as const;
+
+const PAGE = 20;
+
+/** The latest movements of the balance, a page at a time (ADR-395). */
+function Movements() {
+  const { api } = useAuth();
+  const { t, locale } = useT();
+  const colors = useColors();
+  const first = useApi<DriverMovement[]>(`/me/earnings/history?limit=${PAGE}`);
+  const [more, setMore] = useState<DriverMovement[]>([]);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useRefreshOnFocus(() => {
+    setMore([]);
+    setDone(false);
+    return first.reload();
+  });
+  const items = [...(first.data ?? []), ...more];
+  const intl = INTL_LOCALES[locale];
+
+  const load = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const page = await api.request<DriverMovement[]>(
+        `/me/earnings/history?limit=${PAGE}&before=${encodeURIComponent(items[items.length - 1]!.at)}`,
+      );
+      setMore([...more, ...page]);
+      if (page.length < PAGE) setDone(true);
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (first.loading && !first.data) return <SkeletonCard />;
+  return (
+    <>
+      <Subheading>{t.earnings.movementsTitle}</Subheading>
+      {items.length === 0 ? <Body muted>{t.earnings.movementsEmpty}</Body> : null}
+      {items.map((m) => {
+        const negative = m.amount.startsWith('-');
+        const sign =
+          m.kind === 'payout' ? '+' : m.kind === 'debt_payment' ? '' : negative ? '−' : '+';
+        const value = formatPaymentAmount(
+          negative ? m.amount.slice(1) : m.amount,
+          m.currency,
+          locale,
+        );
+        const when = new Date(m.at).toLocaleString(intl, {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        return (
+          <Card key={m.id}>
+            <View
+              style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>
+                  {t.earnings.kind[m.kind]}
+                </Text>
+                <Text style={{ color: colors.muted, fontSize: 13 }}>
+                  {[m.organization.name, m.reference, when].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                <Text
+                  style={{
+                    color: negative ? colors.danger : colors.text,
+                    fontWeight: '800',
+                    fontSize: 16,
+                  }}
+                >
+                  {sign}
+                  {value}
+                </Text>
+                {m.status ? (
+                  <Badge
+                    tone={m.status === 'pending' ? 'warning' : 'success'}
+                    label={
+                      m.status === 'pending' ? t.earnings.payoutPending : t.earnings.payoutSent
+                    }
+                  />
+                ) : null}
+              </View>
+            </View>
+          </Card>
+        );
+      })}
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      {items.length >= PAGE && !done ? (
+        <Button
+          variant="secondary"
+          title={busy ? t.earnings.movementsLoading : t.earnings.movementsMore}
+          loading={busy}
+          onPress={() => void load()}
+        />
+      ) : null}
+    </>
+  );
+}
 
 /** A thin bar: how much of the debt limit is used (red when it is over). */
 function DebtBar({ share }: { share: number }) {
@@ -534,6 +641,8 @@ export default function EarningsScreen() {
         </Card>
       )}
       {!showForm ? <Notice message={message} /> : null}
+
+      <Movements />
 
       {receipts.data?.length ? (
         <>

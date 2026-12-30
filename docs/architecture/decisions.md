@@ -4982,3 +4982,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **¿Pasa por KYC la foto de un transportista?** No esta foto: es de la cuenta, solo la ve su dueño (`/me/profile-photo/file` exige la sesión) y no aparece ante pasajeros ni empresas. La foto que los pasajeros sí ven es la de conductor (ADR-053), que ya se toma con la cámara y la revisa la empresa o VTP; la app de transporte lo explica bajo la tarjeta y enlaza a esa pantalla. Si algún día la foto de perfil se mostrara a otros, tendría que pasar por esa misma revisión.
 
 **Consecuencias.** No cambia el API. Sin probar en un teléfono real.
+
+## ADR-395 — Historial de movimientos del conductor
+
+**Contexto.** «Mis cobros» (ADR-392) solo mostraba saldos: el conductor no podía ver de dónde venía el número ni cuándo le pagamos.
+
+**Decisión.** `GET /me/earnings/history?before=&limit=` devuelve `DriverMovement[]`, del más nuevo al más viejo, sin tabla nueva: asientos del libro (`settlement_entries` con `payee = driver`, por el conductor del viaje o de la carrera) y pagos (`payouts` del conductor sin anular; `to_operator` es un pago recibido, `from_operator` una comisión pagada). La paginación sigue la de los demás historiales (`before` = fecha del último ítem, `limit` hasta 100, 30 por defecto). Cada fuente se consulta con `limit` y se mezcla, así que una página es correcta aunque una fuente tenga muchos más. La app lo muestra como «Movimientos» con «Ver más».
+
+**Consecuencias.** Dos asientos con el mismo instante exacto pueden quedar fuera de una página al paginar por `before` (mismo límite que los demás historiales). Los pagos anulados no aparecen. No hay detalle por viaje (ruta, hora): solo el código de reserva.

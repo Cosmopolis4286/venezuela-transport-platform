@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import type {
   AuthResponse,
   DriverEarnings,
+  DriverMovement,
   DriverPayoutRun,
   IndependentCommission,
   IndependentLine,
@@ -369,6 +370,31 @@ describe.runIf(expectDatabase)('Independent commission and payouts (e2e)', () =>
       expect((await earnings()).balances[0]).toMatchObject({ pending: '0.00', balance: '0.00' });
       await app.get(NotificationsService).settled();
       expect(await heard('payout_sent')).toBe(1);
+
+      // --- The history lists what moved the balance, newest first, and pages back.
+      const history = async (query = '') =>
+        (
+          await http()
+            .get(`/api/v1/me/earnings/history${query}`)
+            .set('Authorization', driver.auth)
+            .expect(200)
+        ).body as DriverMovement[];
+      const all = await history();
+      expect(all.length).toBeGreaterThanOrEqual(3);
+      expect([...all].sort((x, y) => y.at.localeCompare(x.at))).toEqual(all);
+      expect(all.find((m) => m.kind === 'payout')).toMatchObject({
+        amount: '45.00',
+        reference: 'REF-987',
+        status: 'sent',
+      });
+      expect(all.some((m) => m.kind === 'ride')).toBe(true);
+      const firstPage = await history('?limit=1');
+      expect(firstPage).toEqual([all[0]]);
+      expect(await history(`?limit=1&before=${encodeURIComponent(all[0]!.at)}`)).toEqual([all[1]]);
+      await http()
+        .get('/api/v1/me/earnings/history?limit=500')
+        .set('Authorization', driver.auth)
+        .expect(400);
     },
   );
 });
