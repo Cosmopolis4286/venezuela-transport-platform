@@ -107,6 +107,9 @@ export default function Home() {
   const noApplication = application.error?.code === 'NOT_FOUND';
   const refreshing =
     organizations.loading || invitations.loading || application.loading || driving.loading;
+  const orderedDriving = (driving.data ?? [])
+    .slice()
+    .sort((a, b) => Date.parse(a.departsAt) - Date.parse(b.departsAt));
 
   return (
     <Screen
@@ -201,8 +204,8 @@ export default function Home() {
             <LoadError onRetry={driving.reload} loading={driving.loading}>
               {driving.error.userMessage}
             </LoadError>
-          ) : driving.data?.length ? (
-            driving.data.map((trip, index) => (
+          ) : orderedDriving.length ? (
+            orderedDriving.map((trip, index) => (
               <Card key={trip.id}>
                 {index === 0 ? <Badge label={t.home.nextTrip} tone="success" /> : null}
                 <Row>
