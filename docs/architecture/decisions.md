@@ -4972,3 +4972,13 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** (1) Las ruedas de carga de pantalla o de lista pasan a `SkeletonList` (2 o 3 tarjetas, anunciado como «Cargando» a los lectores de pantalla). Quedan las ruedas pequeñas dentro de un botón o de una fila que está trabajando. (2) Vibración de éxito en: pasajeros, al apartar los puestos y al avisar un pago; transportistas, al publicar una salida, al marcar «Llegué» a una parada y al marcar la salida o la llegada del viaje. La app de pasajeros tiene su propio `feedback` (igual al de transportistas); nunca falla si el teléfono no vibra.
 
 **Consecuencias.** Sin cambios de comportamiento ni de textos. Sin probar en teléfono: hay que revisar que la vibración no moleste y que el esqueleto no parpadee en conexiones rápidas.
+
+## ADR-394 — Foto de perfil que sí sube, y «Mi cuenta» con la foto al frente
+
+**Contexto.** Cambiar la foto de perfil fallaba en los teléfonos. Las dos apps pedían permiso a la galería (`requestMediaLibraryPermissionsAsync`) antes de abrir el selector, pero la app de transporte declaraba `photosPermission: false` y Android 13 o superior ya no concede ese permiso: se mostraba «Permite el acceso a tus fotos» y nunca se abría el selector. Además la tarjeta estaba duplicada en cada app, con textos fijos en español y usaba la API `manipulateAsync` ya en desuso.
+
+**Decisión.** Una sola `ProfilePhotoCard` en `@vtp/mobile-core`: abre directo el selector del sistema (no necesita permiso para elegir una foto), la ajusta con el mismo reductor que las demás fotos (`prepareEvidencePhoto`, JPEG liviano) y la sube a `PUT /me/profile-photo`. Muestra la foto grande con el nombre debajo (toque para cambiarla), avisa si se subió o no, y si la imagen no carga vuelve a las iniciales. Textos en es/en/pt-BR (`core.profilePhoto`). «Mi cuenta» abre con esta tarjeta en lugar de las iniciales más una tarjeta aparte.
+
+**¿Pasa por KYC la foto de un transportista?** No esta foto: es de la cuenta, solo la ve su dueño (`/me/profile-photo/file` exige la sesión) y no aparece ante pasajeros ni empresas. La foto que los pasajeros sí ven es la de conductor (ADR-053), que ya se toma con la cámara y la revisa la empresa o VTP; la app de transporte lo explica bajo la tarjeta y enlaza a esa pantalla. Si algún día la foto de perfil se mostrara a otros, tendría que pasar por esa misma revisión.
+
+**Consecuencias.** No cambia el API. Sin probar en un teléfono real.

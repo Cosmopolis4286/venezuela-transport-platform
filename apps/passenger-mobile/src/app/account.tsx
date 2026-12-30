@@ -12,7 +12,7 @@ import {
   ListGroup,
   ListItem,
   Notice,
-  Row,
+  ProfilePhotoCard,
   Screen,
   SectionLabel,
   Subheading,
@@ -23,47 +23,16 @@ import {
   TwoStep,
   useApi,
   useAuth,
-  useColors,
   useCurrentUser,
   userMessage,
   VerifyPhone,
-  Text,
 } from '@vtp/mobile-core';
 import type { OrganizationMembershipSummary } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { TicketLockToggle } from '@/components/ticket-lock-toggle';
-import { ProfilePhotoCard } from '@/components/profile-photo-card';
 import { useT } from '@/i18n/use-t';
-
-/** The person's initials in a teal circle: the photo card below is the real picture. */
-function Initials({ name }: { name: string }) {
-  const colors = useColors();
-  const letters = name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join('');
-  return (
-    <View
-      style={{
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.primary,
-      }}
-    >
-      <Text style={{ color: colors.primaryText, fontSize: 24, fontWeight: '800' }}>
-        {letters || '?'}
-      </Text>
-    </View>
-  );
-}
 
 export default function Account() {
   const user = useCurrentUser();
@@ -81,15 +50,8 @@ export default function Account() {
 
   return (
     <Screen>
-      <Row>
-        <Initials name={name || (user.email ?? '')} />
-        <View style={{ flex: 1 }}>
-          <Heading>{name || t.account.hello(null)}</Heading>
-          <Body muted>{t.account.yourAccount}</Body>
-        </View>
-      </Row>
+      <ProfilePhotoCard name={name || t.account.hello(null)} subtitle={user.email ?? user.phone} />
       <TermsPrompt />
-      <ProfilePhotoCard />
       <SectionLabel>{t.account.contact}</SectionLabel>
       <ListGroup>
         {user.email ? (

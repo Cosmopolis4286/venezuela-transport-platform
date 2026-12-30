@@ -483,6 +483,10 @@ En **Mi cuenta** hay cuatro secciones:
 
 En **Mi cuenta → Datos personales** ves tu nombre y apellido, pero no se pueden cambiar: aparecen en tus boletos y en los documentos de la plataforma. Si tienen un error, escribe a soporte desde **Ayuda**; el equipo lo corrige. Solo si tu cuenta nació sin nombre (por ejemplo, con un código al teléfono) puedes escribirlo una vez.
 
+## Tu foto de perfil en la app
+
+En **Mi cuenta** de la app, tu foto va arriba con tu nombre. Toca la foto (o **Elegir foto** / **Cambiar foto**) y escoge una de tus fotos: no hace falta dar permiso a toda la galería. La app la reduce y la sube; verás «Foto actualizada» o, si no hubo señal, un aviso para reintentar. **Quitar foto** vuelve a las iniciales. Solo tú ves esa foto; se comparte entre el portal y las apps de VTP.
+
 ## Seguridad, avisos y privacidad en la web
 
 Cada pestaña de **Mi cuenta** abre con un resumen. **Seguridad** muestra tu nivel de protección (contraseña, correo y teléfono verificados) y los dispositivos con sesión abierta. **Avisos** cuenta cuántos grupos recibes en el teléfono y por correo, y te deja fijar **horas de silencio** (el teléfono recibe los avisos sin sonido en ese horario). **Privacidad** muestra los Términos aceptados, los datos de tu perfil y, aparte, cómo borrar la cuenta.
