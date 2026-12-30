@@ -629,7 +629,7 @@ async function JourneyCard({
                 )}
               </p>
             ) : null}
-            {leg.operationalStatus === 'confirmed' ? (
+            {!leg.serviceNotice && leg.operationalStatus === 'confirmed' ? (
               <Link
                 href={`${bookBase}?${new URLSearchParams({
                   scheduleId: leg.scheduleId,
