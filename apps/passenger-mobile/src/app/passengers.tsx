@@ -451,9 +451,7 @@ export default function PassengersScreen() {
       ) : null}
       <Card>
         {/* Paid with a pack: no fares and no service fee to show. */}
-        {pack ? (
-          <Body>{t.passengers.bookWithPack}</Body>
-        ) : (
+        {pack ? null : (
           <PriceBreakdown
             label={t.passengers.total}
             fares={fares}
