@@ -35,6 +35,7 @@ export { prepareEvidencePhoto } from './media/evidence-photo';
 export { EVIDENCE_MAX_BYTES, isTransientUploadError, sendWithRetries } from './media/photo-fit';
 export { Notice, ToastProvider, useToast, type ToastTone } from './ui/toast';
 export { AuthImage } from './ui/auth-image';
+export { ProfilePhotoCard } from './ui/profile-photo-card';
 export { useColors, useHeaderOptions, useShadow, spacing, type Palette } from './ui/theme';
 export { RegisterScreen } from './screens/register-screen';
 export { SignInScreen } from './screens/sign-in-screen';

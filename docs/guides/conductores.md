@@ -380,3 +380,7 @@ Si tienes el rol **Conductor** de una empresa (o conduces con VTP), al iniciar s
 ### Cambiar de teléfono
 
 La app reconoce tu teléfono sin que hagas nada. Si abordas pasajeros desde otro teléfono (por ejemplo, el tuyo se dañó), los abordajes valen igual, pero tu empresa los verá como "Teléfono sin aprobar" hasta que apruebe el nuevo. Avísale para que lo haga.
+
+## Tu foto de perfil y tu foto de conductor
+
+En el inicio de la app, tu **foto de perfil** va arriba con tu nombre: toca para elegir otra de tu galería (sin permisos especiales) o **Quitar foto**. Es solo tuya y nadie más la ve. La foto que **ven tus pasajeros** es otra: la de conductor, que te tomas con la cámara y revisa tu empresa o VTP antes de mostrarse; el botón bajo la tarjeta te lleva a esa pantalla.

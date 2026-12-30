@@ -281,7 +281,7 @@ export interface DriverEarnings {
   commission: IndependentCommission | null;
 }
 
-/** What a line of the driver's history is (ADR-394). */
+/** What a line of the driver's history is (ADR-395). */
 export const DRIVER_MOVEMENT_KINDS = [
   'trip',
   'ride',

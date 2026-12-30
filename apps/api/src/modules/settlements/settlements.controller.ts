@@ -400,7 +400,7 @@ export class DriverEarningsController {
     return this.settlements.driverEarnings(auth.user.id);
   }
 
-  /** What moved the balance, newest first; page back with `before` (ADR-394). */
+  /** What moved the balance, newest first; page back with `before` (ADR-395). */
   @Get('earnings/history')
   history(
     @CurrentAuth() auth: Authenticated,
