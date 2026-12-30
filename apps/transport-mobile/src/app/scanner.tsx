@@ -61,6 +61,10 @@ export default function ScannerScreen() {
     can?: string;
   }>();
   const allowed = new Set((can ?? '').split(',').filter(Boolean));
+  const canRead =
+    allowed.has('tickets.validate') ||
+    allowed.has('credentials.verify') ||
+    allowed.has('vehicles.verify');
   const { api } = useAuth();
   const colors = useColors();
   const [permission, requestPermission] = useCameraPermissions();
@@ -155,7 +159,12 @@ export default function ScannerScreen() {
             Sirve para boletos, credenciales del personal y pegatinas de vehículos
             {allowed.size ? '' : ' (no tienes permisos de lectura aquí)'}.
           </Body>
-          {!permission ? null : permission.granted ? (
+          {!canRead ? (
+            <Card>
+              <Body>No tienes permisos para validar boletos ni verificar credenciales o vehículos.</Body>
+              <Body muted>Solicita al administrador de tu organización el acceso que corresponda a tus funciones.</Body>
+            </Card>
+          ) : !permission ? null : permission.granted ? (
             <View
               style={{
                 height: 320,
