@@ -25,7 +25,7 @@ test('searching trips from the portal keeps the person inside it', async ({ page
   await expect(page.getByRole('link', { name: 'Reservar', exact: true }).first()).toBeVisible();
   await expect(page.getByRole('search')).toHaveAttribute('action', '/portal/search');
 
-  // The trip planner is also part of the portal and its confirmed bus legs book in the portal.
+  // The trip planner is also part of the portal and preserves the departure's operational state.
   await page.goto(
     `/portal/search/plan?from=${s.originId}&to=${s.destinationId}&date=${s.serviceDate}`,
   );
