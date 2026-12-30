@@ -35,7 +35,7 @@ import {
   type PaymentMethod,
   type DriverPayoutAccount,
 } from '@vtp/shared-types';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import { RefreshControl, Share, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
@@ -227,11 +227,13 @@ function Movements() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useRefreshOnFocus(() => {
+  const { reload } = first;
+  const refresh = useCallback(() => {
     setMore([]);
     setDone(false);
-    return first.reload();
-  });
+    return reload();
+  }, [reload]);
+  useRefreshOnFocus(refresh);
   const items = [...(first.data ?? []), ...more];
   const intl = INTL_LOCALES[locale];
 
@@ -367,6 +369,11 @@ export default function EarningsScreen() {
   const earnings = useApi<DriverEarnings>('/me/earnings');
   const { reload } = earnings;
   useRefreshOnFocus(reload);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const pullToRefresh = () => {
+    setRefreshKey((n) => n + 1);
+    return reload();
+  };
   // What the driver is typing; until then, the saved account (or an empty form).
   const [draft, setDraft] = useState<DriverPayoutAccount | null>(null);
   const [editing, setEditing] = useState(false);
@@ -421,7 +428,9 @@ export default function EarningsScreen() {
   const shownReceipts = allReceipts ? (receipts.data ?? []) : (receipts.data ?? []).slice(0, 3);
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={earnings.loading} onRefresh={reload} />}>
+    <Screen
+      refreshControl={<RefreshControl refreshing={earnings.loading} onRefresh={pullToRefresh} />}
+    >
       <PageTitle title={t.earnings.title} />
       {earnings.error ? (
         <LoadError onRetry={earnings.reload} loading={earnings.loading}>
@@ -642,7 +651,8 @@ export default function EarningsScreen() {
       )}
       {!showForm ? <Notice message={message} /> : null}
 
-      <Movements />
+      {/* A new key remounts it, so pulling down to refresh reloads the first page too. */}
+      <Movements key={refreshKey} />
 
       {receipts.data?.length ? (
         <>
