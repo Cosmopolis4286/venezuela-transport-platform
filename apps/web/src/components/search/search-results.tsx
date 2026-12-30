@@ -183,7 +183,9 @@ export async function SearchResults({
                 </Link>
                 {' · '}
                 <Link
-                  href={`${embedded ? '/portal/search/plan' : `/${localeSegment(locale)}/buscar/plan`}?${new URLSearchParams({ from, to, date })}`}
+                  href={`${
+                    embedded ? '/portal/search/plan' : `/${localeSegment(locale)}/buscar/plan`
+                  }?${new URLSearchParams({ from, to, date })}`}
                   className="font-medium text-primary underline-offset-2 hover:underline"
                 >
                   {t.plan.open}
