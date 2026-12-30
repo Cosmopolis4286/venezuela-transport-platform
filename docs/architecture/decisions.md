@@ -4990,3 +4990,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `GET /me/earnings/history?before=&limit=` devuelve `DriverMovement[]`, del más nuevo al más viejo, sin tabla nueva: asientos del libro (`settlement_entries` con `payee = driver`, por el conductor del viaje o de la carrera) y pagos (`payouts` del conductor sin anular; `to_operator` es un pago recibido, `from_operator` una comisión pagada). La paginación sigue la de los demás historiales (`before` = fecha del último ítem, `limit` hasta 100, 30 por defecto). Cada fuente se consulta con `limit` y se mezcla, así que una página es correcta aunque una fuente tenga muchos más. La app lo muestra como «Movimientos» con «Ver más».
 
 **Consecuencias.** Dos asientos con el mismo instante exacto pueden quedar fuera de una página al paginar por `before` (mismo límite que los demás historiales). Los pagos anulados no aparecen. No hay detalle por viaje (ruta, hora): solo el código de reserva.
+
+## ADR-396 — «Salidas del día»: una acción principal y el resto en «Más acciones»
+
+**Contexto.** En la app de transportistas (despacho), cada salida del día mostraba cinco botones del mismo peso seguidos: asignar o cambiar vehículo y conductor, mover pasajeros, cancelar la salida, sin servicio y avisar retraso. Con varias salidas la pantalla era una pared de botones, y «Cancelar salida» (irreversible) quedaba a la misma altura que las acciones del día a día, a un toque de equivocarse.
+
+**Decisión.** Cada salida tiene dos botones: **Asignar** (principal si aún falta vehículo o conductor; **Cambiar**, secundario, si ya los tiene) y **Más acciones**, que abre una lista con _Mover pasajeros_, _Avisar retraso_ (si el viaje ya existe), _Sin servicio_ (en ámbar) y _Cancelar salida_ (en rojo, al final). Al elegir una, la lista se cierra y se abre el mismo panel de antes, con sus confirmaciones.
+
+**Consecuencias.** Sin cambios de comportamiento: los paneles, los permisos y las confirmaciones son los mismos. Hay un toque más para las acciones menos frecuentes. Texto nuevo «Más acciones» en español, inglés y portugués. Sin probar en teléfono.
