@@ -233,7 +233,9 @@ function PlanCard({
               {leg.departure.serviceNotice ||
               leg.departure.operationalStatus !== 'confirmed' ? null : (
                 <Link
-                  href={`${portal ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`}?${new URLSearchParams({
+                  href={`${
+                    portal ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`
+                  }?${new URLSearchParams({
                     scheduleId: leg.departure.scheduleId,
                     date: leg.departure.serviceDate,
                     from: leg.departure.from.id,
