@@ -9,4 +9,11 @@ describe('balanceText', () => {
     expect(owes.tone).toBe('warning');
     expect(balanceText({ balance: '0.00', currency: 'VES' }).tone).toBe('neutral');
   });
+
+  it('speaks the language asked for', () => {
+    expect(balanceText({ balance: '120.50', currency: 'USD' }, 'en').text).toContain('owes you');
+    expect(balanceText({ balance: '-15.00', currency: 'USD' }, 'pt-BR').text).toContain(
+      'Você deve à VTP',
+    );
+  });
 });

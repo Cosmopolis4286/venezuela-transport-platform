@@ -1,5 +1,4 @@
 import {
-  PAYOUT_METHOD_LABELS,
   formatMoney,
   formatPaymentAmount,
   type OrganizationSettlement,
@@ -23,6 +22,7 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { RefreshControl } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { balanceText } from '@/lib/finances';
 import { SavedAt } from '@/lib/saved-at';
 import { confirmSensitive } from '@/lib/sensitive-access';
@@ -33,6 +33,7 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
  * payouts it received and the refunds waiting for it. Payouts and refunds are done in the portal.
  */
 export default function Finances() {
+  const { t, locale } = useT();
   const { organizationId, name, manage } = useLocalSearchParams<{
     organizationId: string;
     name: string;
@@ -42,14 +43,12 @@ export default function Finances() {
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>('checking');
   const check = async () => {
     setAccess('checking');
-    setAccess(
-      (await confirmSensitive('Confirma que eres tú para ver los cobros')) ? 'ok' : 'denied',
-    );
+    setAccess((await confirmSensitive(t.finances.confirm)) ? 'ok' : 'denied');
   };
   useEffect(() => {
-    void confirmSensitive('Confirma que eres tú para ver los cobros').then((ok) =>
-      setAccess(ok ? 'ok' : 'denied'),
-    );
+    void confirmSensitive(t.finances.confirm).then((ok) => setAccess(ok ? 'ok' : 'denied'));
+    // Asked once when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const open = access === 'ok' && !!organizationId;
   const base = `/organizations/${organizationId}`;
@@ -67,13 +66,11 @@ export default function Finances() {
   if (access !== 'ok') {
     return (
       <Screen>
-        <PageTitle title="Cobros" subtitle={name} />
-        <Body muted>
-          {access === 'checking'
-            ? 'Confirmando…'
-            : 'Para ver los cobros confirma con tu huella, tu cara o el PIN del teléfono.'}
-        </Body>
-        {access === 'denied' ? <Button title="Confirmar" onPress={() => void check()} /> : null}
+        <PageTitle title={t.finances.title} subtitle={name} />
+        <Body muted>{access === 'checking' ? t.finances.checking : t.finances.denied}</Body>
+        {access === 'denied' ? (
+          <Button title={t.finances.confirmButton} onPress={() => void check()} />
+        ) : null}
       </Screen>
     );
   }
@@ -86,7 +83,7 @@ export default function Finances() {
         <RefreshControl refreshing={settlement.loading} onRefresh={() => void reloadAll()} />
       }
     >
-      <PageTitle title="Cobros" subtitle={name} />
+      <PageTitle title={t.finances.title} subtitle={name} />
       {settlement.savedAt ? <SavedAt savedAt={settlement.savedAt} /> : null}
       {settlement.error && !settlement.data ? (
         <LoadError onRetry={settlement.reload} loading={settlement.loading}>
@@ -94,70 +91,76 @@ export default function Finances() {
         </LoadError>
       ) : null}
 
-      <Subheading>Saldo con VTP</Subheading>
+      <Subheading>{t.finances.balance}</Subheading>
       {settlement.data?.balances.length ? (
         settlement.data.balances.map((b) => {
-          const state = balanceText(b);
+          const state = balanceText(b, locale);
           return (
             <Card key={b.currency}>
               <Row>
-                <Body>{b.currency === 'USD' ? 'Dólares' : 'Bolívares'}</Body>
+                <Body>{b.currency === 'USD' ? t.finances.dollars : t.finances.bolivars}</Body>
                 <Badge label={state.text} tone={state.tone} />
               </Row>
-              <Heading>{formatMoney(b.earned, b.currency)}</Heading>
-              <Body muted>Te corresponde</Body>
-              <Body muted>Ventas: {formatMoney(b.gross, b.currency)}</Body>
-              <Body muted>Comisión: {formatMoney(b.commission, b.currency)}</Body>
-              <Body muted>Cobrado por ti: {formatMoney(b.collected, b.currency)}</Body>
-              <Body muted>Pagado por VTP: {formatMoney(b.paidOut, b.currency)}</Body>
+              <Heading>{formatMoney(b.earned, b.currency, locale)}</Heading>
+              <Body muted>{t.finances.owed}</Body>
+              <Body muted>{t.finances.sales(formatMoney(b.gross, b.currency, locale))}</Body>
+              <Body muted>
+                {t.finances.commission(formatMoney(b.commission, b.currency, locale))}
+              </Body>
+              <Body muted>
+                {t.finances.collected(formatMoney(b.collected, b.currency, locale))}
+              </Body>
+              <Body muted>{t.finances.paidOut(formatMoney(b.paidOut, b.currency, locale))}</Body>
             </Card>
           );
         })
       ) : settlement.data ? (
-        <Body muted>Todavía no hay ventas.</Body>
+        <Body muted>{t.finances.noSales}</Body>
       ) : null}
 
-      <Subheading>Pagos recibidos</Subheading>
+      <Subheading>{t.finances.payouts}</Subheading>
       {sent?.length ? (
         sent.map((p) => (
           <Card key={p.id}>
             <Row>
-              <Body>{formatMoney(p.amount, p.currency)}</Body>
+              <Body>{formatMoney(p.amount, p.currency, locale)}</Body>
               <Badge
-                label={p.status === 'pending' ? 'Por enviar' : 'Enviado'}
+                label={p.status === 'pending' ? t.finances.toSend : t.finances.sent}
                 tone={p.status === 'pending' ? 'warning' : 'success'}
               />
             </Row>
             <Body muted>
-              {formatDate(p.createdAt)} · {PAYOUT_METHOD_LABELS[p.method]}
+              {formatDate(p.createdAt, locale)} · {t.payoutMethod[p.method]}
               {p.driver ? ` · ${p.driver.name}` : ''}
             </Body>
-            {p.reference ? <Body muted>Operación {p.reference}</Body> : null}
+            {p.reference ? <Body muted>{t.finances.operation(p.reference)}</Body> : null}
           </Card>
         ))
       ) : payouts.data ? (
-        <Body muted>Aún no hay pagos.</Body>
+        <Body muted>{t.finances.noPayouts}</Body>
       ) : null}
 
       {manage === '1' ? (
         <>
-          <Subheading>Devoluciones por hacer</Subheading>
+          <Subheading>{t.finances.refunds}</Subheading>
           {refunds.data?.length ? (
             refunds.data.map((r) => (
               <Card key={r.paymentId}>
                 <Row>
                   <Body>{r.bookingCode}</Body>
-                  <Body>{formatPaymentAmount(r.refundAmount, r.currency)}</Body>
+                  <Body>{formatPaymentAmount(r.refundAmount, r.currency, locale)}</Body>
                 </Row>
-                <Body muted>{r.payer.name ?? r.payer.email ?? r.payer.phone ?? 'Pasajero'}</Body>
+                <Body muted>
+                  {r.payer.name ?? r.payer.email ?? r.payer.phone ?? t.finances.passenger}
+                </Body>
               </Card>
             ))
           ) : refunds.data ? (
-            <Body muted>No hay devoluciones pendientes.</Body>
+            <Body muted>{t.finances.noRefunds}</Body>
           ) : null}
         </>
       ) : null}
-      <Body muted>Los pagos y las devoluciones se registran en el portal web.</Body>
+      <Body muted>{t.finances.portalNote}</Body>
     </Screen>
   );
 }

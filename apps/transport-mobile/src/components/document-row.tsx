@@ -1,6 +1,4 @@
 import {
-  DOCUMENT_KIND_LABELS,
-  DOCUMENT_REVIEW_STATUS_LABELS,
   type ApplicationDocument,
   type DocumentKind,
   type DocumentRenewal,
@@ -21,6 +19,7 @@ import {
   userMessage,
 } from '@vtp/mobile-core';
 import { useState } from 'react';
+import { useT } from '@/i18n/use-t';
 import { captureDocument, documentForm, pickDocument, type UploadAsset } from '@/lib/upload';
 import { isDateBetween } from '@/lib/validation';
 
@@ -47,6 +46,7 @@ export function DocumentRow({
   onUploaded: (application: ProviderApplication) => void;
 }) {
   const { api } = useAuth();
+  const { t, locale } = useT();
   const [expiresOn, setExpiresOn] = useState(renewable ? '' : (document?.expiresOn ?? ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function DocumentRow({
     if (source === 'camera') {
       const taken = await captureDocument();
       if (taken.status === 'denied') {
-        setError('Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.');
+        setError(t.application.noCamera);
         return;
       }
       asset = taken.status === 'photo' ? taken.asset : null;
@@ -82,8 +82,8 @@ export function DocumentRow({
       setError(
         e instanceof ApiError && e.code === 'VALIDATION_FAILED'
           ? renewable
-            ? 'No pudimos aceptar el archivo. Sube una foto (JPG o PNG) o un PDF legible, con la fecha de vencimiento de la copia nueva (futura).'
-            : 'No pudimos aceptar el archivo. Sube una foto (JPG o PNG) o un PDF legible; la fecha de vencimiento, si la indicas, debe ser futura.'
+            ? t.application.fileRejectedRenewal
+            : t.application.fileRejected
           : userMessage(e),
       );
     } finally {
@@ -93,18 +93,20 @@ export function DocumentRow({
 
   return (
     <Card>
-      <Body>{DOCUMENT_KIND_LABELS[kind]}</Body>
+      <Body>{t.application.docKind[kind]}</Body>
       {document ? (
         <>
           <Row>
             <Badge
-              label={DOCUMENT_REVIEW_STATUS_LABELS[document.status]}
+              label={t.application.docReview[document.status]}
               tone={statusTone(document.status)}
             />
             <Body muted>{document.fileName}</Body>
           </Row>
           {document.expiresOn ? (
-            <Body muted>Vence el {formatDate(`${document.expiresOn}T12:00:00Z`)}</Body>
+            <Body muted>
+              {t.application.expiresOn(formatDate(`${document.expiresOn}T12:00:00Z`, locale))}
+            </Body>
           ) : null}
           {document.rejectionReason ? (
             <Banner tone="error">{document.rejectionReason}</Banner>
@@ -112,40 +114,37 @@ export function DocumentRow({
           {expiry && !renewal ? (
             <Banner tone={expiry.expired ? 'error' : 'warning'}>
               {expiry.expired
-                ? `Venció. ${kind === 'liability_insurance' ? 'Tu vehículo no puede tomar viajes' : 'No puedes conectarte'} hasta que aprobemos la copia nueva.`
-                : 'Vence pronto: sube la copia nueva antes de esa fecha para no dejar de recibir viajes.'}
+                ? t.application.expiredBlocked(kind === 'liability_insurance')
+                : t.application.expiresSoon}
             </Banner>
           ) : null}
         </>
       ) : (
-        <Badge label="Falta" tone="warning" />
+        <Badge label={t.application.absent} tone="warning" />
       )}
       {renewal?.status === 'pending' ? (
         <Banner tone="info">
-          Copia nueva en revisión (vence el {formatDate(`${renewal.expiresOn}T12:00:00Z`)}). Te
-          avisamos cuando la aprobemos.
+          {t.application.renewalPending(formatDate(`${renewal.expiresOn}T12:00:00Z`, locale))}
         </Banner>
       ) : null}
       {renewal?.status === 'rejected' ? (
-        <Banner tone="error">
-          No aprobamos la copia nueva: {renewal.rejectionReason ?? 'no es válida'}. Sube otra.
-        </Banner>
+        <Banner tone="error">{t.application.renewalRejected(renewal.rejectionReason)}</Banner>
       ) : null}
       {renewable ? (
         <>
           <Field
-            label="Vencimiento de la copia nueva"
-            placeholder="AAAA-MM-DD"
+            label={t.application.renewalExpiry}
+            placeholder={t.application.datePlaceholder}
             mask="date"
             value={expiresOn}
             onChangeText={setExpiresOn}
-            error={invalidDate ? 'Escribe una fecha real, como 2027-05-30.' : undefined}
+            error={invalidDate ? t.application.badDate : undefined}
           />
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button
             variant={expiry ? 'primary' : 'secondary'}
             title={
-              renewal?.status === 'pending' ? 'Reemplazar la copia nueva' : 'Renovar documento'
+              renewal?.status === 'pending' ? t.application.replaceRenewal : t.application.renew
             }
             loading={busy}
             disabled={!isDateBetween(expiresOn, '2000-01-01', '2100-12-31')}
@@ -156,24 +155,24 @@ export function DocumentRow({
       {editable ? (
         <>
           <Field
-            label="Fecha de vencimiento (opcional)"
-            placeholder="AAAA-MM-DD"
+            label={t.application.expiryOptional}
+            placeholder={t.application.datePlaceholder}
             mask="date"
             value={expiresOn}
             onChangeText={setExpiresOn}
-            error={invalidDate ? 'Escribe una fecha real, como 2027-05-30.' : undefined}
+            error={invalidDate ? t.application.badDate : undefined}
           />
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button
             variant={document ? 'secondary' : 'primary'}
-            title={document ? 'Reemplazar archivo' : 'Subir foto o PDF'}
+            title={document ? t.application.replaceFile : t.application.uploadFile}
             loading={busy}
             disabled={invalidDate}
             onPress={() => void upload()}
           />
           <Button
             variant="link"
-            title="Tomar foto con la cámara"
+            title={t.application.takePhoto}
             disabled={invalidDate || busy}
             onPress={() => void upload('camera')}
           />

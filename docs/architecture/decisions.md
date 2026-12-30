@@ -4998,3 +4998,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Cada salida tiene dos botones: **Asignar** (principal si aún falta vehículo o conductor; **Cambiar**, secundario, si ya los tiene) y **Más acciones**, que abre una lista con _Mover pasajeros_, _Avisar retraso_ (si el viaje ya existe), _Sin servicio_ (en ámbar) y _Cancelar salida_ (en rojo, al final). Al elegir una, la lista se cierra y se abre el mismo panel de antes, con sus confirmaciones.
 
 **Consecuencias.** Sin cambios de comportamiento: los paneles, los permisos y las confirmaciones son los mismos. Hay un toque más para las acciones menos frecuentes. Texto nuevo «Más acciones» en español, inglés y portugués. Sin probar en teléfono.
+
+## ADR-397 — App de transportistas: tanda 13 de traducciones (solicitud y cobros)
+
+**Contexto.** Quedaban en español la solicitud de conductor (`application`: datos, documentos, avance, plazos), sus componentes `DocumentRow` y `ExceptionsCard`, y «Cobros» (`finances`).
+
+**Decisión.** Bloques `application` y `finances` en el diccionario de la app (es, en, pt-BR); las etiquetas de tipo de documento, estado de revisión y tipo de documento de identidad salen del diccionario y no de `@vtp/shared-types` (que sigue en español para el portal). Las fechas y los montos usan el idioma de la app y las Condiciones para Conductores Independientes se abren en ese idioma. `balanceText` recibe el idioma (con prueba). Los motivos de rechazo y las notas de revisión los escribe el equipo y se muestran tal cual.
+
+**Consecuencias.** Quedan en español el escáner (`scanner`) y unos componentes pequeños (`advance-card`, `driver-level-card`, `driver-summary-card`, `trip-timeline`, `trip-closing-card`), por eso `autoLocale="es"` se mantiene. Traducciones en/pt-BR sin revisión de hablantes nativos.
