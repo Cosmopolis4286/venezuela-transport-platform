@@ -1,4 +1,4 @@
-import { DOCUMENT_KIND_LABELS, type DocumentException } from '@vtp/shared-types';
+import { type DocumentException } from '@vtp/shared-types';
 import {
   ApiError,
   Banner,
@@ -10,6 +10,7 @@ import {
   userMessage,
 } from '@vtp/mobile-core';
 import { useState } from 'react';
+import { useT } from '@/i18n/use-t';
 
 /**
  * A document the platform let the driver present late (ADR-072). The driver confirms the
@@ -24,6 +25,7 @@ export function ExceptionsCard({
   onChange: (next: DocumentException[]) => void;
 }) {
   const { api } = useAuth();
+  const { t } = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const shown = exceptions.filter((e) => e.state !== 'revoked' && e.state !== 'resolved');
@@ -39,7 +41,7 @@ export function ExceptionsCard({
         }),
       );
     } catch (e) {
-      setError(e instanceof ApiError ? userMessage(e) : 'No pudimos guardar tu confirmación.');
+      setError(e instanceof ApiError ? userMessage(e) : t.application.exceptionSaveFailed);
     } finally {
       setBusy(null);
     }
@@ -48,50 +50,36 @@ export function ExceptionsCard({
   return (
     <>
       {shown.map((exception) => {
-        const name = DOCUMENT_KIND_LABELS[exception.kind];
+        const name = t.application.docKind[exception.kind];
         if (exception.state === 'expired') {
           return (
             <Banner key={exception.id} tone="error">
-              Venció el plazo para presentar: {name}. Mientras no la subas y la aprobemos, no puedes
-              recibir viajes{exception.kind === 'liability_insurance' ? ' ni tu vehículo' : ''}.
+              {t.application.exceptionExpired(name, exception.kind === 'liability_insurance')}
             </Banner>
           );
         }
         return (
           <Card key={exception.id}>
-            <Subheading>Plazo para presentar un documento</Subheading>
-            <Body>
-              {name}: puedes trabajar sin ella hasta el {exception.expiresOn}. Súbela antes de esa
-              fecha; no se prorroga.
-            </Body>
+            <Subheading>{t.application.exceptionTitle}</Subheading>
+            <Body>{t.application.exceptionBody(name, exception.expiresOn)}</Body>
             {exception.state === 'pending' ? (
               <>
-                <Body muted>Para que el plazo cuente, lee y acepta:</Body>
-                <Body muted>
-                  • Conduzco bajo mi propia responsabilidad. VTP no es mi empleador ni mi
-                  aseguradora y no cubre daños ni lesiones.
-                </Body>
-                <Body muted>
-                  • Respondo yo por los daños y lesiones que cause a pasajeros y a terceros, aunque
-                  me falte este documento.
-                </Body>
+                <Body muted>{t.application.exceptionRead}</Body>
+                <Body muted>{t.application.exceptionOwnRisk}</Body>
+                <Body muted>{t.application.exceptionLiable}</Body>
                 {exception.kind === 'liability_insurance' ? (
-                  <Body muted>
-                    • Sin póliza RCV vigente, ningún seguro cubre esos daños: los pago yo.
-                  </Body>
+                  <Body muted>{t.application.exceptionNoPolicy}</Body>
                 ) : null}
-                <Body muted>
-                  • Al vencer el plazo sin el documento dejo de recibir viajes hasta presentarlo.
-                </Body>
+                <Body muted>{t.application.exceptionStop}</Body>
                 {error ? <Banner tone="error">{error}</Banner> : null}
                 <Button
-                  title="He leído y acepto"
+                  title={t.application.exceptionAccept}
                   loading={busy === exception.id}
                   onPress={() => void accept(exception.id)}
                 />
               </>
             ) : (
-              <Body muted>Ya aceptaste las condiciones de este plazo.</Body>
+              <Body muted>{t.application.exceptionAccepted}</Body>
             )}
           </Card>
         );

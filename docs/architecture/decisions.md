@@ -4990,3 +4990,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `GET /me/earnings/history?before=&limit=` devuelve `DriverMovement[]`, del más nuevo al más viejo, sin tabla nueva: asientos del libro (`settlement_entries` con `payee = driver`, por el conductor del viaje o de la carrera) y pagos (`payouts` del conductor sin anular; `to_operator` es un pago recibido, `from_operator` una comisión pagada). La paginación sigue la de los demás historiales (`before` = fecha del último ítem, `limit` hasta 100, 30 por defecto). Cada fuente se consulta con `limit` y se mezcla, así que una página es correcta aunque una fuente tenga muchos más. La app lo muestra como «Movimientos» con «Ver más».
 
 **Consecuencias.** Dos asientos con el mismo instante exacto pueden quedar fuera de una página al paginar por `before` (mismo límite que los demás historiales). Los pagos anulados no aparecen. No hay detalle por viaje (ruta, hora): solo el código de reserva.
+
+## ADR-396 — App de transportistas: tanda 13 de traducciones (solicitud y cobros)
+
+**Contexto.** Quedaban en español la solicitud de conductor (`application`: datos, documentos, avance, plazos), sus componentes `DocumentRow` y `ExceptionsCard`, y «Cobros» (`finances`).
+
+**Decisión.** Bloques `application` y `finances` en el diccionario de la app (es, en, pt-BR); las etiquetas de tipo de documento, estado de revisión y tipo de documento de identidad salen del diccionario y no de `@vtp/shared-types` (que sigue en español para el portal). Las fechas y los montos usan el idioma de la app y las Condiciones para Conductores Independientes se abren en ese idioma. `balanceText` recibe el idioma (con prueba). Los motivos de rechazo y las notas de revisión los escribe el equipo y se muestran tal cual.
+
+**Consecuencias.** Quedan en español el escáner (`scanner`) y unos componentes pequeños (`advance-card`, `driver-level-card`, `driver-summary-card`, `trip-timeline`, `trip-closing-card`), por eso `autoLocale="es"` se mantiene. Traducciones en/pt-BR sin revisión de hablantes nativos.

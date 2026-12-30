@@ -1,5 +1,4 @@
 import {
-  APPLICATION_STATUS_LABELS,
   isRenewableDocument,
   requiredDocuments,
   type ProviderApplication,
@@ -28,14 +27,13 @@ import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { DocumentRow } from '@/components/document-row';
 import { ExceptionsCard } from '@/components/exceptions-card';
+import { useT } from '@/i18n/use-t';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 const EDITABLE = new Set(['draft', 'changes_requested']);
 
-/** What they drive with VTP (ADR-039); older applications had no vehicle type. */
-const MODE_TITLE = { car: 'Conductor de VTP · Carro', motorcycle: 'Conductor de VTP · Moto' };
-
 export default function ApplicationScreen() {
+  const { t, locale } = useT();
   const { api, reload: reloadUser } = useAuth();
   const resource = useApi<ProviderApplication>('/me/application');
   const [submitting, setSubmitting] = useState(false);
@@ -72,7 +70,7 @@ export default function ApplicationScreen() {
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === 'VALIDATION_FAILED'
-          ? 'Antes de enviarla, reemplaza los documentos rechazados o vencidos.'
+          ? t.application.needsRepair
           : userMessage(e),
       );
     } finally {
@@ -93,22 +91,22 @@ export default function ApplicationScreen() {
       }
     >
       <Row>
-        <Heading>{application.mode ? MODE_TITLE[application.mode] : 'Conductor de VTP'}</Heading>
+        {/* What they drive with VTP (ADR-039); older applications had no vehicle type. */}
+        <Heading>
+          {application.mode
+            ? t.application.modeTitle(application.mode === 'motorcycle')
+            : t.application.title}
+        </Heading>
         <Badge
-          label={APPLICATION_STATUS_LABELS[application.status]}
+          label={t.applicationStatus[application.status]}
           tone={statusTone(application.status)}
         />
       </Row>
       <StatusExplanation application={application} />
       {application.expiring.some((e) => e.expired) ? (
-        <Banner tone="error">
-          Tienes documentos vencidos. Renuévalos abajo: hasta que aprobemos las copias nuevas no
-          puedes recibir viajes.
-        </Banner>
+        <Banner tone="error">{t.application.expiredAlert}</Banner>
       ) : application.expiring.length ? (
-        <Banner tone="warning">
-          Tienes documentos por vencer. Renuévalos abajo con tiempo para no dejar de recibir viajes.
-        </Banner>
+        <Banner tone="warning">{t.application.expiringAlert}</Banner>
       ) : null}
 
       {editable ? <Progress application={application} kinds={kinds} /> : null}
@@ -119,36 +117,35 @@ export default function ApplicationScreen() {
       />
 
       <Card>
-        <Subheading>Tus datos</Subheading>
+        <Subheading>{t.application.yourData}</Subheading>
         <Body>
           {application.firstName} {application.lastName}
         </Body>
         <Body muted>
-          {application.documentType}-{application.documentNumber} · nacido el{' '}
-          {formatDate(`${application.birthDate}T12:00:00Z`)}
+          {application.documentType}-{application.documentNumber} ·{' '}
+          {t.application.born(formatDate(`${application.birthDate}T12:00:00Z`, locale))}
         </Body>
         {application.city || application.state ? (
           <Body muted>{[application.city, application.state].filter(Boolean).join(', ')}</Body>
         ) : null}
         {application.vehicle ? (
           <Body muted>
-            Vehículo: {application.vehicle.make} {application.vehicle.model}{' '}
-            {application.vehicle.year} · {application.vehicle.color} · {application.vehicle.plate}
+            {t.application.vehicle(
+              `${application.vehicle.make} ${application.vehicle.model} ${application.vehicle.year} · ${application.vehicle.color} · ${application.vehicle.plate}`,
+            )}
           </Body>
         ) : null}
         {editable ? (
           <Button
             variant="secondary"
-            title="Editar datos"
+            title={t.application.editData}
             onPress={() => router.push('/application/edit')}
           />
         ) : null}
       </Card>
 
-      <Subheading>Documentos</Subheading>
-      {editable ? (
-        <Body muted>Sube una foto clara o un PDF (máximo 10 MB) de cada documento.</Body>
-      ) : null}
+      <Subheading>{t.application.documents}</Subheading>
+      {editable ? <Body muted>{t.application.uploadHint}</Body> : null}
       {kinds.map((kind) => (
         <DocumentRow
           key={`${kind}-${application.documents.find((d) => d.kind === kind)?.id ?? 'none'}`}
@@ -167,12 +164,10 @@ export default function ApplicationScreen() {
         <>
           {error ? <Banner tone="error">{error}</Banner> : null}
           {application.missingDocuments.length ? (
-            <Body muted>
-              Faltan {application.missingDocuments.length} documento(s) para poder enviarla.
-            </Body>
+            <Body muted>{t.application.missing(application.missingDocuments.length)}</Body>
           ) : null}
           <Button
-            title="Enviar a revisión"
+            title={t.application.submit}
             loading={submitting}
             disabled={application.missingDocuments.length > 0}
             onPress={() => void submit()}
@@ -191,61 +186,52 @@ function Progress({
   application: ProviderApplication;
   kinds: ReturnType<typeof requiredDocuments>;
 }) {
+  const { t } = useT();
   const done = kinds.length - application.missingDocuments.length;
   const rejected = application.documents.filter((d) => d.status === 'rejected').length;
   return (
     <Card>
-      <Subheading>Tu avance</Subheading>
-      <Body>✔ 1. Tus datos y los de tu vehículo</Body>
+      <Subheading>{t.application.progress}</Subheading>
+      <Body>✔ {t.application.stepData}</Body>
       <Body>
-        {done === kinds.length ? '✔' : '•'} 2. Documentos: {done} de {kinds.length} subidos
+        {done === kinds.length ? '✔' : '•'} {t.application.stepDocuments(done, kinds.length)}
       </Body>
       {rejected ? (
         <Banner tone="error">
-          {rejected === 1
-            ? 'Un documento fue rechazado: reemplázalo abajo.'
-            : `${rejected} documentos fueron rechazados: reemplázalos abajo.`}
+          {rejected === 1 ? t.application.rejectedOne : t.application.rejectedMany(rejected)}
         </Banner>
       ) : null}
       <Body muted>
         {application.missingDocuments.length === 0 && rejected === 0
-          ? '3. Todo listo: envía la solicitud a revisión.'
-          : '3. Cuando estén todos, podrás enviarla a revisión.'}
+          ? t.application.stepReady
+          : t.application.stepWaiting}
       </Body>
     </Card>
   );
 }
 
 function StatusExplanation({ application }: { application: ProviderApplication }) {
+  const { t, locale } = useT();
   switch (application.status) {
     case 'draft':
-      return <Banner tone="info">Completa tus documentos y envía la solicitud a revisión.</Banner>;
+      return <Banner tone="info">{t.application.draftHint}</Banner>;
     case 'submitted':
       return (
         <Banner tone="warning">
-          Enviada el {formatDate(application.submittedAt ?? application.createdAt)}. El equipo de la
-          plataforma está revisando tus documentos.
+          {t.application.submittedHint(
+            formatDate(application.submittedAt ?? application.createdAt, locale),
+          )}
         </Banner>
       );
     case 'changes_requested':
-      return (
-        <Banner tone="warning">
-          Debes corregir algo antes de volver a enviarla
-          {application.reviewNotes ? `: ${application.reviewNotes}` : '.'}
-        </Banner>
-      );
+      return <Banner tone="warning">{t.application.changesHint(application.reviewNotes)}</Banner>;
     case 'approved':
       return (
         <Banner tone="success">
-          ¡Bienvenido a VTP! Tus documentos fueron verificados: ya puedes recibir viajes desde el
-          inicio, en Solicitudes de {application.mode === 'motorcycle' ? 'moto' : 'taxi'}.
+          {t.application.approvedHint(application.mode === 'motorcycle')}
         </Banner>
       );
     case 'rejected':
-      return (
-        <Banner tone="error">
-          La solicitud fue rechazada{application.reviewNotes ? `: ${application.reviewNotes}` : '.'}
-        </Banner>
-      );
+      return <Banner tone="error">{t.application.rejectedHint(application.reviewNotes)}</Banner>;
   }
 }

@@ -28,13 +28,8 @@ import {
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useT } from '@/i18n/use-t';
 import { isDateBetween, todayIso } from '@/lib/validation';
-
-const DOCUMENT_TYPE_LABELS: Record<IdentityDocumentType, string> = {
-  V: 'Cédula V',
-  E: 'Cédula E',
-  P: 'Pasaporte',
-};
 
 export default function EditApplication() {
   const resource = useApi<ProviderApplication>('/me/application');
@@ -65,6 +60,7 @@ export default function EditApplication() {
 function ApplicationForm({ existing }: { existing: ProviderApplication | null }) {
   const user = useCurrentUser();
   const { api } = useAuth();
+  const { t, locale } = useT();
   const [mode, setMode] = useState<OnDemandMode>(existing?.mode ?? 'car');
   const [form, setForm] = useState({
     firstName: existing?.firstName ?? user.firstName ?? '',
@@ -153,37 +149,37 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
 
   return (
     <Screen>
-      <Subheading>Conduce con VTP</Subheading>
-      <Body muted>
-        Trabaja por tu cuenta, con tu carro o tu moto, cuando quieras. Revisamos tus documentos y,
-        al aprobarlos, empiezas a recibir viajes. ¿Trabajas con una línea o empresa? Pídele que te
-        invite: no necesitas esta solicitud.
-      </Body>
+      <Subheading>{t.application.drive}</Subheading>
+      <Body muted>{t.application.driveIntro}</Body>
       <Segmented
-        label="¿Con qué vas a trabajar?"
+        label={t.application.whatWith}
         options={[
-          { value: 'car', label: 'Carro (taxi)' },
-          { value: 'motorcycle', label: 'Moto (mototaxi)' },
+          { value: 'car', label: t.application.car },
+          { value: 'motorcycle', label: t.application.motorcycle },
         ]}
         value={mode}
         onChange={setMode}
       />
 
-      <Subheading>Datos personales</Subheading>
-      <Body muted>Tal como aparecen en tu documento de identidad.</Body>
-      <Field label="Nombres" value={form.firstName} onChangeText={set('firstName')} />
-      <Field label="Apellidos" value={form.lastName} onChangeText={set('lastName')} />
+      <Subheading>{t.application.personal}</Subheading>
+      <Body muted>{t.application.personalHint}</Body>
+      <Field
+        label={t.application.firstName}
+        value={form.firstName}
+        onChangeText={set('firstName')}
+      />
+      <Field label={t.application.lastName} value={form.lastName} onChangeText={set('lastName')} />
       <Segmented
-        label="Documento"
+        label={t.application.document}
         options={IDENTITY_DOCUMENT_TYPES.map((value) => ({
           value,
-          label: DOCUMENT_TYPE_LABELS[value],
+          label: t.application.idType[value],
         }))}
         value={documentType}
         onChange={setDocumentType}
       />
       <Field
-        label="Número de documento"
+        label={t.application.documentNumber}
         value={form.documentNumber}
         onChangeText={set('documentNumber')}
         keyboardType={documentType === 'P' ? 'default' : 'number-pad'}
@@ -192,66 +188,61 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
         error={
           badDocumentNumber
             ? documentType === 'P'
-              ? 'El pasaporte lleva de 6 a 12 letras o números.'
-              : 'La cédula lleva de 6 a 9 números, como 12345678.'
+              ? t.application.passportHint
+              : t.application.idHint
             : undefined
         }
       />
       <Field
-        label="Fecha de nacimiento"
-        placeholder="AAAA-MM-DD"
+        label={t.application.birthDate}
+        placeholder={t.application.datePlaceholder}
         mask="date"
         value={form.birthDate}
         onChangeText={set('birthDate')}
         error={
           badBirthDate
-            ? 'Escribe una fecha de nacimiento real, como 1990-04-21.'
+            ? t.application.badBirthDate
             : underage
-              ? `Debes tener al menos ${APPLICANT_MIN_AGE} años para conducir con VTP.`
+              ? t.application.underage(APPLICANT_MIN_AGE)
               : undefined
         }
       />
-      <Field label="Estado (opcional)" value={form.state} onChangeText={set('state')} />
-      <Field label="Ciudad (opcional)" value={form.city} onChangeText={set('city')} />
+      <Field label={t.application.state} value={form.state} onChangeText={set('state')} />
+      <Field label={t.application.city} value={form.city} onChangeText={set('city')} />
 
-      <Subheading>{mode === 'motorcycle' ? 'Tu moto' : 'Tu carro'}</Subheading>
-      <Body muted>
-        Solo tú podrás usarlo en VTP. Luego subirás su carnet de circulación y su póliza RCV.
-      </Body>
+      <Subheading>
+        {mode === 'motorcycle' ? t.application.yourMoto : t.application.yourCar}
+      </Subheading>
+      <Body muted>{t.application.vehicleHint}</Body>
       <Field
-        label="Placa"
+        label={t.application.plate}
         value={form.plate}
         onChangeText={set('plate')}
         autoCapitalize="characters"
-        error={
-          badPlate ? 'Escribe la placa como aparece en el carnet, por ejemplo AB123CD.' : undefined
-        }
+        error={badPlate ? t.application.badPlate : undefined}
       />
-      <Field label="Marca" value={form.make} onChangeText={set('make')} />
-      <Field label="Modelo" value={form.model} onChangeText={set('model')} />
+      <Field label={t.application.make} value={form.make} onChangeText={set('make')} />
+      <Field label={t.application.model} value={form.model} onChangeText={set('model')} />
       <Field
-        label="Año"
+        label={t.application.year}
         value={form.year}
         onChangeText={set('year')}
-        error={badYear ? 'Escribe un año entre 1950 y el próximo año.' : undefined}
+        error={badYear ? t.application.badYear : undefined}
         keyboardType="number-pad"
         maxLength={4}
       />
-      <Field label="Color" value={form.color} onChangeText={set('color')} />
+      <Field label={t.application.color} value={form.color} onChangeText={set('color')} />
 
-      <Body muted>
-        Al continuar aceptas las Condiciones para Conductores Independientes: VTP conecta tus viajes
-        con los pasajeros; no es tu empleador.
-      </Body>
+      <Body muted>{t.application.terms}</Body>
       <Button
         variant="link"
-        title="Leer las Condiciones para Conductores Independientes"
-        onPress={() => openLegalPage(LEGAL_PAGES.drivers, 'es')}
+        title={t.application.readTerms}
+        onPress={() => openLegalPage(LEGAL_PAGES.drivers, locale)}
       />
 
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Button
-        title={existing ? 'Guardar cambios' : 'Continuar a los documentos'}
+        title={existing ? t.application.saveChanges : t.application.continueToDocs}
         loading={busy}
         disabled={!complete}
         onPress={() => void save()}
