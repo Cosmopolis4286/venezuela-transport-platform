@@ -204,7 +204,7 @@ export default function MyBookings() {
                   </Row>
                   <Row>
                     <Text style={{ color: colors.muted, fontSize: 13 }}>
-                      {longDate(booking.trip.departsAt, locale)}
+                      {t.booking.total}
                     </Text>
                     <Text style={{ color: colors.text, fontWeight: '800' }}>
                       {formatMoney(booking.total.amount, booking.total.currency, locale)}
