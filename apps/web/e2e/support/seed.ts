@@ -25,6 +25,8 @@ export interface Seed {
   /** A published interurban taxi route with capacity but no seat map. */
   taxiRouteId: string;
   taxiRouteName: string;
+  taxiVehiclePlate: string;
+  taxiDriverName: string;
   /** A tourism operator and its owner (ADR-261). */
   tourismOrganizationId: string;
   tourismOwnerEmail: string;
@@ -208,7 +210,7 @@ export default async function seed(): Promise<void> {
       fares: [{ fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' }],
     },
   );
-  await call(
+  const { schedules: taxiSchedules } = await call<{ schedules: { id: string }[] }>(
     'POST',
     `${taxiOrg}/routes/${taxiRoute.id}/schedules`,
     taxiOwner.tokens.accessToken,
@@ -227,6 +229,49 @@ export default async function seed(): Promise<void> {
     taxiOwner.tokens.accessToken,
     { status: 'active' },
   );
+
+  // Dispatch the taxi departure with a real line driver, vehicle and valid RCV before testing sales.
+  const taxiDriver = await register('conductor-taxi');
+  await call('POST', `${taxiOrg}/invitations`, taxiOwner.tokens.accessToken, {
+    contactKind: 'email',
+    destination: taxiDriver.user.email,
+    role: 'driver',
+  });
+  const taxiInvitations = await call<{ id: string }[]>(
+    'GET',
+    '/me/invitations',
+    taxiDriver.tokens.accessToken,
+  );
+  await call(
+    'POST',
+    `/me/invitations/${taxiInvitations[0]!.id}/accept`,
+    taxiDriver.tokens.accessToken,
+  );
+  const taxiVehicle = await call<{ id: string; plate: string }>(
+    'POST',
+    `${taxiOrg}/vehicles`,
+    taxiOwner.tokens.accessToken,
+    { plate: `TX${randomInt(100, 999)}CD`, mode: 'car' },
+  );
+  await call(
+    'PUT',
+    `${taxiOrg}/vehicles/${taxiVehicle.id}/documents/insurance`,
+    taxiOwner.tokens.accessToken,
+    {
+      number: `RCV-TAXI-${run}`,
+      expiresOn: new Date(Date.parse(today) + 30 * 86_400_000).toISOString().slice(0, 10),
+    },
+  );
+  await call('PUT', `${taxiOrg}/dispatch/assignment`, taxiOwner.tokens.accessToken, {
+    scheduleId: taxiSchedules[0]!.id,
+    serviceDate,
+    vehicleId: taxiVehicle.id,
+    driverUserId: taxiDriver.user.id,
+  });
+  await call('POST', `${taxiOrg}/dispatch/confirm`, taxiOwner.tokens.accessToken, {
+    scheduleId: taxiSchedules[0]!.id,
+    serviceDate,
+  });
 
   // A zone that sells, with two stops, for the taxi line's fares by stretch.
   const admin = await register('administradora');
@@ -346,6 +391,8 @@ export default async function seed(): Promise<void> {
     taxiOwnerEmail: taxiOwner.user.email,
     taxiRouteId: taxiRoute.id,
     taxiRouteName,
+    taxiVehiclePlate: taxiVehicle.plate,
+    taxiDriverName: `${taxiDriver.user.firstName} ${taxiDriver.user.lastName}`,
     tourismOrganizationId: operator.organization.id,
     tourismOwnerEmail: tourismOwner.user.email,
     tourism: {
