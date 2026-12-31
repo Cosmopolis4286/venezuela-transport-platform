@@ -135,12 +135,13 @@ test('phoneReachable: only known blockers count, and an unknown state is not gue
 test(
   'tunnelFailedToStart: an early failure is a failed tunnel, a late one or Ctrl+C is not',
   async () => {
-  const { tunnelFailedToStart } = await import('./menu-lib.mjs');
-  assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 5_000 }), true);
-  assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 600_000 }), false);
-  assert.equal(tunnelFailedToStart({ code: 0, signal: null, elapsedMs: 5_000 }), false);
-  assert.equal(tunnelFailedToStart({ code: null, signal: 'SIGINT', elapsedMs: 5_000 }), false);
-});
+    const { tunnelFailedToStart } = await import('./menu-lib.mjs');
+    assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 5_000 }), true);
+    assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 600_000 }), false);
+    assert.equal(tunnelFailedToStart({ code: 0, signal: null, elapsedMs: 5_000 }), false);
+    assert.equal(tunnelFailedToStart({ code: null, signal: 'SIGINT', elapsedMs: 5_000 }), false);
+  },
+);
 
 test('apiHealthUrl: removes trailing slashes and prefers IPv4 for localhost', () => {
   assert.equal(
