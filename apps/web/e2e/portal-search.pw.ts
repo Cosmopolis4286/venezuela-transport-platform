@@ -29,7 +29,7 @@ test('searching trips from the portal keeps the person inside it', async ({ page
   await page.goto(
     `/portal/search/plan?from=${s.originId}&to=${s.destinationId}&date=${s.serviceDate}`,
   );
-  await expect(page).toHaveURL(/\\/portal\\/search\\/plan\\?/);
+  await expect(page).toHaveURL(/\/portal\/search\/plan\?/);
   await expect(page.getByRole('heading', { name: 'Planificar viaje' })).toBeVisible();
 
   const plannedLeg = page.getByText(new RegExp(`${s.originName}.*${s.destinationName}`));
@@ -37,6 +37,6 @@ test('searching trips from the portal keeps the person inside it', async ({ page
   await expect(page.getByText('Salida confirmada')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Reservar', exact: true })).toHaveAttribute(
     'href',
-    /\\/portal\\/search\\/book\\?/,
+    /\/portal\/search\/book\?/,
   );
 });
