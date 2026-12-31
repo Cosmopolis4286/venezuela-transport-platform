@@ -91,8 +91,7 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
             <div className="flex flex-col gap-1">
               <CardTitle>Viajes interurbanos programados</CardTitle>
               <CardDescription>
-                Publica recorridos interurbanos con horarios, tarifas por parada y puestos.
-                Se administran aparte de las solicitudes de taxi bajo demanda.
+                Publica recorridos interurbanos con horarios, tarifas por parada y puestos. Se administran aparte de las solicitudes de taxi bajo demanda.
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
