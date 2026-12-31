@@ -160,6 +160,7 @@ function PlanCard({
   portal: boolean;
 }) {
   const t = MESSAGES[locale];
+  const bookingBase = portal ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`;
   const badges: Record<PlanBadge, string> = {
     fastest: t.plan.badgeFastest,
     cheapest: t.plan.badgeCheapest,
@@ -253,9 +254,7 @@ function PlanCard({
               {leg.departure.serviceNotice ||
               leg.departure.operationalStatus !== 'confirmed' ? null : (
                 <Link
-                  href={`${
-                    portal ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`
-                  }?${new URLSearchParams({
+                  href={`${bookingBase}?${new URLSearchParams({
                     scheduleId: leg.departure.scheduleId,
                     date: leg.departure.serviceDate,
                     from: leg.departure.from.id,
@@ -287,6 +286,7 @@ function RideLeg({
   portal: boolean;
 }) {
   const t = MESSAGES[locale];
+  const taxiBase = portal ? '/portal/taxi' : `/${localeSegment(locale)}/taxi/pedir`;
   const vehicle = sharedMessages(locale).transportMode[leg.mode];
   const fare =
     leg.minFare === leg.maxFare
@@ -305,9 +305,7 @@ function RideLeg({
       </p>
       {leg.zoneId ? (
         <Link
-          href={`${
-            portal ? '/portal/taxi' : `/${localeSegment(locale)}/taxi/pedir`
-          }?${new URLSearchParams({
+          href={`${taxiBase}?${new URLSearchParams({
             ...(portal ? { tipo: 'tramo', zona: leg.zoneId } : { zona: leg.zoneId }),
             desde: leg.from.id,
             hasta: leg.to.id,
