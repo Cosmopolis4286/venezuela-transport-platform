@@ -363,3 +363,4 @@ export default async function seed(): Promise<void> {
   mkdirSync(dirname(SEED_FILE), { recursive: true });
   writeFileSync(SEED_FILE, JSON.stringify(data));
 }
+
