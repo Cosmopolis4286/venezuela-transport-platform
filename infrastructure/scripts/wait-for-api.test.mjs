@@ -1,5 +1,5 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { apiHealthUrl, waitForApi } from './wait-for-api-lib.mjs';
 
 test('apiHealthUrl removes trailing slashes and appends the health endpoint', () => {
