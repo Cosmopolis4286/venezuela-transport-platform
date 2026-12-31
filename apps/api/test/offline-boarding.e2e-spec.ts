@@ -252,6 +252,7 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
           .send({ boardings, deviceId, deviceLabel: 'android 15' })
           .expect(200)
           .then((res) => res.body as OfflineBoardingOutcome[]);
+      // prettier-ignore
       const sendAs = (who: typeof maria, deviceId: string, boardings: object[]) =>
         http()
           .post(`${org}/tickets/offline-boardings`)
@@ -435,6 +436,7 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       ]);
       expect(await issuesOf('unknown_device')).toHaveLength(2);
 
+      // prettier-ignore
       // Two drivers can scan the same offline ticket at almost the same time. Only one update
       // wins; the incident must retain the first driver's identity and timestamp.
       const raceBooking = await book(['Elena']);
