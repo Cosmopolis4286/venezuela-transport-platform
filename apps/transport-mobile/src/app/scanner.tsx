@@ -165,7 +165,8 @@ export default function ScannerScreen() {
                 No tienes permisos para validar boletos ni verificar credenciales o vehículos.
               </Body>
               <Body muted>
-                Solicita al administrador de tu organización el acceso que corresponda a tus funciones.
+                Solicita al administrador de tu organización el acceso que corresponda a tus
+                funciones.
               </Body>
             </Card>
           ) : !permission ? null : permission.granted ? (
