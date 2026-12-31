@@ -25,8 +25,8 @@ export interface Seed {
   /** A published interurban taxi route with capacity but no seat map. */
   taxiRouteId: string;
   taxiRouteName: string;
-  taxiVehiclePlate: string;
-  taxiDriverName: string;
+  taxiVehicleId: string;
+  taxiDriverUserId: string;
   /** A tourism operator and its owner (ADR-261). */
   tourismOrganizationId: string;
   tourismOwnerEmail: string;
@@ -66,7 +66,7 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
 }
 
 interface Auth {
-  user: { id: string; email: string; firstName: string; lastName: string };
+  user: { id: string; email: string };
   tokens: { accessToken: string };
 }
 
@@ -246,7 +246,7 @@ export default async function seed(): Promise<void> {
     `/me/invitations/${taxiInvitation.id}/accept`,
     taxiDriver.tokens.accessToken,
   );
-  const taxiVehicle = await call<{ id: string; plate: string }>(
+  const taxiVehicle = await call<{ id: string }>(
     'POST',
     `${taxiOrg}/vehicles`,
     taxiOwner.tokens.accessToken,
@@ -390,8 +390,8 @@ export default async function seed(): Promise<void> {
     taxiOwnerEmail: taxiOwner.user.email,
     taxiRouteId: taxiRoute.id,
     taxiRouteName,
-    taxiVehiclePlate: taxiVehicle.plate,
-    taxiDriverName: `${taxiDriver.user.firstName} ${taxiDriver.user.lastName}`,
+    taxiVehicleId: taxiVehicle.id,
+    taxiDriverUserId: taxiDriver.user.id,
     tourismOrganizationId: operator.organization.id,
     tourismOwnerEmail: tourismOwner.user.email,
     tourism: {
