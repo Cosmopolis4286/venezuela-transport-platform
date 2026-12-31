@@ -91,24 +91,19 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
             <div className="flex flex-col gap-1">
               <CardTitle>Viajes interurbanos programados</CardTitle>
               <CardDescription>
-                Además de aceptar solicitudes bajo demanda, tu línea puede publicar recorridos
-                interurbanos con horarios, tarifas por parada y puestos. Las salidas programadas
-                se administran por separado de los taxis solicitados al momento.
+                Publica recorridos interurbanos con horarios, tarifas por parada y puestos.
+                Se administran aparte de las solicitudes de taxi bajo demanda.
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
               {canManage ? (
                 <Button asChild size="sm">
-                  <Link href={`/portal/organizations/${organization.id}/routes`}>
-                    Gestionar rutas y horarios
-                  </Link>
+                  <Link href={`/portal/organizations/${organization.id}/routes`}>Gestionar rutas y horarios</Link>
                 </Button>
               ) : null}
               {canDispatch ? (
                 <Button asChild size="sm" variant="outline">
-                  <Link href={`/portal/organizations/${organization.id}/dispatch`}>
-                    Confirmar y despachar salidas
-                  </Link>
+                  <Link href={`/portal/organizations/${organization.id}/dispatch`}>Confirmar y despachar salidas</Link>
                 </Button>
               ) : null}
             </div>
