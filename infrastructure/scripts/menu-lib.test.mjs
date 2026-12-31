@@ -132,6 +132,7 @@ test('phoneReachable: only known blockers count, and an unknown state is not gue
   assert.equal(phoneReachable({ missing: [], blocking: [], publicNetwork: true }), false);
 });
 
+// prettier-ignore
 test(
   'tunnelFailedToStart: an early failure is a failed tunnel, a late one or Ctrl+C is not',
   async () => {
@@ -143,6 +144,7 @@ test(
   },
 );
 
+// prettier-ignore
 test('apiHealthUrl: removes trailing slashes and prefers IPv4 for localhost', () => {
   assert.equal(
     apiHealthUrl('http://127.0.0.1:4000/api/v1/'),
@@ -154,6 +156,7 @@ test('apiHealthUrl: removes trailing slashes and prefers IPv4 for localhost', ()
   );
 });
 
+// prettier-ignore
 test('waitForApi: resolves when the API is healthy and retries temporary failures', async () => {
   let attempts = 0;
   await waitForApi({
@@ -167,6 +170,7 @@ test('waitForApi: resolves when the API is healthy and retries temporary failure
   assert.equal(attempts, 2);
 });
 
+// prettier-ignore
 test('waitForApi: reports the last connection failure on timeout', async () => {
   let clock = 0;
   await assert.rejects(
