@@ -35,6 +35,9 @@ export default function ScanScreen() {
   const [code, setCode] = useState('');
   const [seat, setSeat] = useState('');
   const lastScan = useRef<{ data: string; at: number } | null>(null);
+  // Camera callbacks can arrive several times before React commits the busy state. Keep a
+  // synchronous lock so two different QR codes cannot start concurrent boarding validations.
+  const scanInFlight = useRef(false);
   // The line's tickets stay on the phone to check them without signal (ADR-049).
   const { validate, reset, result, error, busy, offline, saved, listAt } =
     useTicketCheck(organizationId);
@@ -50,14 +53,22 @@ export default function ScanScreen() {
   const onScanned = ({ data }: BarcodeScanningResult) => {
     const now = Date.now();
     const last = lastScan.current;
-    if (busy || result || error || (last && last.data === data && now - last.at < REPEAT_MS)) {
+    if (
+      scanInFlight.current ||
+      busy ||
+      result ||
+      error ||
+      (last && last.data === data && now - last.at < REPEAT_MS)
+    ) {
       return;
     }
     lastScan.current = { data, at: now };
+    scanInFlight.current = true;
     void validate({ qr: data });
   };
 
   const next = () => {
+    scanInFlight.current = false;
     reset();
     setCode('');
     setSeat('');
