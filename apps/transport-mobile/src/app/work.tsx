@@ -53,14 +53,16 @@ export default function Work() {
       {drives ? (
         <>
           {/* The one thing a driver does every trip: big, first and alone. */}
-          <Button
-            title={t.work.leaving}
-            icon="navigate"
-            size="large"
-            onPress={() => router.push('/depart-now')}
-          />
-          <Body muted>{t.work.leavingHint}</Body>
-          <SectionLabel>{t.work.myShift}</SectionLabel>
+          <Card>
+            <SectionLabel>{t.work.myShift}</SectionLabel>
+            <Button
+              title={t.work.leaving}
+              icon="navigate"
+              size="large"
+              onPress={() => router.push('/depart-now')}
+            />
+            <Body muted>{t.work.leavingHint}</Body>
+          </Card>
           <ListGroup>
             <ListItem
               icon="map-outline"
