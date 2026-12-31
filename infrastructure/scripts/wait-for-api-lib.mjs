@@ -1,6 +1,9 @@
 /** Build the API health URL from the same base URL used by the web server. */
 export function apiHealthUrl(baseUrl = 'http://127.0.0.1:4000/api/v1') {
-  return `${String(baseUrl).replace(/\/+$/, '')}/health`;
+  const parsed = new URL(baseUrl);
+  // The local API binds to IPv4 by default; avoid localhost -> ::1 resolution on Windows.
+  if (parsed.hostname === 'localhost') parsed.hostname = '127.0.0.1';
+  return `${parsed.toString().replace(/\/+$/, '')}/health`;
 }
 
 /**
