@@ -76,6 +76,7 @@ export default function ScannerScreen() {
 
   const showing =
     outcome !== null || error !== null || tickets.result !== null || tickets.error !== null;
+  const canScan = !busy && !tickets.busy && !showing;
 
   const verify = async (kind: 'staff' | 'vehicle', data: string) => {
     setBusy(true);
@@ -174,7 +175,7 @@ export default function ScannerScreen() {
               accessible
               accessibilityRole="image"
               accessibilityLabel="Visor de códigos QR"
-              accessibilityHint="Apunta la cámara trasera a un boleto, una credencial o una etiqueta de vehículo VTP."
+              accessibilityHint="Enfoca el QR de un boleto o credencial VTP."
               style={{
                 height: 320,
                 borderRadius: 12,
@@ -186,7 +187,7 @@ export default function ScannerScreen() {
                 style={{ flex: 1 }}
                 facing="back"
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={busy || tickets.busy || showing ? undefined : onScanned}
+                onBarcodeScanned={canScan ? onScanned : undefined}
               />
             </View>
           ) : (
