@@ -9,6 +9,13 @@ test('apiHealthUrl removes trailing slashes and appends the health endpoint', ()
   );
 });
 
+test('apiHealthUrl replaces localhost with IPv4 for the local API', () => {
+  assert.equal(
+    apiHealthUrl('http://localhost:4000/api/v1'),
+    'http://127.0.0.1:4000/api/v1/health',
+  );
+});
+
 test('waitForApi resolves when the API is healthy', async () => {
   let attempts = 0;
   await waitForApi({
