@@ -60,17 +60,26 @@ function FullScreenTicket({
   const { width } = useWindowDimensions();
   useKeepAwake();
   useEffect(() => {
-    // Full brightness while the ticket is shown; the passenger's own level comes back after.
+    // Restore the passenger's brightness even if the modal closes during the async read/set.
+    let active = true;
     let previous: number | null = null;
     void (async () => {
       try {
-        previous = await Brightness.getBrightnessAsync();
+        const original = await Brightness.getBrightnessAsync();
+        if (!active) return;
         await Brightness.setBrightnessAsync(1);
+        if (!active) {
+          // Cleanup may have run while setBrightnessAsync was pending.
+          await Brightness.setBrightnessAsync(original);
+          return;
+        }
+        previous = original;
       } catch {
         // Some devices refuse: the QR is still shown.
       }
     })();
     return () => {
+      active = false;
       if (previous !== null) void Brightness.setBrightnessAsync(previous).catch(() => undefined);
     };
   }, []);
