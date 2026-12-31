@@ -436,9 +436,10 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       ]);
       expect(await issuesOf('unknown_device')).toHaveLength(2);
 
-      // prettier-ignore
       // Two drivers can scan the same offline ticket at almost the same time. Only one update
       // wins; the incident must retain the first driver's identity and timestamp.
+      // prettier-ignore
+      {
       const raceBooking = await book(['Elena']);
       const racePayment = (
         await http()
@@ -474,6 +475,7 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         first: { driverName: `${winner.user.firstName} ${winner.user.lastName}` },
         second: { driverName: `${loser.user.firstName} ${loser.user.lastName}` },
       });
+      }
 
       // Another account's phone cannot be decided from this organization.
       await decide(randomUUID(), 'approve').expect(404);
