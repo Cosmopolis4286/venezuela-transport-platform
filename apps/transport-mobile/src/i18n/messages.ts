@@ -953,8 +953,8 @@ const es = {
     validate: 'Validar',
     offlineNotFound: (time: string | null) =>
       time
-        ? `Sin señal, y este boleto no está en la lista guardada (de las ${time}). Si lo compró hace poco, pide que espere a que vuelva la señal o cóbrale en efectivo.`
-        : 'Sin señal, y todavía no hay boletos guardados en este teléfono. Abre la app con señal antes de salir.',
+        ? `Sin señal, y este boleto no está en la lista guardada (de las ${time}). No lo abordes ni le cobres otra vez sin verificarlo. Pide al despachador que confirme la reserva cuando haya señal.`
+        : 'Sin señal y sin boletos guardados en este teléfono: no puedes verificar ni autorizar el abordaje. Conéctate y sincroniza la lista antes de salir.',
     seatBadge: (seat: string | number) => `Puesto ${seat}`,
     leaves: (from: string, to: string, time: string) => `${from} → ${to} · sale ${time}`,
   },
@@ -1983,8 +1983,8 @@ const en: Messages = {
     validate: 'Validate',
     offlineNotFound: (time) =>
       time
-        ? `No signal, and this ticket is not in the saved list (from ${time}). If it was bought recently, ask them to wait for the signal to return or charge them in cash.`
-        : 'No signal, and there are no tickets saved on this phone yet. Open the app with signal before leaving.',
+        ? `No signal, and this ticket is not in the saved list (from ${time}). Do not board them or charge them again without verification. Ask the dispatcher to verify the booking when there is signal.`
+        : 'No signal and no tickets are saved on this phone: you cannot verify or authorize boarding. Connect and sync the list before leaving.',
     seatBadge: (seat) => `Seat ${seat}`,
     leaves: (from, to, time) => `${from} → ${to} · leaves ${time}`,
   },
@@ -3023,8 +3023,8 @@ const ptBR: Messages = {
     validate: 'Validar',
     offlineNotFound: (time) =>
       time
-        ? `Sem sinal, e este bilhete não está na lista salva (das ${time}). Se foi comprado há pouco, peça que espere o sinal voltar ou cobre em dinheiro.`
-        : 'Sem sinal, e ainda não há bilhetes salvos neste telefone. Abra o app com sinal antes de sair.',
+        ? `Sem sinal, e este bilhete não está na lista salva (das ${time}). Não embarque nem cobre novamente sem verificar. Peça ao despachante que confirme a reserva quando houver sinal.`
+        : 'Sem sinal e sem bilhetes salvos neste telefone: não é possível verificar nem autorizar o embarque. Conecte-se e sincronize a lista antes de sair.',
     seatBadge: (seat) => `Assento ${seat}`,
     leaves: (from, to, time) => `${from} → ${to} · sai ${time}`,
   },
