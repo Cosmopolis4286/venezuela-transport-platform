@@ -132,7 +132,9 @@ test('phoneReachable: only known blockers count, and an unknown state is not gue
   assert.equal(phoneReachable({ missing: [], blocking: [], publicNetwork: true }), false);
 });
 
-test('tunnelFailedToStart: an early failure is a failed tunnel, a late one or Ctrl+C is not', async () => {
+test(
+  'tunnelFailedToStart: an early failure is a failed tunnel, a late one or Ctrl+C is not',
+  async () => {
   const { tunnelFailedToStart } = await import('./menu-lib.mjs');
   assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 5_000 }), true);
   assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 600_000 }), false);
