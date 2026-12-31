@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  PageTitle,
+  Hero,
   Screen,
   Subheading,
   useColors,
@@ -78,8 +78,7 @@ export default function ScanScreen() {
 
   return (
     <Screen>
-      <PageTitle title={t.scan.title} />
-      {name ? <Body muted>{name}</Body> : null}
+      <Hero title={t.scan.title} subtitle={name ?? undefined} />
       <Body muted>
         {saved.list ? t.scan.saved(saved.list.tickets.length, listAt ?? '') : t.scan.saving}
         {saved.pending.length ? t.scan.toSend(saved.pending.length) : ''}
