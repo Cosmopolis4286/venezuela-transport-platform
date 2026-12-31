@@ -494,7 +494,9 @@ function DepartureCard({ departure }: { departure: Departure }) {
           </View>
           <View style={{ alignItems: 'flex-end', gap: 2 }}>
             <Badge label={t.results.seatsFree(departure.seatsAvailable, departure.seats)} />
-            <Body muted small>{formatDuration(departure.durationMinutes)}</Body>
+            <Body muted small>
+              {formatDuration(departure.durationMinutes)}
+            </Body>
           </View>
         </View>
         {departure.fare && Number(departure.serviceFeeRate) > 0 ? (
@@ -575,8 +577,7 @@ function JourneyCard({ journey }: { journey: Journey }) {
       {journey.legs.map((leg, index) => (
         <View key={leg.scheduleId} style={{ gap: spacing.xs }}>
           <Body muted>
-            {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName}
-            {' '}·{' '}
+            {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName} ·{' '}
             {shared.transportMode[leg.mode]}
           </Body>
           <Body>
