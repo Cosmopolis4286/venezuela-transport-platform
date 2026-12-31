@@ -6,7 +6,9 @@ test(
   'a taxi line can publish a scheduled interurban route by capacity without a seat map',
   async ({ page }) => {
     const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
-    await page.goto(`/login?next=/portal/organizations/${s.taxiOrganizationId}/routes`);
+    await page.goto(
+      `/login?next=/portal/organizations/${s.taxiOrganizationId}/routes`,
+    );
     await page.getByRole('tab', { name: 'Con contraseña' }).click();
     await page.getByLabel('Correo').fill(s.taxiOwnerEmail);
     await page.getByLabel('Contraseña').fill(s.password);
@@ -47,3 +49,4 @@ test(
     await expect(route.getByRole('link', { name: 'Reservar', exact: true })).toBeVisible();
   },
 );
+
