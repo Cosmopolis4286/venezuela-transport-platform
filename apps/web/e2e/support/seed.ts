@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,7 +66,7 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
 }
 
 interface Auth {
-  user: { id: string; email: string };
+  user: { id: string; email: string; firstName: string; lastName: string };
   tokens: { accessToken: string };
 }
 
@@ -196,7 +196,7 @@ export default async function seed(): Promise<void> {
     {
       name: taxiRouteName,
       stops: [
-        // Reverse direction so this fixture does not add a second result to the bus purchase test.
+        // Reverse direction avoids a duplicate result in the bus purchase test.
         { stopId: destination.id, minutesFromOrigin: 0 },
         { stopId: origin.id, minutesFromOrigin: 150 },
       ],
@@ -207,7 +207,9 @@ export default async function seed(): Promise<void> {
     `${taxiOrg}/routes/${taxiRoute.id}/fares`,
     taxiOwner.tokens.accessToken,
     {
-      fares: [{ fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' }],
+      fares: [
+        { fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' },
+      ],
     },
   );
   const { schedules: taxiSchedules } = await call<{ schedules: { id: string }[] }>(
