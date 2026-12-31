@@ -455,11 +455,9 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       const raceTicket = ticketIdFromQr(racePaid.passengers[0]!.ticket!.qr)!;
       const simultaneous = await Promise.all([
         sendAs(maria, PHONE_A, [{ ticketId: raceTicket, boardedAt: scannedAt }]),
-        sendAs(
-          jose,
-          'phone-jose-0123456789',
-          [{ ticketId: raceTicket, boardedAt: scannedAt }],
-        ),
+        sendAs(jose, 'phone-jose-0123456789', [
+          { ticketId: raceTicket, boardedAt: scannedAt },
+        ]),
       ]);
       expect(simultaneous.flat().map((o) => o.result).sort()).toEqual([
         'already_boarded',
