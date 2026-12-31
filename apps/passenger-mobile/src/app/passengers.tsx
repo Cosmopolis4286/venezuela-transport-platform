@@ -364,33 +364,36 @@ export default function PassengersScreen() {
           <Body muted>{t.passengers.minorAuthHint}</Body>
         </Card>
       ) : null}
-      <Field
-        label={t.passengers.contactPhone}
-        hint={t.passengers.contactHint}
-        value={contactPhone}
-        onChangeText={(text) => setContactPhone(cleanPhone(text))}
-        error={
-          phoneBad && (attempted || contactPhone.length > 6) ? t.passengers.errPhone : undefined
-        }
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        textContentType="telephoneNumber"
-        maxLength={20}
-      />
-      {usable.length ? (
-        <Segmented
-          label={t.passengers.payHow}
-          options={[
-            ...usable.map((p) => ({
-              value: p.id,
-              label: t.passengers.payPack(p.code, p.remaining),
-            })),
-            { value: 'money', label: t.passengers.payMoney(total) },
-          ]}
-          value={choice}
-          onChange={setPayWith}
+      <Card>
+        <Subheading>{t.passengers.contactPhone}</Subheading>
+        <Field
+          label={t.passengers.contactPhone}
+          hint={t.passengers.contactHint}
+          value={contactPhone}
+          onChangeText={(text) => setContactPhone(cleanPhone(text))}
+          error={
+            phoneBad && (attempted || contactPhone.length > 6) ? t.passengers.errPhone : undefined
+          }
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+          maxLength={20}
         />
-      ) : null}
+        {usable.length ? (
+          <Segmented
+            label={t.passengers.payHow}
+            options={[
+              ...usable.map((p) => ({
+                value: p.id,
+                label: t.passengers.payPack(p.code, p.remaining),
+              })),
+              { value: 'money', label: t.passengers.payMoney(total) },
+            ]}
+            value={choice}
+            onChange={setPayWith}
+          />
+        ) : null}
+      </Card>
       {trip.doorPickupSurcharge && !pack ? (
         <Card>
           <Segmented
@@ -446,29 +449,31 @@ export default function PassengersScreen() {
           {buyEmpty ? <Body muted>{t.passengers.emptySeatsHint}</Body> : null}
         </Card>
       ) : null}
-      {/* Paid with a pack: no fares and no service fee to show. */}
-      {pack ? null : (
-        <PriceBreakdown
-          label={t.passengers.total}
-          fares={fares}
-          rate={trip.serviceFeeRate}
-          currency={trip.fare!.currency}
-        />
-      )}
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {tooManyHolds ? (
+      <Card>
+        {/* Paid with a pack: no fares and no service fee to show. */}
+        {pack ? null : (
+          <PriceBreakdown
+            label={t.passengers.total}
+            fares={fares}
+            rate={trip.serviceFeeRate}
+            currency={trip.fare!.currency}
+          />
+        )}
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        {tooManyHolds ? (
+          <Button
+            title={t.passengers.viewPending}
+            variant="secondary"
+            onPress={() => router.push('/bookings')}
+          />
+        ) : null}
         <Button
-          title={t.passengers.viewPending}
-          variant="secondary"
-          onPress={() => router.push('/bookings')}
+          size="large"
+          title={pack ? t.passengers.bookWithPack : t.passengers.hold}
+          loading={busy}
+          onPress={() => void hold()}
         />
-      ) : null}
-      <Button
-        size="large"
-        title={pack ? t.passengers.bookWithPack : t.passengers.hold}
-        loading={busy}
-        onPress={() => void hold()}
-      />
+      </Card>
     </Screen>
   );
 }
