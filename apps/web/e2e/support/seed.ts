@@ -218,12 +218,9 @@ export default async function seed(): Promise<void> {
       seatLayoutId: null,
     },
   );
-  await call(
-    'POST',
-    `${taxiOrg}/routes/${taxiRoute.id}/status`,
-    taxiOwner.tokens.accessToken,
-    { status: 'active' },
-  );
+  await call('POST', `${taxiOrg}/routes/${taxiRoute.id}/status`, taxiOwner.tokens.accessToken, {
+    status: 'active',
+  });
 
   // Assign and confirm the taxi departure with a driver, vehicle and valid RCV.
   const taxiDriver = await register('conductor-taxi');
