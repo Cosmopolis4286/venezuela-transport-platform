@@ -209,9 +209,7 @@ export default function MyBookings() {
                     </Text>
                   </Row>
                   <Row>
-                    <Text style={{ color: colors.muted, fontSize: 13 }}>
-                      {t.booking.total}
-                    </Text>
+                    <Text style={{ color: colors.muted, fontSize: 13 }}>{t.booking.total}</Text>
                     <Text style={{ color: colors.text, fontWeight: '800' }}>
                       {formatMoney(booking.total.amount, booking.total.currency, locale)}
                     </Text>
