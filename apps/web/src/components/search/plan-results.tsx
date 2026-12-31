@@ -150,15 +150,7 @@ export async function PlanResults({
   );
 }
 
-function PlanCard({
-  plan,
-  locale,
-  portal,
-}: {
-  plan: TripPlan;
-  locale: Locale;
-  portal: boolean;
-}) {
+function PlanCard({ plan, locale, portal }: { plan: TripPlan; locale: Locale; portal: boolean }) {
   const t = MESSAGES[locale];
   const bookingBase = portal ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`;
   const badges: Record<PlanBadge, string> = {
@@ -190,8 +182,7 @@ function PlanCard({
         </p>
       </div>
       <p className="text-sm text-muted-foreground">
-        {t.plan.setOut(localTime(plan.departsAt))} ·{' '}
-        {t.plan.arrive(localTime(plan.arrivesAt))} ·{' '}
+        {t.plan.setOut(localTime(plan.departsAt))} · {t.plan.arrive(localTime(plan.arrivesAt))} ·{' '}
         {plan.changes === 0 ? t.plan.noChanges : t.plan.changes(plan.changes)}
       </p>
       {plan.tight ? <Alert>{t.plan.tight}</Alert> : null}
