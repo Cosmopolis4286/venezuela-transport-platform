@@ -336,7 +336,10 @@ export default async function seed(): Promise<void> {
     });
   const tourismTitle = `Salto ${run}`;
   const tourismOffer = await offer(`salto-${run}`, tourismTitle, `Canaima ${run}`, '80', {
-    gallery: ['https://images.example.com/salto-1.jpg', 'https://images.example.com/salto-2.jpg'],
+    gallery: [
+      'https://images.example.com/salto-1.jpg',
+      'https://images.example.com/salto-2.jpg',
+    ],
     content: {
       es: {
         title: tourismTitle,
