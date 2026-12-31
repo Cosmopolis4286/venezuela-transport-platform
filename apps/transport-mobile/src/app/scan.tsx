@@ -112,6 +112,62 @@ export default function ScanScreen() {
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
                 onBarcodeScanned={onScanned}
               />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  alignSelf: 'center',
+                  top: 50,
+                  width: 220,
+                  height: 220,
+                  justifyContent: 'space-between',
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderTopWidth: 4,
+                      borderLeftWidth: 4,
+                      borderColor: colors.brand,
+                      borderTopLeftRadius: 12,
+                    }}
+                  />
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderTopWidth: 4,
+                      borderRightWidth: 4,
+                      borderColor: colors.brand,
+                      borderTopRightRadius: 12,
+                    }}
+                  />
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderBottomWidth: 4,
+                      borderLeftWidth: 4,
+                      borderColor: colors.brand,
+                      borderBottomLeftRadius: 12,
+                    }}
+                  />
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderBottomWidth: 4,
+                      borderRightWidth: 4,
+                      borderColor: colors.brand,
+                      borderBottomRightRadius: 12,
+                    }}
+                  />
+                </View>
+              </View>
             </View>
           ) : (
             <Card>
