@@ -18,7 +18,13 @@ import {
   useColors,
   useCurrentUser,
 } from '@vtp/mobile-core';
-import { localTime, longDate, todayInVenezuela, type Booking } from '@vtp/shared-types';
+import {
+  formatMoney,
+  localTime,
+  longDate,
+  todayInVenezuela,
+  type Booking,
+} from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
@@ -71,7 +77,13 @@ export default function MyBookings() {
     b.status === 'cancelled' ||
     b.status === 'expired' ||
     Date.parse(b.trip.departsAt) < now - 6 * 3_600_000;
-  const shown = history.items.filter((b) => (tab === 'past') === isPast(b));
+  const shown = history.items
+    .filter((b) => (tab === 'past') === isPast(b))
+    .sort((a, b) =>
+      tab === 'upcoming'
+        ? Date.parse(a.trip.departsAt) - Date.parse(b.trip.departsAt)
+        : Date.parse(b.trip.departsAt) - Date.parse(a.trip.departsAt),
+    );
   return (
     <Screen
       refreshControl={
@@ -133,7 +145,7 @@ export default function MyBookings() {
           onAction={tab === 'upcoming' ? () => router.push('/') : undefined}
         />
       ) : null}
-      {shown.map((booking) => {
+      {shown.map((booking, index) => {
         const tripState = booking.trip.cancellation
           ? { label: t.bookings.tripCancelled, tone: 'danger' as const }
           : booking.trip.destinationArrivedAt
@@ -154,32 +166,67 @@ export default function MyBookings() {
               accessibilityLabel={t.bookings.a11y(booking.code)}
               onPress={() => router.push({ pathname: '/booking/[id]', params: { id: booking.id } })}
             >
-              {/* A ticket: state and date on top, the route big, a tear line, then seats and code. */}
-              <Card>
-                <Row>
-                  <Badge label={tripState.label} tone={tripState.tone} />
+              {/* The closest upcoming trip gets a stronger visual anchor. */}
+              <View
+                style={
+                  tab === 'upcoming' && index === 0
+                    ? [styles.nextTrip, { borderColor: colors.brand }]
+                    : undefined
+                }
+              >
+                <Card>
+                  {tab === 'upcoming' && index === 0 ? (
+                    <Row>
+                      <Text style={{ color: colors.brand, fontSize: 12, fontWeight: '800' }}>
+                        {t.bookings.upcoming}
+                      </Text>
+                      <Badge label={tripState.label} tone={tripState.tone} />
+                    </Row>
+                  ) : (
+                    <Row>
+                      <Badge label={tripState.label} tone={tripState.tone} />
+                      <Text style={{ color: colors.muted, fontSize: 13 }}>
+                        {longDate(booking.trip.departsAt, locale)}
+                      </Text>
+                    </Row>
+                  )}
+                  <Text style={[styles.route, { color: colors.text }]}>
+                    {booking.from.city} → {booking.to.city}
+                  </Text>
+                  <Text style={{ color: colors.muted }}>
+                    {booking.from.name} · {localTime(booking.trip.departsAt)}
+                  </Text>
                   <Text style={{ color: colors.muted, fontSize: 13 }}>
-                    {longDate(booking.trip.departsAt, locale)}
+                    {booking.operator.tradeName ?? booking.operator.legalName}
                   </Text>
-                </Row>
-                <Text style={[styles.route, { color: colors.text }]}>
-                  {booking.from.city} → {booking.to.city}
-                </Text>
-                <Text style={{ color: colors.muted }}>
-                  {booking.from.name} · {localTime(booking.trip.departsAt)}
-                </Text>
-                <View style={[styles.tear, { borderColor: colors.border }]} />
-                <Row>
-                  <Text style={{ color: colors.muted, fontSize: 13 }}>
-                    {t.bookings.seatsLabel}: {booking.passengers.length}
-                  </Text>
-                  <Text style={{ color: colors.text, fontWeight: '700', letterSpacing: 1 }}>
-                    {booking.code}
-                  </Text>
-                </Row>
-              </Card>
+                  <View style={[styles.tear, { borderColor: colors.border }]} />
+                  <Row>
+                    <Text style={{ color: colors.muted, fontSize: 13 }}>
+                      {t.bookings.seatsLabel}: {booking.passengers.length}
+                    </Text>
+                    <Text style={{ color: colors.text, fontWeight: '700', letterSpacing: 1 }}>
+                      {booking.code}
+                    </Text>
+                  </Row>
+                  <Row>
+                    <Text style={{ color: colors.muted, fontSize: 13 }}>{t.booking.total}</Text>
+                    <Text style={{ color: colors.text, fontWeight: '800' }}>
+                      {formatMoney(booking.total.amount, booking.total.currency, locale)}
+                    </Text>
+                  </Row>
+                </Card>
+              </View>
             </Pressable>
             {booking.status === 'held' ? <HoldLeft expiresAt={booking.expiresAt} /> : null}
+            {booking.status === 'confirmed' ? (
+              <Button
+                variant="link"
+                title={t.booking.showQr}
+                onPress={() =>
+                  router.push({ pathname: '/booking/[id]', params: { id: booking.id } })
+                }
+              />
+            ) : null}
             {booking.status !== 'held' ? (
               <Button
                 variant="link"
@@ -205,6 +252,7 @@ export default function MyBookings() {
 
 const styles = StyleSheet.create({
   gap: { gap: 4 },
+  nextTrip: { borderLeftWidth: 4, borderRadius: 16, overflow: 'hidden' },
   route: { fontSize: 20, fontWeight: '800', letterSpacing: -0.2 },
   tear: { borderTopWidth: 1, borderStyle: 'dashed', marginVertical: 4 },
 });
