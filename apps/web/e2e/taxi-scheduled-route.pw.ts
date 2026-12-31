@@ -39,7 +39,9 @@ test(
   'passengers can find the scheduled taxi route and see its available capacity',
   async ({ page }) => {
     const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
-    await page.goto(`/es/buscar?from=${s.destinationId}&to=${s.originId}&date=${s.serviceDate}`);
+    await page.goto(
+      `/es/buscar?from=${s.destinationId}&to=${s.originId}&date=${s.serviceDate}`,
+    );
 
     const route = page.getByRole('listitem').filter({ hasText: s.taxiRouteName });
     await expect(route).toHaveCount(1);
@@ -47,4 +49,3 @@ test(
     await expect(route.getByRole('link', { name: 'Reservar', exact: true })).toBeVisible();
   },
 );
-
