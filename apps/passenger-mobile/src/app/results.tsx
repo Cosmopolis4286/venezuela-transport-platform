@@ -117,7 +117,9 @@ export default function Results() {
   };
   const modeOptions = (['all', ...present] as const).map((value) => ({
     value,
-    label: `${value === 'all' ? t.results.allModes : shared.transportMode[value]} (${count(value)})`,
+    label: `${
+      value === 'all' ? t.results.allModes : shared.transportMode[value]
+    } (${count(value)})`,
   }));
 
   return (
@@ -397,7 +399,9 @@ function DepartureCard({ departure }: { departure: Departure }) {
       {departure.operator.reliability.level ? (
         <Row>
           <Badge
-            label={`${t.trip.reliability[departure.operator.reliability.level]} · ${departure.operator.reliability.rate}%`}
+            label={`${t.trip.reliability[departure.operator.reliability.level]} · ${
+              departure.operator.reliability.rate
+            }%`}
           />
         </Row>
       ) : null}
@@ -571,7 +575,8 @@ function JourneyCard({ journey }: { journey: Journey }) {
       {journey.legs.map((leg, index) => (
         <View key={leg.scheduleId} style={{ gap: spacing.xs }}>
           <Body muted>
-            {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName} ·{' '}
+            {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName}
+            {' '}·{' '}
             {shared.transportMode[leg.mode]}
           </Body>
           <Body>
