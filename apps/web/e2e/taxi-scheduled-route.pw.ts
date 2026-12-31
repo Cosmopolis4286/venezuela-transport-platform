@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { SEED_FILE, type Seed } from './support/seed';
 
+// prettier-ignore
 test(
   'a taxi line can publish a scheduled interurban route by capacity without a seat map',
   async ({ page }) => {
@@ -33,6 +34,7 @@ test(
   },
 );
 
+// prettier-ignore
 test(
   'passengers can find the scheduled taxi route and see its available capacity',
   async ({ page }) => {
@@ -48,6 +50,7 @@ test(
   },
 );
 
+// prettier-ignore
 test(
   'the taxi departure is assigned and confirmed before a passenger can reserve it',
   async ({ page }) => {
