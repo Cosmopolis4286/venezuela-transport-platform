@@ -452,15 +452,8 @@ export class TicketsService {
         .from(bookingPassengers)
         .where(eq(bookingPassengers.id, passenger.id));
       // Used before: by this same driver (a resend) is fine; by someone else, a double use.
-      if (
-        currentPassenger?.boardedByUserId &&
-        currentPassenger.boardedByUserId !== auth.user.id
-      ) {
-        await issue(
-          'double_use',
-          currentPassenger.boardedAt,
-          currentPassenger.boardedByUserId,
-        );
+      if (currentPassenger?.boardedByUserId && currentPassenger.boardedByUserId !== auth.user.id) {
+        await issue('double_use', currentPassenger.boardedAt, currentPassenger.boardedByUserId);
       }
       outcomes.push({ ticketId: passenger.id, result: 'already_boarded' });
     }
