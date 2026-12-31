@@ -18,7 +18,13 @@ import {
   useColors,
   useCurrentUser,
 } from '@vtp/mobile-core';
-import { formatMoney, localTime, longDate, todayInVenezuela, type Booking } from '@vtp/shared-types';
+import {
+  formatMoney,
+  localTime,
+  longDate,
+  todayInVenezuela,
+  type Booking,
+} from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
