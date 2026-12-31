@@ -185,28 +185,41 @@ export default async function seed(): Promise<void> {
   // A scheduled interurban taxi service: ordinary capacity, deliberately without a seat map.
   const taxiRouteName = `Taxi interurbano ${run}`;
   const taxiOrg = `/organizations/${line.organization.id}`;
-  const taxiRoute = await call<{ id: string }>('POST', `${taxiOrg}/routes`, taxiOwner.tokens.accessToken, {
-    name: taxiRouteName,
-    stops: [
-      // Reverse direction so this fixture does not add a second result to the bus purchase test.
-      { stopId: destination.id, minutesFromOrigin: 0 },
-      { stopId: origin.id, minutesFromOrigin: 150 },
-    ],
-  });
+  const taxiRoute = await call<{ id: string }>(
+    'POST',
+    `${taxiOrg}/routes`,
+    taxiOwner.tokens.accessToken,
+    {
+      name: taxiRouteName,
+      stops: [
+        // Reverse direction so this fixture does not add a second result to the bus purchase test.
+        { stopId: destination.id, minutesFromOrigin: 0 },
+        { stopId: origin.id, minutesFromOrigin: 150 },
+      ],
+    },
+  );
   await call('PUT', `${taxiOrg}/routes/${taxiRoute.id}/fares`, taxiOwner.tokens.accessToken, {
-    fares: [{ fromStopId: origin.id, toStopId: destination.id, amount: '6.50', currency: 'USD' }],
+    fares: [{ fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' }],
   });
-  await call('POST', `${taxiOrg}/routes/${taxiRoute.id}/schedules`, taxiOwner.tokens.accessToken, {
-    departureTime: '10:30',
-    daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-    validFrom: today,
-    serviceClass: 'standard',
-    seats: 4,
-    seatLayoutId: null,
-  });
-  await call('POST', `${taxiOrg}/routes/${taxiRoute.id}/status`, taxiOwner.tokens.accessToken, {
-    status: 'active',
-  });
+  await call(
+    'POST',
+    `${taxiOrg}/routes/${taxiRoute.id}/schedules`,
+    taxiOwner.tokens.accessToken,
+    {
+      departureTime: '10:30',
+      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+      validFrom: today,
+      serviceClass: 'standard',
+      seats: 4,
+      seatLayoutId: null,
+    },
+  );
+  await call(
+    'POST',
+    `${taxiOrg}/routes/${taxiRoute.id}/status`,
+    taxiOwner.tokens.accessToken,
+    { status: 'active' },
+  );
 
   // A zone that sells, with two stops, for the taxi line's fares by stretch.
   const admin = await register('administradora');
