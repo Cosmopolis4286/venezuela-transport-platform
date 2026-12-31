@@ -238,7 +238,9 @@ export default async function seed(): Promise<void> {
     taxiDriver.tokens.accessToken,
   );
   const taxiInvitation = taxiInvitations[0];
-  if (!taxiInvitation) throw new Error('La invitación del conductor de taxi no llegó a su cuenta.');
+  if (!taxiInvitation) {
+    throw new Error('Falta la invitación del conductor taxi.');
+  }
   await call(
     'POST',
     `/me/invitations/${taxiInvitation.id}/accept`,
