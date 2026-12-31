@@ -141,7 +141,9 @@ export default async function seed(): Promise<void> {
     ],
   });
   await call('PUT', `${org}/routes/${route.id}/fares`, ot, {
-    fares: [{ fromStopId: origin.id, toStopId: destination.id, amount: '15', currency: 'USD' }],
+    fares: [
+      { fromStopId: origin.id, toStopId: destination.id, amount: '15', currency: 'USD' },
+    ],
   });
   // Venezuela is UTC-4 all year.
   const today = new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
@@ -290,7 +292,10 @@ export default async function seed(): Promise<void> {
     });
   const tourismTitle = `Salto ${run}`;
   const tourismOffer = await offer(`salto-${run}`, tourismTitle, `Canaima ${run}`, '80', {
-    gallery: ['https://images.example.com/salto-1.jpg', 'https://images.example.com/salto-2.jpg'],
+    gallery: [
+      'https://images.example.com/salto-1.jpg',
+      'https://images.example.com/salto-2.jpg',
+    ],
     content: {
       es: {
         title: tourismTitle,
@@ -363,4 +368,3 @@ export default async function seed(): Promise<void> {
   mkdirSync(dirname(SEED_FILE), { recursive: true });
   writeFileSync(SEED_FILE, JSON.stringify(data));
 }
-
