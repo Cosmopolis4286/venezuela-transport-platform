@@ -6,9 +6,7 @@ test(
   'a taxi line can publish a scheduled interurban route by capacity without a seat map',
   async ({ page }) => {
     const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
-    await page.goto(
-      `/login?next=/portal/organizations/${s.taxiOrganizationId}/routes`,
-    );
+    await page.goto(`/login?next=/portal/organizations/${s.taxiOrganizationId}/routes`);
     await page.getByRole('tab', { name: 'Con contraseña' }).click();
     await page.getByLabel('Correo').fill(s.taxiOwnerEmail);
     await page.getByLabel('Contraseña').fill(s.password);
@@ -39,9 +37,7 @@ test(
   'passengers can find the scheduled taxi route and see its available capacity',
   async ({ page }) => {
     const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
-    await page.goto(
-      `/es/buscar?from=${s.destinationId}&to=${s.originId}&date=${s.serviceDate}`,
-    );
+    await page.goto(`/es/buscar?from=${s.destinationId}&to=${s.originId}&date=${s.serviceDate}`);
 
     const route = page.getByRole('listitem').filter({ hasText: s.taxiRouteName });
     await expect(route).toHaveCount(1);
@@ -54,7 +50,8 @@ test(
   'the taxi departure is assigned and confirmed before a passenger can reserve it',
   async ({ page }) => {
     const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
-    const dispatchUrl = `/portal/organizations/${s.taxiOrganizationId}/dispatch?date=${s.serviceDate}`;
+    const dispatchUrl =
+      `/portal/organizations/${s.taxiOrganizationId}/dispatch?date=${s.serviceDate}`;
     await page.goto(`/login?next=${encodeURIComponent(dispatchUrl)}`);
     await page.getByRole('tab', { name: 'Con contraseña' }).click();
     await page.getByLabel('Correo').fill(s.taxiOwnerEmail);
