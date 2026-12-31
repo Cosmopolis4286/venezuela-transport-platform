@@ -3,7 +3,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   ListGroup,
   ListItem,
   LoadError,
@@ -49,7 +49,7 @@ export default function Work() {
           {organizations.error.userMessage}
         </LoadError>
       ) : null}
-      <Heading>{t.tabs.work}</Heading>
+      <Hero title={t.tabs.work} />
       {drives ? (
         <>
           {/* The one thing a driver does every trip: big, first and alone. */}
