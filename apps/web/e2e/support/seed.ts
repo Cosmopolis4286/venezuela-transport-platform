@@ -198,9 +198,14 @@ export default async function seed(): Promise<void> {
       ],
     },
   );
-  await call('PUT', `${taxiOrg}/routes/${taxiRoute.id}/fares`, taxiOwner.tokens.accessToken, {
-    fares: [{ fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' }],
-  });
+  await call(
+    'PUT',
+    `${taxiOrg}/routes/${taxiRoute.id}/fares`,
+    taxiOwner.tokens.accessToken,
+    {
+      fares: [{ fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' }],
+    },
+  );
   await call(
     'POST',
     `${taxiOrg}/routes/${taxiRoute.id}/schedules`,
