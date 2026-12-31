@@ -34,3 +34,18 @@ test(
     await expect(page.getByLabel('Mapa de puestos de las 10:30')).toHaveCount(0);
   },
 );
+
+test(
+  'passengers can find the scheduled taxi route and see its available capacity',
+  async ({ page }) => {
+    const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
+    await page.goto(
+      `/es/buscar?from=${s.destinationId}&to=${s.originId}&date=${s.serviceDate}`,
+    );
+
+    const route = page.getByRole('listitem').filter({ hasText: s.taxiRouteName });
+    await expect(route).toHaveCount(1);
+    await expect(route).toContainText('4 de 4 puestos libres');
+    await expect(route.getByRole('link', { name: 'Reservar', exact: true })).toBeVisible();
+  },
+);
