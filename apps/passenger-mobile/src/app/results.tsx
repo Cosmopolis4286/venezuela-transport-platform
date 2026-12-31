@@ -355,7 +355,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
               name={
                 departure.mode === 'bus'
                   ? 'bus-outline'
-                  : departure.mode === 'taxi'
+                  : departure.mode === 'car'
                     ? 'car-outline'
                     : 'bicycle-outline'
               }
