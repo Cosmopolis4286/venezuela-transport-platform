@@ -161,8 +161,12 @@ export default function ScannerScreen() {
           </Body>
           {!canRead ? (
             <Card>
-              <Body>No tienes permisos para validar boletos ni verificar credenciales o vehículos.</Body>
-              <Body muted>Solicita al administrador de tu organización el acceso que corresponda a tus funciones.</Body>
+              <Body>
+                No tienes permisos para validar boletos ni verificar credenciales o vehículos.
+              </Body>
+              <Body muted>
+                Solicita al administrador de tu organización el acceso que corresponda a tus funciones.
+              </Body>
             </Card>
           ) : !permission ? null : permission.granted ? (
             <View
