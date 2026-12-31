@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { apiHealthUrl, waitForApi } from './wait-for-api-lib.mjs';
 import {
   PORTS,
   backupsToDelete,
@@ -13,6 +12,7 @@ import {
   shQuote,
   tail,
 } from './menu-lib.mjs';
+import { apiHealthUrl, waitForApi } from './wait-for-api-lib.mjs';
 
 test('nodeFits: only 24.15 or newer inside major 24', () => {
   assert.equal(nodeFits('v24.15.0'), true);
