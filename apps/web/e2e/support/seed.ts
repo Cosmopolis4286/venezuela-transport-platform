@@ -203,16 +203,10 @@ export default async function seed(): Promise<void> {
     },
   );
   await call('PUT', `${taxiOrg}/routes/${taxiRoute.id}/fares`, taxiOwner.tokens.accessToken, {
-      fares: [
-        {
-          fromStopId: destination.id,
-          toStopId: origin.id,
-          amount: '6.50',
-          currency: 'USD',
-        },
-      ],
-    },
-  );
+    fares: [
+      { fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' },
+    ],
+  });
   const { schedules: taxiSchedules } = await call<{ schedules: { id: string }[] }>(
     'POST',
     `${taxiOrg}/routes/${taxiRoute.id}/schedules`,
@@ -268,12 +262,11 @@ export default async function seed(): Promise<void> {
     },
   );
   await call('PUT', `${taxiOrg}/dispatch/assignment`, taxiOwner.tokens.accessToken, {
-      scheduleId: taxiSchedules[0]!.id,
-      serviceDate,
-      vehicleId: taxiVehicle.id,
-      driverUserId: taxiDriver.user.id,
-    },
-  );
+    scheduleId: taxiSchedules[0]!.id,
+    serviceDate,
+    vehicleId: taxiVehicle.id,
+    driverUserId: taxiDriver.user.id,
+  });
   await call('POST', `${taxiOrg}/dispatch/confirm`, taxiOwner.tokens.accessToken, {
     scheduleId: taxiSchedules[0]!.id,
     serviceDate,
@@ -343,10 +336,7 @@ export default async function seed(): Promise<void> {
     });
   const tourismTitle = `Salto ${run}`;
   const tourismOffer = await offer(`salto-${run}`, tourismTitle, `Canaima ${run}`, '80', {
-    gallery: [
-      'https://images.example.com/salto-1.jpg',
-      'https://images.example.com/salto-2.jpg',
-    ],
+    gallery: ['https://images.example.com/salto-1.jpg', 'https://images.example.com/salto-2.jpg'],
     content: {
       es: {
         title: tourismTitle,
