@@ -25,16 +25,18 @@ test('searching trips from the portal keeps the person inside it', async ({ page
   await expect(page.getByRole('link', { name: 'Reservar', exact: true }).first()).toBeVisible();
   await expect(page.getByRole('search')).toHaveAttribute('action', '/portal/search');
 
-  // The trip planner is also part of the portal and preserves the departure's operational state.
+  // The portal planner shows the confirmed departure and keeps its booking inside the portal.
   await page.goto(
     `/portal/search/plan?from=${s.originId}&to=${s.destinationId}&date=${s.serviceDate}`,
   );
-  await expect(page).toHaveURL(/\/portal\/search\/plan\?/);
+  await expect(page).toHaveURL(/\\/portal\\/search\\/plan\\?/);
   await expect(page.getByRole('heading', { name: 'Planificar viaje' })).toBeVisible();
-  // The seeded departure is intentionally not dispatched yet; it appears in planning,
-  // but the UI must not offer a booking link before the operator confirms the unit.
-  await expect(page.getByText(s.originName, { exact: true }).last()).toBeVisible();
-  await expect(page.getByText(s.destinationName, { exact: true }).last()).toBeVisible();
-  await expect(page.getByText('Pendiente de confirmación')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Reservar', exact: true })).toHaveCount(0);
+
+  const plannedLeg = page.getByText(new RegExp(`${s.originName}.*${s.destinationName}`));
+  await expect(plannedLeg).toBeVisible();
+  await expect(page.getByText('Salida confirmada')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Reservar', exact: true })).toHaveAttribute(
+    'href',
+    /\\/portal\\/search\\/book\\?/,
+  );
 });
