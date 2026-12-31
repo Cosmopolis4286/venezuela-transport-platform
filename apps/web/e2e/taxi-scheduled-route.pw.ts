@@ -21,9 +21,7 @@ test(
       new RegExp(`/portal/organizations/${s.taxiOrganizationId}/routes/${s.taxiRouteId}$`),
     );
 
-    await expect(
-      page.getByRole('heading', { level: 1, name: s.taxiRouteName }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: s.taxiRouteName })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Precios' })).toBeVisible();
     await expect(page.getByLabel(/Precio de .* a .*/)).toHaveValue('6.50');
     await expect(page.getByRole('heading', { name: 'Horarios' })).toBeVisible();
