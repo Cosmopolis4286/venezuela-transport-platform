@@ -182,4 +182,3 @@ test('waitForApi: reports the last connection failure on timeout', async () => {
     /ECONNREFUSED/,
   );
 });
-
