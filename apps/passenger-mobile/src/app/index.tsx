@@ -3,7 +3,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   LanguagePicker,
   ListGroup,
   ListItem,
@@ -186,10 +186,10 @@ export default function SearchScreen() {
 
   return (
     <Screen>
-      <View style={styles.titles}>
-        <Heading>{state.status === 'signedIn' ? t.home.hello(name) : t.home.heading}</Heading>
-        <Body muted>{state.status === 'signedIn' ? t.home.heading : t.home.intro}</Body>
-      </View>
+      <Hero
+        title={state.status === 'signedIn' ? t.home.hello(name) : t.home.heading}
+        subtitle={state.status === 'signedIn' ? t.home.heading : t.home.intro}
+      />
       {state.status === 'signedOut' && state.notice ? (
         <Banner tone="info">{state.notice}</Banner>
       ) : null}
@@ -317,7 +317,6 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  titles: { gap: 2, marginTop: 4 },
   stop: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12 },
   stopText: { flex: 1, gap: 2 },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 4 },
