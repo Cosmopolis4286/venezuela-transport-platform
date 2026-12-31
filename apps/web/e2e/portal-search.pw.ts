@@ -31,6 +31,7 @@ test('searching trips from the portal keeps the person inside it', async ({ page
   );
   await expect(page).toHaveURL(/\/portal\/search\/plan\?/);
   await expect(page.getByRole('heading', { name: 'Planificar viaje' })).toBeVisible();
+  await expect(page.getByText(/VTP no garantiza los transbordos/)).toBeVisible();
 
   const plannedLeg = page
     .getByRole('listitem')
