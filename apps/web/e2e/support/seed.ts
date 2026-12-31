@@ -230,7 +230,7 @@ export default async function seed(): Promise<void> {
     { status: 'active' },
   );
 
-  // Dispatch the taxi departure with a real line driver, vehicle and valid RCV before testing sales.
+  // Assign and confirm the taxi departure with a driver, vehicle and valid RCV.
   const taxiDriver = await register('conductor-taxi');
   await call('POST', `${taxiOrg}/invitations`, taxiOwner.tokens.accessToken, {
     contactKind: 'email',
