@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { saveStretchFares, saveTaxiTerminals, setAvailabilityMap } from './actions';
@@ -97,20 +98,18 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
             </div>
             <div className="flex flex-wrap gap-2">
               {canManage ? (
-                <Link
-                  href={`/portal/organizations/${organization.id}/routes`}
-                  className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                  Gestionar rutas y horarios
-                </Link>
+                <Button asChild size="sm">
+                  <Link href={`/portal/organizations/${organization.id}/routes`}>
+                    Gestionar rutas y horarios
+                  </Link>
+                </Button>
               ) : null}
               {canDispatch ? (
-                <Link
-                  href={`/portal/organizations/${organization.id}/dispatch`}
-                  className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
-                >
-                  Confirmar y despachar salidas
-                </Link>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/portal/organizations/${organization.id}/dispatch`}>
+                    Confirmar y despachar salidas
+                  </Link>
+                </Button>
               ) : null}
             </div>
           </CardContent>
