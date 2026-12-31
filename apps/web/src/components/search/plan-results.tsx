@@ -189,7 +189,8 @@ function PlanCard({
         </p>
       </div>
       <p className="text-sm text-muted-foreground">
-        {t.plan.setOut(localTime(plan.departsAt))} · {t.plan.arrive(localTime(plan.arrivesAt))} ·{' '}
+        {t.plan.setOut(localTime(plan.departsAt))} ·{' '}
+        {t.plan.arrive(localTime(plan.arrivesAt))} ·{' '}
         {plan.changes === 0 ? t.plan.noChanges : t.plan.changes(plan.changes)}
       </p>
       {plan.tight ? <Alert>{t.plan.tight}</Alert> : null}
@@ -226,7 +227,11 @@ function PlanCard({
               </p>
               <p className="text-xs text-muted-foreground">
                 {leg.departure.fare
-                  ? `${formatMoney(leg.departure.fare.amount, leg.departure.fare.currency, locale)} · `
+                  ? `${formatMoney(
+                      leg.departure.fare.amount,
+                      leg.departure.fare.currency,
+                      locale,
+                    )} · `
                   : ''}
                 {t.plan.seats(leg.departure.seatsAvailable)}
               </p>
@@ -286,7 +291,11 @@ function RideLeg({
   const fare =
     leg.minFare === leg.maxFare
       ? formatMoney(leg.minFare, leg.currency, locale)
-      : `${formatMoney(leg.minFare, leg.currency, locale)} – ${formatMoney(leg.maxFare, leg.currency, locale)}`;
+      : `${formatMoney(leg.minFare, leg.currency, locale)} – ${formatMoney(
+          leg.maxFare,
+          leg.currency,
+          locale,
+        )}`;
   return (
     <li className="flex flex-col gap-1 rounded-lg bg-muted/40 p-3">
       <p className="text-sm font-medium">{t.plan.rideLeg(vehicle, leg.from.name, leg.to.name)}</p>
