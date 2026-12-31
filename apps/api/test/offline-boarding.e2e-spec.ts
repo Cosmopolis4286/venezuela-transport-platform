@@ -436,7 +436,7 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       expect(await issuesOf('unknown_device')).toHaveLength(2);
 
       // Two drivers can scan the same offline ticket at almost the same time. Only one update
-      // wins; the other incident must retain the committed first driver's identity and timestamp.
+      // wins; the incident must retain the first driver's identity and timestamp.
       const raceBooking = await book(['Elena']);
       const racePayment = (
         await http()
@@ -455,7 +455,9 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       const raceTicket = ticketIdFromQr(racePaid.passengers[0]!.ticket!.qr)!;
       const simultaneous = await Promise.all([
         sendAs(maria, PHONE_A, [{ ticketId: raceTicket, boardedAt: scannedAt }]),
-        sendAs(jose, 'phone-jose-0123456789', [{ ticketId: raceTicket, boardedAt: scannedAt }]),
+        sendAs(jose, 'phone-jose-0123456789', [
+          { ticketId: raceTicket, boardedAt: scannedAt },
+        ]),
       ]);
       expect(simultaneous.flat().map((o) => o.result).sort()).toEqual([
         'already_boarded',
@@ -464,7 +466,8 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       const winner = simultaneous[0]![0]!.result === 'boarded' ? maria : jose;
       const loser = winner.user.id === maria.user.id ? jose : maria;
       const raceIssues = await issuesOf('double_use');
-      const raceIssue = raceIssues.find((i) => i.second.driverName === loser.user.firstName + ' ' + loser.user.lastName);
+      const loserName = `${loser.user.firstName} ${loser.user.lastName}`;
+      const raceIssue = raceIssues.find((i) => i.second.driverName === loserName);
       expect(raceIssue).toMatchObject({
         first: { driverName: `${winner.user.firstName} ${winner.user.lastName}` },
         second: { driverName: `${loser.user.firstName} ${loser.user.lastName}` },
