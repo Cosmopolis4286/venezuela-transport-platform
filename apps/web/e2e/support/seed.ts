@@ -73,9 +73,9 @@ interface Auth {
 export default async function seed(): Promise<void> {
   const run = randomUUID().slice(0, 8);
   const password = 'una frase larga de prueba';
-  const register = (name: string) =>
+  const register = (name: string, email = `pw-${name}-${run}@example.test`) =>
     call<Auth>('POST', '/auth/register', undefined, {
-      email: `pw-${name}-${run}@example.test`,
+      email,
       password,
       firstName: name,
       lastName: `Prueba ${run}`,
@@ -225,20 +225,23 @@ export default async function seed(): Promise<void> {
   });
 
   // Assign and confirm the taxi departure with a driver, vehicle and valid RCV.
-  const taxiDriver = await register('conductor-taxi');
+  const taxiDriverEmail = `pw-conductor-taxi-${run}@example.test`;
   await call('POST', `${taxiOrg}/invitations`, taxiOwner.tokens.accessToken, {
     contactKind: 'email',
-    destination: taxiDriver.user.email,
+    destination: taxiDriverEmail,
     role: 'driver',
   });
+  const taxiDriver = await register('conductor-taxi', taxiDriverEmail);
   const taxiInvitations = await call<{ id: string }[]>(
     'GET',
     '/me/invitations',
     taxiDriver.tokens.accessToken,
   );
+  const taxiInvitation = taxiInvitations[0];
+  if (!taxiInvitation) throw new Error('La invitación del conductor de taxi no llegó a su cuenta.');
   await call(
     'POST',
-    `/me/invitations/${taxiInvitations[0]!.id}/accept`,
+    `/me/invitations/${taxiInvitation.id}/accept`,
     taxiDriver.tokens.accessToken,
   );
   const taxiVehicle = await call<{ id: string; plate: string }>(
