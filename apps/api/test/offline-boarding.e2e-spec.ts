@@ -252,13 +252,14 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
           .send({ boardings, deviceId, deviceLabel: 'android 15' })
           .expect(200)
           .then((res) => res.body as OfflineBoardingOutcome[]);
-      const send = (boardings: object[]) =>
+      const sendAs = (who: typeof maria, deviceId: string, boardings: object[]) =>
         http()
           .post(`${org}/tickets/offline-boardings`)
-          .set('Authorization', maria.auth)
-          .send({ boardings, deviceId: PHONE_A })
+          .set('Authorization', who.auth)
+          .send({ boardings, deviceId, deviceLabel: 'android 15' })
           .expect(200)
           .then((res) => res.body as OfflineBoardingOutcome[]);
+      const send = (boardings: object[]) => sendAs(maria, PHONE_A, boardings);
       const scannedAt = new Date(Date.now() - 20 * 60_000).toISOString();
       const later = new Date(Date.now() + 3_600_000).toISOString();
       const unknown = '00000000-0000-4000-8000-000000000000';
@@ -433,6 +434,42 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         { ticketId: sara, result: 'boarded' },
       ]);
       expect(await issuesOf('unknown_device')).toHaveLength(2);
+
+      // Two drivers can scan the same offline ticket at almost the same time. Only one update
+      // wins; the other incident must retain the committed first driver's identity and timestamp.
+      const raceBooking = await book(['Elena']);
+      const racePayment = (
+        await http()
+          .post(`/api/v1/me/bookings/${raceBooking.id}/payments`)
+          .set('Authorization', passenger.auth)
+          .send({ method: 'usdt' })
+          .expect(201)
+      ).body as { id: string };
+      const racePaid = (
+        await http()
+          .post(`/api/v1/me/payments/${racePayment.id}/simulate`)
+          .set('Authorization', passenger.auth)
+          .send({})
+          .expect(200)
+      ).body as Booking;
+      const raceTicket = ticketIdFromQr(racePaid.passengers[0]!.ticket!.qr)!;
+      const simultaneous = await Promise.all([
+        sendAs(maria, PHONE_A, [{ ticketId: raceTicket, boardedAt: scannedAt }]),
+        sendAs(jose, 'phone-jose-0123456789', [{ ticketId: raceTicket, boardedAt: scannedAt }]),
+      ]);
+      expect(simultaneous.flat().map((o) => o.result).sort()).toEqual([
+        'already_boarded',
+        'boarded',
+      ]);
+      const winner = simultaneous[0]![0]!.result === 'boarded' ? maria : jose;
+      const loser = winner.user.id === maria.user.id ? jose : maria;
+      const raceIssues = await issuesOf('double_use');
+      const raceIssue = raceIssues.find((i) => i.second.driverName === loser.user.firstName + ' ' + loser.user.lastName);
+      expect(raceIssue).toMatchObject({
+        first: { driverName: `${winner.user.firstName} ${winner.user.lastName}` },
+        second: { driverName: `${loser.user.firstName} ${loser.user.lastName}` },
+      });
+
       // Another account's phone cannot be decided from this organization.
       await decide(randomUUID(), 'approve').expect(404);
 
