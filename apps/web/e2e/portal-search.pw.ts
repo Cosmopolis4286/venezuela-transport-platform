@@ -33,8 +33,8 @@ test('searching trips from the portal keeps the person inside it', async ({ page
   await expect(page.getByRole('heading', { name: 'Planificar viaje' })).toBeVisible();
   // The seeded departure is intentionally not dispatched yet; it appears in planning,
   // but the UI must not offer a booking link before the operator confirms the unit.
-  await expect(page.getByText(s.originName, { exact: false }).first()).toBeVisible();
-  await expect(page.getByText(s.destinationName, { exact: false }).first()).toBeVisible();
+  await expect(page.getByText(s.originName, { exact: true }).last()).toBeVisible();
+  await expect(page.getByText(s.destinationName, { exact: true }).last()).toBeVisible();
   await expect(page.getByText('Pendiente de confirmación')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Reservar', exact: true })).toHaveCount(0);
 });
