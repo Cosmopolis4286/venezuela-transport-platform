@@ -26,13 +26,16 @@ export interface RefundTier {
 export const MAX_REFUND_TIERS = 4;
 
 /**
- * 100 % up to 24 h before, 75 % up to 6 h, 50 % up to 2 h, nothing after (ADR-329): time enough
- * for the operator to resell the seat is refunded; the last hours are not, and neither is a no-show.
+ * 100 % up to 24 h before, 75 % up to 6 h, 50 % up to 2 h, and 25 % in the final window
+ * before departure (ADR-329 policy review). Once the departure has left, and for no-shows, nothing
+ * is refunded. The small final-window refund softens the passenger impact without making a
+ * post-departure cancellation possible.
  */
 export const DEFAULT_REFUND_TIERS: readonly RefundTier[] = [
   { hoursBefore: 24, percent: 100 },
   { hoursBefore: 6, percent: 75 },
   { hoursBefore: 2, percent: 50 },
+  { hoursBefore: 0, percent: 25 },
 ];
 
 /**
