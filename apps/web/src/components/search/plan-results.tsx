@@ -23,6 +23,7 @@ import { SearchForm } from '@/components/search/search-form';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { MESSAGES } from '@/i18n/messages';
+import { canBookPlanDeparture } from '@/lib/plan-booking';
 import { searchPlans } from '@/lib/server/network';
 
 const param = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
@@ -229,7 +230,7 @@ function PlanCard({ plan, locale, portal }: { plan: TripPlan; locale: Locale; po
               </p>
               <p
                 className={
-                  leg.departure.operationalStatus === 'confirmed' && !leg.departure.serviceNotice
+                  canBookPlanDeparture(leg.departure)
                     ? 'text-xs text-green-700 dark:text-green-400'
                     : 'text-xs text-amber-700 dark:text-amber-400'
                 }
@@ -242,8 +243,7 @@ function PlanCard({ plan, locale, portal }: { plan: TripPlan; locale: Locale; po
                       ? 'Unidad no disponible'
                       : 'Pendiente de confirmación'}
               </p>
-              {leg.departure.serviceNotice ||
-              leg.departure.operationalStatus !== 'confirmed' ? null : (
+              {!canBookPlanDeparture(leg.departure) ? null : (
                 <Link
                   href={`${bookingBase}?${new URLSearchParams({
                     scheduleId: leg.departure.scheduleId,
