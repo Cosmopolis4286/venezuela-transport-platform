@@ -35,7 +35,9 @@ test('passengers can find the scheduled taxi route and see its available capacit
   page,
 }) => {
     const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
-    await page.goto(`/es/buscar?from=${s.destinationId}&to=${s.originId}&date=${s.serviceDate}`);
+    await page.goto(
+      `/es/buscar?from=${s.destinationId}&to=${s.originId}&date=${s.serviceDate}`,
+    );
 
     const route = page.getByRole('listitem').filter({ hasText: s.taxiRouteName });
     await expect(route).toHaveCount(1);
@@ -48,7 +50,8 @@ test('the taxi departure is assigned and confirmed before a passenger can reserv
   page,
 }) => {
     const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
-    const dispatchUrl = `/portal/organizations/${s.taxiOrganizationId}/dispatch?date=${s.serviceDate}`;
+    const dispatchUrl =
+      `/portal/organizations/${s.taxiOrganizationId}/dispatch?date=${s.serviceDate}`;
     await page.goto(`/login?next=${encodeURIComponent(dispatchUrl)}`);
     await page.getByRole('tab', { name: 'Con contraseña' }).click();
     await page.getByLabel('Correo').fill(s.taxiOwnerEmail);
@@ -69,7 +72,11 @@ test('the taxi departure is assigned and confirmed before a passenger can reserv
     await expect(result).toContainText('4 de 4 puestos libres');
     await result.getByRole('link', { name: 'Reservar', exact: true }).click();
     await expect(page).toHaveURL(/\/es\/reservar\?/);
-    await expect(page.getByRole('heading', { name: new RegExp(s.destinationName) })).toBeVisible();
-    await expect(page.getByRole('heading', { name: new RegExp(s.originName) })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: new RegExp(s.destinationName) }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: new RegExp(s.originName) }),
+    ).toBeVisible();
   },
 );
