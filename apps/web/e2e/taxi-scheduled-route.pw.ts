@@ -67,8 +67,8 @@ test(
     await expect(page.getByRole('heading', { name: 'Despacho' })).toBeVisible();
     const departure = page.getByRole('listitem').filter({ hasText: s.taxiRouteName });
     await expect(departure).toContainText('Confirmada');
-    await expect(departure).toContainText(s.taxiVehiclePlate);
-    await expect(departure).toContainText(s.taxiDriverName);
+    await expect(departure.getByLabel('Vehículo')).toHaveValue(s.taxiVehicleId);
+    await expect(departure.getByLabel('Conductor')).toHaveValue(s.taxiDriverUserId);
 
     await page.goto(
       `/es/buscar?from=${s.destinationId}&to=${s.originId}&date=${s.serviceDate}`,
