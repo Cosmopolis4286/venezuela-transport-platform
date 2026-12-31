@@ -171,6 +171,10 @@ export default function ScannerScreen() {
             </Card>
           ) : !permission ? null : permission.granted ? (
             <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel="Visor de códigos QR"
+              accessibilityHint="Apunta la cámara trasera a un boleto, una credencial o una etiqueta de vehículo VTP."
               style={{
                 height: 320,
                 borderRadius: 12,
@@ -182,7 +186,7 @@ export default function ScannerScreen() {
                 style={{ flex: 1 }}
                 facing="back"
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={onScanned}
+                onBarcodeScanned={busy || tickets.busy || showing ? undefined : onScanned}
               />
             </View>
           ) : (
