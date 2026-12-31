@@ -32,9 +32,13 @@ test('searching trips from the portal keeps the person inside it', async ({ page
   await expect(page).toHaveURL(/\/portal\/search\/plan\?/);
   await expect(page.getByRole('heading', { name: 'Planificar viaje' })).toBeVisible();
 
-  const plannedLeg = page.getByText(new RegExp(`${s.originName}.*${s.destinationName}`));
-  await expect(plannedLeg.first()).toBeVisible();
-  await expect(page.getByText('Salida confirmada')).toBeVisible();
+  const plannedLeg = page
+    .getByRole('listitem')
+    .filter({ hasText: s.originName })
+    .filter({ hasText: s.destinationName })
+    .last();
+  await expect(plannedLeg).toBeVisible();
+  await expect(plannedLeg.getByText('Salida confirmada')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Reservar', exact: true })).toHaveAttribute(
     'href',
     /\/portal\/search\/book\?/,
