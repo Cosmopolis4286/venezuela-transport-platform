@@ -188,8 +188,9 @@ export default async function seed(): Promise<void> {
   const taxiRoute = await call<{ id: string }>('POST', `${taxiOrg}/routes`, taxiOwner.tokens.accessToken, {
     name: taxiRouteName,
     stops: [
-      { stopId: origin.id, minutesFromOrigin: 0 },
-      { stopId: destination.id, minutesFromOrigin: 150 },
+      // Reverse direction so this fixture does not add a second result to the bus purchase test.
+      { stopId: destination.id, minutesFromOrigin: 0 },
+      { stopId: origin.id, minutesFromOrigin: 150 },
     ],
   });
   await call('PUT', `${taxiOrg}/routes/${taxiRoute.id}/fares`, taxiOwner.tokens.accessToken, {
