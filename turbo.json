@@ -14,7 +14,14 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "env": ["API_HOST", "API_PORT", "EXPO_PUBLIC_*"],
+      "env": [
+        "API_HOST",
+        "API_PORT",
+        "API_INTERNAL_BASE_URL",
+        "NEXT_PUBLIC_API_BASE_URL",
+        "VTP_API_STARTUP_TIMEOUT_MS",
+        "EXPO_PUBLIC_*"
+      ],
       "passThroughEnv": ["REACT_NATIVE_PACKAGER_HOSTNAME"]
     },
     "tunnel": {
