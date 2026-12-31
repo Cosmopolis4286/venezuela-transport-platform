@@ -35,7 +35,8 @@ import {
 } from '@vtp/shared-types';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { Image, RefreshControl, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRateText } from '@/components/price-breakdown';
 import { TripMap } from '@/components/trip-map';
 import { useT } from '@/i18n/use-t';
@@ -116,7 +117,9 @@ export default function Results() {
   };
   const modeOptions = (['all', ...present] as const).map((value) => ({
     value,
-    label: `${value === 'all' ? t.results.allModes : shared.transportMode[value]} (${count(value)})`,
+    label: `${
+      value === 'all' ? t.results.allModes : shared.transportMode[value]
+    } (${count(value)})`,
   }));
 
   return (
@@ -284,6 +287,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
   const { api } = useAuth();
   const toast = useToast();
   const [waiting, setWaiting] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
   const notifyMe = async () => {
     setWaiting(true);
     try {
@@ -327,28 +331,57 @@ function DepartureCard({ departure }: { departure: Departure }) {
       <Row>
         <View
           style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            backgroundColor: colors.surface,
+            width: 48,
+            height: 48,
+            borderRadius: 14,
+            backgroundColor: colors.primarySoft,
+            borderWidth: 1,
+            borderColor: colors.border,
             alignItems: 'center',
             justifyContent: 'center',
+            overflow: 'hidden',
           }}
         >
-          <Text style={{ color: colors.text, fontWeight: '700' }}>
-            {operator.charAt(0).toUpperCase()}
-          </Text>
+          {departure.operator.brandLogoUrl && !logoFailed ? (
+            <Image
+              source={{ uri: departure.operator.brandLogoUrl }}
+              resizeMode="contain"
+              onError={() => setLogoFailed(true)}
+              style={{ width: 40, height: 40 }}
+              accessibilityLabel={operator}
+            />
+          ) : (
+            <Ionicons
+              name={
+                departure.mode === 'bus'
+                  ? 'bus-outline'
+                  : departure.mode === 'car'
+                    ? 'car-outline'
+                    : 'bicycle-outline'
+              }
+              size={25}
+              color={colors.primary}
+            />
+          )}
         </View>
-        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', flexShrink: 1 }}>
-          {operator}
-          {departure.operator.rating?.average
-            ? `  ${t.reviews.average(departure.operator.rating.average.toFixed(1), departure.operator.rating.count)}`
-            : ''}
-        </Text>
-      </Row>
-      <Row>
-        <Badge label={shared.transportMode[departure.mode]} />
-        <Badge label={shared.serviceClass[departure.serviceClass]} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700', flexShrink: 1 }}>
+            {operator}
+          </Text>
+          <Row>
+            <Badge label={shared.transportMode[departure.mode]} />
+            <Badge label={shared.serviceClass[departure.serviceClass]} />
+            {departure.operator.rating?.average ? (
+              <Text style={{ color: colors.muted, fontSize: 12 }}>
+                ★{' '}
+                {t.reviews.average(
+                  departure.operator.rating.average.toFixed(1),
+                  departure.operator.rating.count,
+                )}
+              </Text>
+            ) : null}
+          </Row>
+        </View>
       </Row>
       {departure.amenities.length ? (
         <Text style={{ color: colors.muted, fontSize: 13 }}>
@@ -366,7 +399,9 @@ function DepartureCard({ departure }: { departure: Departure }) {
       {departure.operator.reliability.level ? (
         <Row>
           <Badge
-            label={`${t.trip.reliability[departure.operator.reliability.level]} · ${departure.operator.reliability.rate}%`}
+            label={`${t.trip.reliability[departure.operator.reliability.level]} · ${
+              departure.operator.reliability.rate
+            }%`}
           />
         </Row>
       ) : null}
@@ -390,7 +425,14 @@ function DepartureCard({ departure }: { departure: Departure }) {
       ) : departure.operationalStatus === 'pending' ? (
         <Banner tone="info">Pendiente de confirmación del transportista.</Banner>
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.md,
+          paddingTop: spacing.xs,
+        }}
+      >
         <Text style={time}>{localTime(departure.departsAt)}</Text>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }} />
@@ -417,15 +459,15 @@ function DepartureCard({ departure }: { departure: Departure }) {
         <Body muted>{departure.from.name}</Body>
         <Body muted>{departure.to.name}</Body>
       </View>
-      <Body muted>
-        {frequency
-          ? t.results.frequency(
-              departure.headwayMinutes!,
-              localTime(departure.departsAt),
-              localTime(departure.lastDepartsAt!),
-            )
-          : `${formatDuration(departure.durationMinutes)} · ${t.results.seatsFree(departure.seatsAvailable, departure.seats)}`}
-      </Body>
+      {frequency ? (
+        <Body muted>
+          {t.results.frequency(
+            departure.headwayMinutes!,
+            localTime(departure.departsAt),
+            localTime(departure.lastDepartsAt!),
+          )}
+        </Body>
+      ) : null}
       <View
         style={{
           borderTopWidth: 1,
@@ -434,12 +476,29 @@ function DepartureCard({ departure }: { departure: Departure }) {
           gap: spacing.xs,
         }}
       >
-        {departure.fare ? <Body muted>{t.results.perPassenger}</Body> : null}
-        <Text style={{ color: colors.text, fontSize: 24, fontWeight: '700' }}>
-          {departure.fare
-            ? formatMoney(departure.fare.amount, departure.fare.currency, locale)
-            : t.results.priceAtCounter}
-        </Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: spacing.md,
+          }}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            {departure.fare ? <Body muted>{t.results.perPassenger}</Body> : null}
+            <Text style={{ color: colors.text, fontSize: 25, fontWeight: '800' }}>
+              {departure.fare
+                ? formatMoney(departure.fare.amount, departure.fare.currency, locale)
+                : t.results.priceAtCounter}
+            </Text>
+          </View>
+          <View style={{ alignItems: 'flex-end', gap: 2 }}>
+            <Badge label={t.results.seatsFree(departure.seatsAvailable, departure.seats)} />
+            <Body muted small>
+              {formatDuration(departure.durationMinutes)}
+            </Body>
+          </View>
+        </View>
         {departure.fare && Number(departure.serviceFeeRate) > 0 ? (
           <Body muted>{t.fees.plus(rateText(departure.serviceFeeRate))}</Body>
         ) : null}
@@ -483,6 +542,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
       {bookable ? (
         <Button
           title={departure.headwayMinutes ? t.results.buyTickets : t.results.chooseSeats}
+          size="large"
           onPress={() =>
             router.push({
               pathname: '/trip',
