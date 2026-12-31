@@ -442,9 +442,25 @@ export class TicketsService {
         outcomes.push({ ticketId: passenger.id, result: 'boarded' });
         continue;
       }
+      // The initial read may have raced another phone's successful boarding. Re-read the
+      // committed row so the incident identifies the real first driver and boarding time.
+      const [currentPassenger] = await this.database.db
+        .select({
+          boardedAt: bookingPassengers.boardedAt,
+          boardedByUserId: bookingPassengers.boardedByUserId,
+        })
+        .from(bookingPassengers)
+        .where(eq(bookingPassengers.id, passenger.id));
       // Used before: by this same driver (a resend) is fine; by someone else, a double use.
-      if (passenger.boardedByUserId !== auth.user.id) {
-        await issue('double_use', passenger.boardedAt, passenger.boardedByUserId);
+      if (
+        currentPassenger?.boardedByUserId &&
+        currentPassenger.boardedByUserId !== auth.user.id
+      ) {
+        await issue(
+          'double_use',
+          currentPassenger.boardedAt,
+          currentPassenger.boardedByUserId,
+        );
       }
       outcomes.push({ ticketId: passenger.id, result: 'already_boarded' });
     }
