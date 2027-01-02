@@ -13,6 +13,7 @@ import { OrgDashboard, dashboardDate } from '@/components/portal/org-dashboard';
 import { OrgHeader, OrgQuickActions, type OrgQuickAction } from '@/components/portal/org-header';
 import { OnDemandPanel } from '@/components/portal/on-demand-panel';
 import { OrgAtAGlance, OrgAttention, OrgSetup } from '@/components/portal/org-overview';
+import { OrgTodo } from '@/components/portal/org-todo';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { LoadingBlock } from '@/components/ui/loading-block';
 import { ORGANIZATION_STATUS_LABELS, statusVariant } from '@/lib/labels';
@@ -111,6 +112,12 @@ async function Organization({
 
       {overview ? <OrgSetup overview={overview} {...panel} /> : null}
       {overview ? <OrgAttention overview={overview} {...panel} /> : null}
+
+      {operates && organization.status === 'active' ? (
+        <Suspense fallback={null}>
+          <OrgTodo membership={membership} />
+        </Suspense>
+      ) : null}
 
       {operates ? (
         <QuickActions base={base} permissions={permissions} onDemand={onDemandLine} />

@@ -33,6 +33,12 @@ Al abrir una organización, el **Resumen** va de lo urgente a lo habitual: el av
 
 Quien administra la organización (el dueño y los administradores) puede **cambiar el logo** tocando la imagen de arriba a la izquierda, la que lleva una cámara: abre **Identidad comercial**, donde se sube una imagen JPG o PNG de hasta 2 MB o se vuelve al diseño predeterminado. El logo aparece en las búsquedas, los viajes y las reservas, y en la misma página ves una vista previa de cómo se ve en grande y en pequeño. Si la imagen no es válida o pesa más de 2 MB, la página te lo dice en un aviso en lugar de fallar. El resto del equipo ve la imagen sin ese atajo.
 
+### «Para hoy» y el buscador
+
+Cuando la organización está activa, el Resumen abre con **Para hoy**: cuatro contadores con lo que espera a alguien (**pagos por verificar**, **devoluciones por hacer**, **incidencias abiertas** y **salidas sin asignar** de hoy). Cada uno abre la pantalla donde se resuelve; solo ves los que tu rol puede abrir, y si no hay nada dice «Todo al día».
+
+En la barra de arriba de todo el portal hay un buscador: toca **Buscar…** o pulsa **Ctrl+K** (⌘+K en Mac), escribe parte del nombre de una pantalla (no importan las tildes: «cambio» encuentra «Tasas de cambio»), usa las flechas y Enter para abrirla. Solo aparecen las pantallas de tu menú.
+
 ## 2. Tu equipo
 
 En la página **Equipo** (menú «Organización»):
