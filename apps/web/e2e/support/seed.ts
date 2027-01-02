@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,11 @@ export interface Seed {
   /** The taxi line and its owner (the taxi dispatch page of the portal). */
   taxiOrganizationId: string;
   taxiOwnerEmail: string;
+  /** A published interurban taxi route with capacity but no seat map. */
+  taxiRouteId: string;
+  taxiRouteName: string;
+  taxiVehicleId: string;
+  taxiDriverUserId: string;
   /** A tourism operator and its owner (ADR-261). */
   tourismOrganizationId: string;
   tourismOwnerEmail: string;
@@ -68,9 +73,9 @@ interface Auth {
 export default async function seed(): Promise<void> {
   const run = randomUUID().slice(0, 8);
   const password = 'una frase larga de prueba';
-  const register = (name: string) =>
+  const register = (name: string, email = `pw-${name}-${run}@example.test`) =>
     call<Auth>('POST', '/auth/register', undefined, {
-      email: `pw-${name}-${run}@example.test`,
+      email,
       password,
       firstName: name,
       lastName: `Prueba ${run}`,
@@ -178,6 +183,82 @@ export default async function seed(): Promise<void> {
     taxiOwner.tokens.accessToken,
     { stopIds: [origin.id] },
   );
+
+  // A scheduled interurban taxi service: ordinary capacity, deliberately without a seat map.
+  const taxiRouteName = `Taxi interurbano ${run}`;
+  const taxiOrg = `/organizations/${line.organization.id}`;
+  const taxiRoute = await call<{ id: string }>(
+    'POST',
+    `${taxiOrg}/routes`,
+    taxiOwner.tokens.accessToken,
+    {
+      name: taxiRouteName,
+      stops: [
+        // Reverse direction avoids a duplicate result in the bus purchase test.
+        { stopId: destination.id, minutesFromOrigin: 0 },
+        { stopId: origin.id, minutesFromOrigin: 150 },
+      ],
+    },
+  );
+  await call('PUT', `${taxiOrg}/routes/${taxiRoute.id}/fares`, taxiOwner.tokens.accessToken, {
+    fares: [{ fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' }],
+  });
+  const { schedules: taxiSchedules } = await call<{ schedules: { id: string }[] }>(
+    'POST',
+    `${taxiOrg}/routes/${taxiRoute.id}/schedules`,
+    taxiOwner.tokens.accessToken,
+    {
+      departureTime: '10:30',
+      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+      validFrom: today,
+      serviceClass: 'standard',
+      seats: 4,
+      seatLayoutId: null,
+    },
+  );
+  await call('POST', `${taxiOrg}/routes/${taxiRoute.id}/status`, taxiOwner.tokens.accessToken, {
+    status: 'active',
+  });
+
+  // Assign and confirm the taxi departure with a driver, vehicle and valid RCV.
+  // A driver joins with a one-use access code: a password account has no verified contact, so an
+  // e-mail invitation would never reach it.
+  const taxiCode = await call<{ code: string }>(
+    'POST',
+    `${taxiOrg}/access-codes`,
+    taxiOwner.tokens.accessToken,
+    { firstName: 'Conductor', lastName: `Taxi ${run}` },
+  );
+  const taxiDriver = await call<Auth>('POST', '/auth/access-code', undefined, {
+    code: taxiCode.code,
+    client: 'transport',
+    acceptTerms: true,
+  });
+  const taxiVehicle = await call<{ id: string }>(
+    'POST',
+    `${taxiOrg}/vehicles`,
+    taxiOwner.tokens.accessToken,
+    { plate: `TX${randomInt(100, 999)}CD`, mode: 'car' },
+  );
+  await call(
+    'PUT',
+    `${taxiOrg}/vehicles/${taxiVehicle.id}/documents/insurance`,
+    taxiOwner.tokens.accessToken,
+    {
+      number: `RCV-TAXI-${run}`,
+      expiresOn: new Date(Date.parse(today) + 30 * 86_400_000).toISOString().slice(0, 10),
+    },
+  );
+  await call('PUT', `${taxiOrg}/dispatch/assignment`, taxiOwner.tokens.accessToken, {
+    scheduleId: taxiSchedules[0]!.id,
+    serviceDate,
+    vehicleId: taxiVehicle.id,
+    driverUserId: taxiDriver.user.id,
+  });
+  await call('POST', `${taxiOrg}/dispatch/confirm`, taxiOwner.tokens.accessToken, {
+    scheduleId: taxiSchedules[0]!.id,
+    serviceDate,
+  });
 
   // A zone that sells, with two stops, for the taxi line's fares by stretch.
   const admin = await register('administradora');
@@ -292,6 +373,10 @@ export default async function seed(): Promise<void> {
     organizationId: organization.id,
     taxiOrganizationId: line.organization.id,
     taxiOwnerEmail: taxiOwner.user.email,
+    taxiRouteId: taxiRoute.id,
+    taxiRouteName,
+    taxiVehicleId: taxiVehicle.id,
+    taxiDriverUserId: taxiDriver.user.id,
     tourismOrganizationId: operator.organization.id,
     tourismOwnerEmail: tourismOwner.user.email,
     tourism: {
