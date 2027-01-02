@@ -639,6 +639,12 @@ export function DashboardShell({
 
   return (
     <div className="flex flex-1 bg-muted/30">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:ring-2 focus:ring-ring"
+      >
+        Saltar al contenido
+      </a>
       <aside
         className={cn(
           'sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-background transition-[width] duration-200 lg:flex print:hidden',
@@ -746,7 +752,11 @@ export function DashboardShell({
             {topBar}
           </div>
         </header>
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 lg:p-8">
+        <main
+          id="contenido"
+          tabIndex={-1}
+          className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 outline-none lg:p-8"
+        >
           {children}
         </main>
         {footer}
