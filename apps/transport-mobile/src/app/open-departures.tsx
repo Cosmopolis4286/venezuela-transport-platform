@@ -6,6 +6,7 @@ import {
   Card,
   LoadError,
   Hero,
+  Row,
   Screen,
   SkeletonList,
   Subheading,
@@ -65,7 +66,7 @@ export default function OpenDeparturesScreen() {
         return (
           <Card key={key}>
             <Row>
-              <Badge label={openDepartureWhen(departure, today, locale)} tone="info" />
+              <Badge label={openDepartureWhen(departure, today, locale)} tone="neutral" />
               <Badge label={t.openDepartures.seats(departure.seats)} />
             </Row>
             <Subheading>
