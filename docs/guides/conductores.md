@@ -346,7 +346,9 @@ entró (la plataforma, tus carreras por tu cuenta o el efectivo que anotaste), e
 entró cada día con tu **mejor día** y el **promedio por día trabajado**. Para anotar algo toca **Una
 carrera** o **Un gasto** (el formulario se abre ahí mismo y se cierra con el mismo botón). Para un gasto
 elige el tipo (gasolina, repuestos, mantenimiento, comida u otro), la moneda y el monto, y toca **Guardar
-gasto**; si te equivocas, **Borrar**. Solo tú ves tus gastos.
+gasto**: el formulario se cierra y aparece «Gasto anotado». Si te equivocas, **Borrar** (te pide confirmar). Los gastos que se
+repiten, como la gasolina, se anotan más rápido con **Repetir**, que llena el formulario con los datos de uno anterior.
+Las listas muestran los 5 últimos y **Ver los N** despliega el resto. Solo tú ves tus gastos.
 
 **Carreras por mi cuenta.** Si trabajaste por fuera de la plataforma (un pasajero de la calle, una ruta
 tuya), en Mi ganancia toca **Una carrera**: elige el servicio (taxi, moto, bus u

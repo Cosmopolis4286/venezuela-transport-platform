@@ -5007,6 +5007,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Quedan en español el escáner (`scanner`) y unos componentes pequeños (`advance-card`, `driver-level-card`, `driver-summary-card`, `trip-timeline`, `trip-closing-card`), por eso `autoLocale="es"` se mantiene. Traducciones en/pt-BR sin revisión de hablantes nativos.
 
+## ADR-398 — «Mi ganancia»: confirmar, repetir y no perderse en las listas
+
+**Contexto.** Tras ADR-387 la pantalla ya comparaba periodos y mostraba márgenes y fuentes, pero anotar un gasto no daba ninguna confirmación (el formulario seguía abierto), borrar un movimiento era un toque sin confirmar, los gastos repetidos (gasolina) se tecleaban cada vez, las listas crecían sin límite y, sin datos, solo había una línea de texto.
+
+**Decisión.** Guardar una carrera o un gasto cierra el formulario y muestra un aviso de éxito; borrar pide confirmación (`Alert`); cada gasto tiene **Repetir**, que rellena el formulario; las listas muestran 5 y «Ver los N»; esqueleto mientras carga y estado vacío con icono y botón para anotar la primera carrera; enlace a Mis cobros. Sin cambios de API.
+
+**Consecuencias.** Repetir no guarda solo: el conductor revisa y confirma. Pantalla no probada en un teléfono.
+
 ## ADR-399 — «Mi carro» pasa a «Mi vehículo»: avisos por tipo de vehículo y más control
 
 **Contexto.** «Mi carro» (ADR-075) servía a un taxista con carro: los avisos eran aceite, cauchos, frenos, batería y revisión, y la pantalla era una pila de tarjetas iguales con el formulario de agregar al final. Pero la plataforma tiene también mototaxis, lanchas y busetas: a un lanchero no le sirven los cauchos ni el kilometraje, y a un mototaxista le falta la cadena. La pantalla tampoco dejaba corregir un intervalo mal puesto (había que quitar el aviso y crearlo de nuevo), ni anotar que algo se hizo «el martes» (solo «hoy»), y «Quitar» borraba sin preguntar.
