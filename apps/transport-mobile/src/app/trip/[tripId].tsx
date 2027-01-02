@@ -13,7 +13,7 @@ import {
   Button,
   Card,
   LoadError,
-  PageTitle,
+  Hero,
   Row,
   Screen,
   Subheading,
@@ -209,7 +209,7 @@ export default function TripScreen() {
       ) : null}
       {trip ? (
         <>
-          <PageTitle title={trip.route.name} />
+          <Hero title={trip.route.name} subtitle={tripDay(trip, locale)} />
           <Card>
             <Row>
               <InitialTile name={trip.organization.tradeName ?? trip.organization.legalName} />

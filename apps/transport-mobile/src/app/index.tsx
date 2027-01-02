@@ -12,7 +12,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   LoadError,
   Notice,
   Row,
@@ -115,7 +115,7 @@ export default function Home() {
     <Screen
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reloadAll()} />}
     >
-      <Heading>{t.home.greeting(user.firstName ?? null)}</Heading>
+      <Hero title={t.home.greeting(user.firstName ?? null)} />
       <ProfilePhotoCard
         name={[user.firstName, user.lastName].filter(Boolean).join(' ') || (user.email ?? '')}
         subtitle={user.email}

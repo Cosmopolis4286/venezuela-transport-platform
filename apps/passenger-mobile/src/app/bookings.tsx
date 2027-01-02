@@ -5,7 +5,7 @@ import {
   Button,
   Card,
   EmptyState,
-  Heading,
+  Hero,
   ListGroup,
   ListItem,
   LoadError,
@@ -96,7 +96,7 @@ export default function MyBookings() {
         />
       }
     >
-      <Heading>{t.nav.bookings}</Heading>
+      <Hero title={t.nav.bookings} subtitle={t.bookings.upcoming} />
       <Segmented
         options={[
           { value: 'upcoming', label: t.bookings.upcoming },

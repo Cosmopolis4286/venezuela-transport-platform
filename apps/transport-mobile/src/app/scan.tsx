@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  PageTitle,
+  Hero,
   Screen,
   Subheading,
   useColors,
@@ -79,8 +79,7 @@ export default function ScanScreen() {
 
   return (
     <Screen>
-      <PageTitle title={t.scan.title} />
-      {name ? <Body muted>{name}</Body> : null}
+      <Hero title={t.scan.title} subtitle={name ?? undefined} />
       <Body muted>
         {saved.list ? t.scan.saved(saved.list.tickets.length, listAt ?? '') : t.scan.saving}
         {saved.pending.length ? t.scan.toSend(saved.pending.length) : ''}
@@ -118,6 +117,62 @@ export default function ScanScreen() {
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
                 onBarcodeScanned={canScan ? onScanned : undefined}
               />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  alignSelf: 'center',
+                  top: 50,
+                  width: 220,
+                  height: 220,
+                  justifyContent: 'space-between',
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderTopWidth: 4,
+                      borderLeftWidth: 4,
+                      borderColor: colors.brand,
+                      borderTopLeftRadius: 12,
+                    }}
+                  />
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderTopWidth: 4,
+                      borderRightWidth: 4,
+                      borderColor: colors.brand,
+                      borderTopRightRadius: 12,
+                    }}
+                  />
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderBottomWidth: 4,
+                      borderLeftWidth: 4,
+                      borderColor: colors.brand,
+                      borderBottomLeftRadius: 12,
+                    }}
+                  />
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderBottomWidth: 4,
+                      borderRightWidth: 4,
+                      borderColor: colors.brand,
+                      borderBottomRightRadius: 12,
+                    }}
+                  />
+                </View>
+              </View>
             </View>
           ) : (
             <Card>

@@ -1,10 +1,12 @@
 import {
+  Badge,
   Banner,
   Body,
   Button,
   Card,
   LoadError,
-  PageTitle,
+  Hero,
+  Row,
   Screen,
   SkeletonList,
   Subheading,
@@ -50,8 +52,7 @@ export default function OpenDeparturesScreen() {
 
   return (
     <Screen>
-      <PageTitle title={t.screens.openDepartures} />
-      <Body muted>{t.openDepartures.intro}</Body>
+      <Hero title={t.screens.openDepartures} subtitle={t.openDepartures.intro} />
       {open.loading && !open.data ? <SkeletonList count={3} /> : null}
       {open.error && !open.data ? (
         <LoadError onRetry={open.reload} loading={open.loading}>
@@ -64,13 +65,13 @@ export default function OpenDeparturesScreen() {
         const key = `${departure.scheduleId}:${departure.serviceDate}`;
         return (
           <Card key={key}>
+            <Row>
+              <Badge label={openDepartureWhen(departure, today, locale)} tone="neutral" />
+              <Badge label={t.openDepartures.seats(departure.seats)} />
+            </Row>
             <Subheading>
               {departure.from.name} → {departure.to.name}
             </Subheading>
-            <Body>
-              {openDepartureWhen(departure, today, locale)} ·{' '}
-              {t.openDepartures.seats(departure.seats)}
-            </Body>
             <Body muted>
               {departure.vehicle
                 ? t.openDepartures.withVehicle(departure.vehicle.plate)

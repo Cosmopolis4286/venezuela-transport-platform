@@ -20,7 +20,7 @@ import {
   ListItem,
   LoadError,
   Notice,
-  PageTitle,
+  Hero,
   Row,
   Screen,
   Segmented,
@@ -600,7 +600,7 @@ export default function Operations() {
     <Screen
       refreshControl={<RefreshControl refreshing={board.loading} onRefresh={() => void reload()} />}
     >
-      <PageTitle title={t.operations.title} subtitle={name} />
+      <Hero title={t.operations.title} subtitle={name} />
       <Segmented
         options={[
           { value: 'today', label: t.operations.today },

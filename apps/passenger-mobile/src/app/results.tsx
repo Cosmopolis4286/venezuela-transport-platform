@@ -7,6 +7,7 @@ import {
   EmptyState,
   ListScreen,
   LoadError,
+  Hero,
   PageTitle,
   Row,
   Segmented,
@@ -146,7 +147,7 @@ export default function Results() {
       }
       header={
         <>
-          <PageTitle
+          <Hero
             title={`${from.city} → ${to.city}`}
             subtitle={`${longDate(date, locale)} · ${t.results.venezuelanTime}`}
           />
