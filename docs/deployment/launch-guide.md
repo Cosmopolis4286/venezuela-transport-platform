@@ -41,6 +41,11 @@ En la web los pasajeros **buscan**; para comprar usan la app Android (o la taqui
 1. En GitHub → Settings → Secrets and variables → Actions → **Variables**, crea `VTP_API_DOMAIN`
    con el hostname de la API (por ejemplo `api.tudominio.com`). Desde ese momento cada CI verde en
    `main` publica las imágenes en GHCR (gratis en repositorios públicos).
+   Otras variables **públicas** de la misma pantalla, opcionales, que se insertan en la web al
+   compilar (no son secretos): `VTP_TURNSTILE_SITE_KEY` (clave pública del captcha; sin ella el
+   captcha no aparece), `VTP_MAP_TILE_URL` (proveedor de mapas, con `{z}`, `{x}` y `{y}`; sin ella se
+   usa el servidor público de OpenStreetMap, solo para el piloto) y `VTP_MAP_TILE_CREDIT` (su nombre,
+   para el crédito del mapa). Cambiarlas requiere que el CI vuelva a publicar la imagen.
 2. En el VPS, sigue [infrastructure/docker/production](../../infrastructure/docker/production/README.md):
    `init-env.sh` crea los archivos `/etc/vtp/*.env` con todos los secretos del servidor generados al
    azar; solo completas los bloques `TO FILL IN` de `api.env` (SMTP, Expo, WhatsApp, Telegram) con

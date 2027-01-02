@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
+- **Captcha en la imagen publicada (ADR-406)**: la clave pública de Turnstile no llegaba a la imagen web de producción, y el captcha no se dibujaba; ahora es un argumento de compilación (`VTP_TURNSTILE_SITE_KEY`).
 - **Web pública (ADR-405)**: las fotos de la portada, de «Destinos» y de la banda de taxi ya se sirven desde el propio sitio en vez de `images.pexels.com`: ninguna visita entrega su IP a un tercero y no dependen de que otro servidor responda.
 - **Web pública**: el pie y la portada ya no muestran un correo y un teléfono inventados cuando la administración no los llenó; «Buscar viajes», «Iniciar sesión» y «Crear cuenta» tienen título `h1`; los enlaces del pie son más grandes al tacto; el `hreflang` equivocado de cada página se quitó.
 - **Mis cobros (app de transportistas)**: al deslizar para refrescar también se recargan los movimientos, no solo los saldos.
@@ -35,6 +36,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Mapas con proveedor propio (ADR-406)**: variables `NEXT_PUBLIC_MAP_TILE_URL` y `NEXT_PUBLIC_MAP_TILE_CREDIT` para pasar de OpenStreetMap público a un proveedor de teselas sin tocar código.
 - **Web lista para producción (ADR-404)**: `robots.txt`, `sitemap.xml` con los tres idiomas, vista previa al compartir enlaces (título, descripción e imagen), página 404 con marca en cada idioma, y la [auditoría del portal web](docs/analisis/auditoria-portal-web-2027-01.md) con lo que falta para abrir. Variable nueva `PUBLIC_WEB_URL` (Compose la pone sola).
 - **«Ventas en efectivo» más rápida (ADR-402)**: **Repetir: A → B** rellena el tramo de tu última venta de hoy, una línea con una sola ruta ya la trae elegida, los pasajeros se cuentan con − y + (hasta 60) y **Anular** pide confirmar.
 - **«Mi ganancia» más cómoda (ADR-398)**: al anotar una carrera o un gasto el formulario se cierra con un aviso, borrar pide confirmación, **Repetir** rellena un gasto anterior, las listas muestran 5 con «Ver los N», hay esqueleto al cargar y un estado vacío con botón, y un enlace a Mis cobros.

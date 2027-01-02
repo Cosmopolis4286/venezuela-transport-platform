@@ -3,6 +3,7 @@
 import 'leaflet/dist/leaflet.css';
 import type { Map as LeafletMap, Marker } from 'leaflet';
 import { useEffect, useRef } from 'react';
+import { tileConfig } from '@/lib/map-tiles';
 
 export interface MapPoint {
   latitude: number;
@@ -19,7 +20,7 @@ const VENEZUELA_CENTER: [number, number] = [7.1, -66.2];
 const SELECTED_ZOOM = 14;
 
 /**
- * An OpenStreetMap map with a point to mark (ADR-320): click on it, drag the pin or use the
+ * A map (OpenStreetMap data; tiles from `NEXT_PUBLIC_MAP_TILE_URL`, ADR-406) with a point to mark (ADR-320): click on it, drag the pin or use the
  * device's location, and the coordinates come back through `onChange`. The stops the catalog
  * already has show as dots, so a locality that exists is not proposed again. Without `onChange`
  * it only shows the point (the review).
@@ -60,10 +61,10 @@ export function LocationMap({
         zoom: start ? SELECTED_ZOOM : 6,
         scrollWheelZoom: !!handler.current ? 'center' : true,
       });
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(instance);
+      const tiles = tileConfig();
+      L.tileLayer(tiles.url, { maxZoom: tiles.maxZoom, attribution: tiles.attribution }).addTo(
+        instance,
+      );
       for (const stop of stops) {
         L.circleMarker([stop.latitude, stop.longitude], {
           radius: 5,
