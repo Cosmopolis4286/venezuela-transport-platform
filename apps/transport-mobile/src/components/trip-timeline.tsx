@@ -1,5 +1,6 @@
 import { Body, spacing, useColors, Text } from '@vtp/mobile-core';
 import { View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 
 /**
  * The VenRuta-style trip line: hour, dot and dashed line, hour, and the two stops under it.
@@ -79,6 +80,7 @@ export function InitialTile({ name }: { name: string }) {
 /** The two ends of a ride joined by a dotted line, without hours (taxi and moto requests). */
 export function RouteLine({ from, to, meet }: { from: string; to: string; meet?: string | null }) {
   const colors = useColors();
+  const { t } = useT();
   return (
     <View style={{ gap: spacing.xs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -94,7 +96,7 @@ export function RouteLine({ from, to, meet }: { from: string; to: string; meet?:
           {to}
         </Text>
       </View>
-      {meet ? <Body muted>Buscar en {meet}</Body> : null}
+      {meet ? <Body muted>{t.driverCards.meet(meet)}</Body> : null}
     </View>
   );
 }

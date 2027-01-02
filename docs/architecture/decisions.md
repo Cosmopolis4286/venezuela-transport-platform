@@ -5027,3 +5027,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 - **App.** Resumen arriba (vencidos / por tocar / todo al día), los avisos ya vienen ordenados por urgencia; agregar es un toque sobre lo sugerido (con «Otro aviso» para uno propio); «Ya lo hice» sigue a un toque y «Lo hice antes» usa ayer, hace una semana o hace un mes (y kilometraje) en vez de pedir una fecha; las acciones menos frecuentes van en «Más opciones» y «Quitar» confirma. Éxitos como aviso pasajero en vez de desaparecer en silencio. Accesibilidad: cada botón de un aviso dice a cuál se refiere al lector de pantalla (`Button` gana `accessibilityLabel`), el estado se dice con texto además del color, y todos los textos escalan con la letra grande (ADR-379).
 
 **Consecuencias.** Un aviso existente sigue igual. La migración es compatible hacia atrás; una app vieja que no conoce los tipos nuevos los muestra con el nombre guardado. No se añaden horas de motor: un bote avisa por días. El tipo de vehículo no se sincroniza entre teléfonos (no importa: se deduce de los avisos). Sin probar en teléfono.
+
+## ADR-400 — App de transportistas: tanda 14 de traducciones (escáner, cierre de caja, adelantos, nivel)
+
+**Contexto.** Quedaban en español el escáner de QR (credenciales, pegatinas de vehículos, inspecciones) y las tarjetas del inicio del conductor: nivel, actividad, cierre de caja, adelanto y la línea de ruta de los pedidos.
+
+**Decisión.** Bloques `scanner` y `driverCards` en el diccionario (es, en, pt-BR). Los veredictos del lector (`staffVerdict`, `vehicleVerdict`) y `summaryLine` reciben el idioma; el tono sigue en el código y solo cambia el texto (con pruebas). Las etiquetas de documentos del vehículo, inspecciones, estados de adelanto y diferencias de cierre salen del diccionario y no de `@vtp/shared-types`. Fechas y números usan `INTL_LOCALES`.
+
+**Consecuencias.** Con esto todas las pantallas de la app de transportistas tienen diccionario; falta revisar que no queden textos sueltos para quitar `autoLocale="es"`. Traducciones en/pt-BR sin revisión de hablantes nativos.

@@ -1,43 +1,33 @@
 import {
+  DEFAULT_LOCALE,
   STAFF_QR_PREFIX,
   VEHICLE_QR_PREFIX,
+  type Locale,
   type VehicleQrResult,
   type StaffCredential,
   type StaffCredentialResult,
 } from '@vtp/shared-types';
+import { MESSAGES } from '@/i18n/messages';
+
+const STAFF_TONE = {
+  valid: 'success',
+  expired: 'warning',
+  revoked: 'error',
+  inactive: 'error',
+} as const;
+const VEHICLE_TONE = {
+  valid: 'success',
+  documents_expired: 'error',
+  inactive: 'error',
+  revoked: 'error',
+} as const;
 
 /** What the reader's phone shows for each answer; the server decides, the phone only displays. */
-export function staffVerdict(result: StaffCredentialResult): {
-  tone: 'success' | 'warning' | 'error';
-  title: string;
-  detail: string;
-} {
-  switch (result) {
-    case 'valid':
-      return {
-        tone: 'success',
-        title: 'Credencial vigente',
-        detail: 'Compara la foto y el nombre con la persona.',
-      };
-    case 'expired':
-      return {
-        tone: 'warning',
-        title: 'Credencial vencida',
-        detail: 'Pídele que la renueve en su app.',
-      };
-    case 'revoked':
-      return {
-        tone: 'error',
-        title: 'Credencial revocada',
-        detail: 'Ya no vale. No le des acceso por este código.',
-      };
-    case 'inactive':
-      return {
-        tone: 'error',
-        title: 'Ya no está activo en esta organización',
-        detail: 'Su membresía, su cuenta o su verificación de identidad ya no están vigentes.',
-      };
-  }
+export function staffVerdict(
+  result: StaffCredentialResult,
+  locale: Locale = DEFAULT_LOCALE,
+): { tone: 'success' | 'warning' | 'error'; title: string; detail: string } {
+  return { tone: STAFF_TONE[result], ...MESSAGES[locale].scanner.staffVerdict[result] };
 }
 
 /** A staff code, a ticket code or something else: so each reader sends it to its own validator. */
@@ -61,35 +51,9 @@ export function shownCredential(
 }
 
 /** What the reader shows for a vehicle sticker; the server decides. */
-export function vehicleVerdict(result: VehicleQrResult): {
-  tone: 'success' | 'warning' | 'error';
-  title: string;
-  detail: string;
-} {
-  switch (result) {
-    case 'valid':
-      return {
-        tone: 'success',
-        title: 'Vehículo en regla',
-        detail: 'Compara la placa con la del vehículo y revisa quién va asignado.',
-      };
-    case 'documents_expired':
-      return {
-        tone: 'error',
-        title: 'Tiene papeles vencidos',
-        detail: 'Mira cuáles abajo. La empresa debe renovarlos.',
-      };
-    case 'inactive':
-      return {
-        tone: 'error',
-        title: 'Vehículo desactivado',
-        detail: 'No está habilitado en esta organización.',
-      };
-    case 'revoked':
-      return {
-        tone: 'error',
-        title: 'Pegatina anulada',
-        detail: 'Fue reemplazada por otra. Puede ser una copia: avisa a la empresa.',
-      };
-  }
+export function vehicleVerdict(
+  result: VehicleQrResult,
+  locale: Locale = DEFAULT_LOCALE,
+): { tone: 'success' | 'warning' | 'error'; title: string; detail: string } {
+  return { tone: VEHICLE_TONE[result], ...MESSAGES[locale].scanner.vehicleVerdict[result] };
 }
