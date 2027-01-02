@@ -160,8 +160,8 @@ export default function ScannerScreen() {
             <View
               accessible
               accessibilityRole="image"
-              accessibilityLabel="Visor de códigos QR"
-              accessibilityHint="Enfoca el QR de un boleto o credencial VTP."
+              accessibilityLabel={t.scanner.viewfinder}
+              accessibilityHint={t.scanner.viewfinderHint}
               style={{
                 height: 320,
                 borderRadius: 12,

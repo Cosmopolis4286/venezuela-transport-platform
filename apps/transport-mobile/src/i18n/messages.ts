@@ -384,6 +384,11 @@ const es = {
     settled: 'Cuentas al día',
   },
   scanner: {
+    viewfinder: 'Visor de códigos QR',
+    viewfinderHint: 'Enfoca el QR de un boleto o credencial VTP.',
+    credentialQr: 'Código QR de tu credencial',
+    signInSubtitle:
+      'Para conductores y personal de empresas de autobuses, líneas de taxis y terminales.',
     title: 'Escanear QR',
     validating: 'Validando…',
     verifying: 'Verificando…',
@@ -1674,6 +1679,10 @@ const en: Messages = {
     settled: 'Accounts settled',
   },
   scanner: {
+    viewfinder: 'QR code viewfinder',
+    viewfinderHint: 'Point at the QR of a ticket or VTP credential.',
+    credentialQr: 'QR code of your credential',
+    signInSubtitle: 'For drivers and staff of bus companies, taxi lines and terminals.',
     title: 'Scan QR',
     validating: 'Validating…',
     verifying: 'Verifying…',
@@ -2953,6 +2962,10 @@ const ptBR: Messages = {
     settled: 'Contas em dia',
   },
   scanner: {
+    viewfinder: 'Visor de códigos QR',
+    viewfinderHint: 'Aponte para o QR de uma passagem ou credencial VTP.',
+    credentialQr: 'Código QR da sua credencial',
+    signInSubtitle: 'Para motoristas e equipes de empresas de ônibus, linhas de táxi e terminais.',
     title: 'Escanear QR',
     validating: 'Validando…',
     verifying: 'Verificando…',
