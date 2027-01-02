@@ -221,23 +221,19 @@ export default async function seed(): Promise<void> {
   });
 
   // Assign and confirm the taxi departure with a driver, vehicle and valid RCV.
-  const taxiDriverEmail = `pw-conductor-taxi-${run}@example.test`;
-  await call('POST', `${taxiOrg}/invitations`, taxiOwner.tokens.accessToken, {
-    contactKind: 'email',
-    destination: taxiDriverEmail,
-    role: 'driver',
-  });
-  const taxiDriver = await register('conductor-taxi', taxiDriverEmail);
-  const taxiInvitations = await call<{ id: string }[]>(
-    'GET',
-    '/me/invitations',
-    taxiDriver.tokens.accessToken,
+  // A driver joins with a one-use access code: a password account has no verified contact, so an
+  // e-mail invitation would never reach it.
+  const taxiCode = await call<{ code: string }>(
+    'POST',
+    `${taxiOrg}/access-codes`,
+    taxiOwner.tokens.accessToken,
+    { firstName: 'Conductor', lastName: `Taxi ${run}` },
   );
-  const taxiInvitation = taxiInvitations[0];
-  if (!taxiInvitation) {
-    throw new Error('Falta la invitación del conductor taxi.');
-  }
-  await call('POST', `/me/invitations/${taxiInvitation.id}/accept`, taxiDriver.tokens.accessToken);
+  const taxiDriver = await call<Auth>('POST', '/auth/access-code', undefined, {
+    code: taxiCode.code,
+    client: 'transport',
+    acceptTerms: true,
+  });
   const taxiVehicle = await call<{ id: string }>(
     'POST',
     `${taxiOrg}/vehicles`,
