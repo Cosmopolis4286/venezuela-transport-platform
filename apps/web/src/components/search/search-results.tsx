@@ -183,7 +183,9 @@ export async function SearchResults({
                 </Link>
                 {' · '}
                 <Link
-                  href={`/${localeSegment(locale)}/buscar/plan?${new URLSearchParams({ from, to, date })}`}
+                  href={`${
+                    embedded ? '/portal/search/plan' : `/${localeSegment(locale)}/buscar/plan`
+                  }?${new URLSearchParams({ from, to, date })}`}
                   className="font-medium text-primary underline-offset-2 hover:underline"
                 >
                   {t.plan.open}
@@ -311,7 +313,14 @@ export async function SearchResults({
                     <Alert>{t.results.journeysNotice}</Alert>
                     <ul className="flex flex-col gap-4">
                       {journeys.map((journey) => (
-                        <JourneyCard key={journey.id} journey={journey} locale={locale} />
+                        <JourneyCard
+                          key={journey.id}
+                          journey={journey}
+                          locale={locale}
+                          bookBase={
+                            embedded ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`
+                          }
+                        />
                       ))}
                     </ul>
                   </section>
@@ -543,7 +552,16 @@ async function DepartureCard({
 }
 
 /** Two or three ordinary departures joined at stops; each leg is bought on its own (ADR-141). */
-async function JourneyCard({ journey, locale }: { journey: Journey; locale: Locale }) {
+async function JourneyCard({
+  journey,
+  locale,
+  bookBase,
+}: {
+  journey: Journey;
+  locale: Locale;
+  /** Each confirmed leg is booked independently; journeys are not a protected combined ticket. */
+  bookBase: string;
+}) {
   const t = MESSAGES[locale];
   const shared = sharedMessages(locale);
   const currency = journey.legs[0]?.fare?.currency;
@@ -613,22 +631,26 @@ async function JourneyCard({ journey, locale }: { journey: Journey; locale: Loca
                 )}
               </p>
             ) : null}
+            {!leg.serviceNotice && leg.operationalStatus === 'confirmed' ? (
+              <Link
+                href={`${bookBase}?${new URLSearchParams({
+                  scheduleId: leg.scheduleId,
+                  date: leg.serviceDate,
+                  from: leg.from.id,
+                  to: leg.to.id,
+                })}`}
+                className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                {t.results.reserve}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : null}
           </li>
         ))}
       </ol>
-      {journey.legs.every((leg) => leg.operationalStatus === 'confirmed') ? (
-        <Link
-          href={`/${localeSegment(locale)}/app`}
-          className="inline-flex h-10 w-fit items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-        >
-          {t.results.reserveInApp}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          No puedes reservar el recorrido hasta que cada transportista confirme su salida.
-        </p>
-      )}
+      <p className="text-xs text-muted-foreground">
+        Cada tramo se reserva y paga por separado. VTP no garantiza el transbordo entre operadores.
+      </p>
     </li>
   );
 }
