@@ -143,9 +143,7 @@ export default async function seed(): Promise<void> {
     ],
   });
   await call('PUT', `${org}/routes/${route.id}/fares`, ot, {
-    fares: [
-      { fromStopId: origin.id, toStopId: destination.id, amount: '15', currency: 'USD' },
-    ],
+    fares: [{ fromStopId: origin.id, toStopId: destination.id, amount: '15', currency: 'USD' }],
   });
   // Venezuela is UTC-4 all year.
   const today = new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
@@ -203,9 +201,7 @@ export default async function seed(): Promise<void> {
     },
   );
   await call('PUT', `${taxiOrg}/routes/${taxiRoute.id}/fares`, taxiOwner.tokens.accessToken, {
-    fares: [
-      { fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' },
-    ],
+    fares: [{ fromStopId: destination.id, toStopId: origin.id, amount: '6.50', currency: 'USD' }],
   });
   const { schedules: taxiSchedules } = await call<{ schedules: { id: string }[] }>(
     'POST',
@@ -241,11 +237,7 @@ export default async function seed(): Promise<void> {
   if (!taxiInvitation) {
     throw new Error('Falta la invitación del conductor taxi.');
   }
-  await call(
-    'POST',
-    `/me/invitations/${taxiInvitation.id}/accept`,
-    taxiDriver.tokens.accessToken,
-  );
+  await call('POST', `/me/invitations/${taxiInvitation.id}/accept`, taxiDriver.tokens.accessToken);
   const taxiVehicle = await call<{ id: string }>(
     'POST',
     `${taxiOrg}/vehicles`,
@@ -336,10 +328,7 @@ export default async function seed(): Promise<void> {
     });
   const tourismTitle = `Salto ${run}`;
   const tourismOffer = await offer(`salto-${run}`, tourismTitle, `Canaima ${run}`, '80', {
-    gallery: [
-      'https://images.example.com/salto-1.jpg',
-      'https://images.example.com/salto-2.jpg',
-    ],
+    gallery: ['https://images.example.com/salto-1.jpg', 'https://images.example.com/salto-2.jpg'],
     content: {
       es: {
         title: tourismTitle,
