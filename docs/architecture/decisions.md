@@ -5138,7 +5138,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** El resumen hace hasta cuatro consultas más por carga; fallan sin avisar (el bloque no aparece) y el resto de la página no depende de ellas. Aún no se buscan reservas, pasajeros ni vehículos desde el buscador: sería un endpoint de búsqueda nuevo. Sin probar en el navegador con datos reales.
 
-## ADR-412 — App de transportistas: inicio más corto, lo urgente y el próximo viaje primero
+## ADR-412 — App de pasajeros: agregar al calendario y rutas favoritas
+
+**Contexto.** La revisión de la app de pasajeros propuso dos mejoras chicas: recordar el viaje en el calendario (menos «no show») y guardar rutas favoritas en vez de solo las recientes.
+
+**Decisión.** (1) `expo-calendar` con `createEventInCalendarAsync` (API `expo-calendar/legacy`): abre el formulario del sistema ya lleno, con alarmas a -24 h y -2 h; no se pide permiso de lectura ni se lee nada. El plugin va con `writeOnlyAccess` y sin recordatorios (iOS necesita la descripción de uso; en Android el plugin declara los permisos del calendario aunque no se pidan). Construcción del evento en `lib/trip-calendar.ts` con prueba. (2) Favoritas: `lib/favorite-routes.ts` (puro, con pruebas) y un almacén en archivo como el de recientes; hasta 6, la más nueva primero, una ruta y su inversa son distintas, las recientes ya estrelladas no se repiten, y se borran al cerrar sesión o cambiar de cuenta junto con las demás cosas locales. Nada de esto toca la API, las tablas ni los permisos del servidor.
+
+**Consecuencias.** Añade un módulo nativo: requiere una compilación nueva con EAS (no basta recargar Expo Go). No se probó en un teléfono real.
+
+## ADR-413 — App de transportistas: inicio más corto, lo urgente y el próximo viaje primero
 
 **Contexto.** En la revisión de la app (pantallas leídas, no vistas en un teléfono) el inicio apilaba unas nueve tarjetas: la foto de perfil iba antes que el próximo viaje, las organizaciones repetían las herramientas de «Trabajo», y el aviso de documentos vencidos —que detiene los viajes— quedaba al final.
 
