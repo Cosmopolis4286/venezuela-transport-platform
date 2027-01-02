@@ -108,6 +108,7 @@ function Shortcuts() {
   const resumed = useApi<WaitlistResumedEntry[]>(signedIn ? '/me/waitlist/resumed' : null);
   const waiting = waitlist.data?.length ?? 0;
   const back = resumed.data?.length ?? 0;
+  const [more, setMore] = useState(false);
   return (
     <>
       <SectionLabel>{t.home.shortcuts}</SectionLabel>
@@ -136,27 +137,38 @@ function Shortcuts() {
           />
         ) : null}
         <ListItem
-          icon="search-outline"
-          title={t.home.lookupBooking}
-          onPress={() => router.push('/lookup-booking')}
-        />
-        <ListItem
           icon="trail-sign-outline"
           title={t.roads.button}
           onPress={() => router.push('/roads')}
         />
-        {referrals.data?.enabled ? (
-          <ListItem
-            icon="gift-outline"
-            title={t.referrals.button}
-            onPress={() => router.push('/referrals')}
-          />
-        ) : null}
         <ListItem
           icon="help-circle-outline"
           title={t.home.help}
           onPress={() => router.push('/help')}
         />
+        {/* The less common ones stay one tap away, so the home is not a pile of rows. */}
+        {more ? (
+          <>
+            <ListItem
+              icon="search-outline"
+              title={t.home.lookupBooking}
+              onPress={() => router.push('/lookup-booking')}
+            />
+            {referrals.data?.enabled ? (
+              <ListItem
+                icon="gift-outline"
+                title={t.referrals.button}
+                onPress={() => router.push('/referrals')}
+              />
+            ) : null}
+          </>
+        ) : (
+          <ListItem
+            icon="ellipsis-horizontal-circle-outline"
+            title={t.home.moreShortcuts}
+            onPress={() => setMore(true)}
+          />
+        )}
       </ListGroup>
     </>
   );

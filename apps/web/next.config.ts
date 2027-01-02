@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
       },
       // Our photos (`public/fotos`) never change under the same name: the browser and any CDN keep
       // them a day, and for a week more show the old one while fetching the new. Next's default for
-      // `public/` is `max-age=0`, which made every visit re-ask for 1.2 MB of photos (ADR-407).
+      // `public/` is `max-age=0`, which made every visit re-ask for 1.2 MB of photos (ADR-408).
       {
         source: '/fotos/:path*',
         headers: [
