@@ -29,6 +29,7 @@ import {
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { CountStepper } from '@/components/count-stepper';
 import { useT } from '@/i18n/use-t';
 import { feedback } from '@/lib/feedback';
 import { isClockTime, quickTimes, scheduleDays } from '@/lib/depart-times';
@@ -77,61 +78,6 @@ function RouteCard({
         </Text>
       </View>
     </PressableScale>
-  );
-}
-
-/** Free seats with big − and + buttons: faster and harder to miss than a row of numbers. */
-function SeatStepper({
-  value,
-  max,
-  onChange,
-  fewer,
-  more,
-}: {
-  value: number;
-  max: number;
-  onChange: (value: number) => void;
-  fewer: string;
-  more: string;
-}) {
-  const colors = useColors();
-  const button = (name: 'remove' | 'add', label: string, disabled: boolean, next: number) => (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={() => onChange(next)}
-      style={{
-        width: 56,
-        height: 56,
-        borderRadius: 28,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: disabled ? colors.surface : colors.primary,
-      }}
-    >
-      <Ionicons name={name} size={28} color={disabled ? colors.faint : '#ffffff'} />
-    </PressableScale>
-  );
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: spacing.lg,
-      }}
-    >
-      {button('remove', fewer, value <= 1, value - 1)}
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ color: colors.text, fontSize: 40, fontWeight: '800' }}
-      >
-        {value}
-      </Text>
-      {button('add', more, value >= max, value + 1)}
-    </View>
   );
 }
 
@@ -248,7 +194,7 @@ export default function DepartNowScreen() {
             <Banner tone="info">{t.departNow.tooLate}</Banner>
           )}
           <SectionLabel>{t.departNow.seats(later || canSchedule ? 4 : 3)}</SectionLabel>
-          <SeatStepper
+          <CountStepper
             value={Math.min(seats, maxSeats)}
             max={maxSeats}
             onChange={setSeats}

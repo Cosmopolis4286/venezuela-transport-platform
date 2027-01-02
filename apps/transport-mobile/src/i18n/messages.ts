@@ -1127,6 +1127,13 @@ const es = {
     noneToday: 'Todavía no registras ventas en efectivo hoy.',
     voided: 'Anulada',
     void: 'Anular',
+    repeatLast: (from: string, to: string) => `Repetir: ${from} → ${to}`,
+    voidTitle: '¿Anular esta venta?',
+    voidBody: (count: number, from: string, to: string, amount: string) =>
+      `${count} × ${from} → ${to}, ${amount}. Deja de contar en tu caja de hoy.`,
+    keep: 'No, dejarla',
+    fewer: 'Un pasajero menos',
+    more: 'Un pasajero más',
   },
 };
 
@@ -2201,6 +2208,13 @@ const en: Messages = {
     noneToday: 'You have not recorded cash sales today.',
     voided: 'Voided',
     void: 'Void',
+    repeatLast: (from, to) => `Repeat: ${from} → ${to}`,
+    voidTitle: 'Void this sale?',
+    voidBody: (count, from, to, amount) =>
+      `${count} × ${from} → ${to}, ${amount}. It stops counting in today's cash.`,
+    keep: 'No, keep it',
+    fewer: 'One passenger less',
+    more: 'One passenger more',
   },
 };
 
@@ -3294,6 +3308,13 @@ const ptBR: Messages = {
     noneToday: 'Você ainda não registrou vendas em dinheiro hoje.',
     voided: 'Anulada',
     void: 'Anular',
+    repeatLast: (from, to) => `Repetir: ${from} → ${to}`,
+    voidTitle: 'Anular esta venda?',
+    voidBody: (count, from, to, amount) =>
+      `${count} × ${from} → ${to}, ${amount}. Deixa de contar no seu caixa de hoje.`,
+    keep: 'Não, manter',
+    fewer: 'Um passageiro a menos',
+    more: 'Um passageiro a mais',
   },
 };
 

@@ -306,8 +306,9 @@ financiamiento, te lo indica el nivel; si no, no aparece nada.
 ## 6. Ventas en efectivo (urbano y suburbano)
 
 Si un pasajero te paga en efectivo, anótalo en **Ventas en efectivo**: eliges la ruta, dónde sube
-y dónde baja, y cuántos pasajeros. La app calcula el monto con la tarifa publicada. Abajo ves lo
-que llevas en el día; si te equivocaste, toca **Anular** (solo el mismo día). Sin señal la venta
+y dónde baja, y cuántos pasajeros (con los botones − y +). Si tu línea tiene una sola ruta, ya viene elegida; y con
+**Repetir: A → B** vuelves a anotar el mismo tramo de tu última venta de hoy. La app calcula el monto con la tarifa
+publicada. Abajo ves lo que llevas en el día; si te equivocaste, toca **Anular** (solo el mismo día; te pide confirmar). Sin señal la venta
 queda en **Por enviar** y se envía sola. Ese dinero es tuyo o
 de tu empresa según lo acuerden: no pasa por VTP, no lleva cargo de la plataforma y solo aparece en
 los reportes de la empresa.
