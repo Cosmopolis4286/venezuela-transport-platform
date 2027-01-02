@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "A câmera é usada para ler os códigos QR das passagens e para tirar sua foto de motorista, a que seus passageiros veem.",
+    "NSFaceIDUsageDescription": "Seu rosto é usado para desbloquear o app e proteger os dados dos seus passageiros.",
+    "NSLocationWhenInUseUsageDescription": "Enquanto você está online ou em uma viagem com mapa ao vivo, sua localização é usada para oferecer primeiro as corridas próximas e mostrar aos passageiros por onde você está."
+  }
+}

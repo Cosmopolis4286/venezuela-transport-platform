@@ -10,7 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
-- **Fotos de la web en caché (ADR-408)**: el navegador las guarda un día en vez de volver a pedir 1,2 MB en cada visita.
+- **Fotos de la web en caché (ADR-409)**: el navegador las guarda un día en vez de volver a pedir 1,2 MB en cada visita.
 - **Captcha en la imagen publicada (ADR-406)**: la clave pública de Turnstile no llegaba a la imagen web de producción, y el captcha no se dibujaba; ahora es un argumento de compilación (`VTP_TURNSTILE_SITE_KEY`).
 - **Web pública (ADR-405)**: las fotos de la portada, de «Destinos» y de la banda de taxi ya se sirven desde el propio sitio en vez de `images.pexels.com`: ninguna visita entrega su IP a un tercero y no dependen de que otro servidor responda.
 - **Web pública**: el pie y la portada ya no muestran un correo y un teléfono inventados cuando la administración no los llenó; «Buscar viajes», «Iniciar sesión» y «Crear cuenta» tienen título `h1`; los enlaces del pie son más grandes al tacto; el `hreflang` equivocado de cada página se quitó.
