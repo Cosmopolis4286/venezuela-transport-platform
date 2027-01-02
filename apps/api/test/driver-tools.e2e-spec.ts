@@ -238,6 +238,39 @@ describe.runIf(expectDatabase)('Driver tools (e2e)', () => {
       .expect(400);
   });
 
+  it('suggests parts by vehicle and lets the driver change how often a reminder comes', async () => {
+    const driver = await person('lanchero');
+    const other = await person('vecino');
+    const create = (body: object) =>
+      http().post('/api/v1/me/maintenance').set('Authorization', driver.auth).send(body);
+    const patch = (id: string, body: object, who = driver) =>
+      http().patch(`/api/v1/me/maintenance/${id}`).set('Authorization', who.auth).send(body);
+
+    // Parts of a motorbike and of a boat are kinds of their own; a boat counts days only.
+    const chain = (await create({ kind: 'chain' }).expect(201)).body as MaintenanceItem;
+    expect(chain).toMatchObject({ name: 'Cadena', everyDays: 90, everyKm: 3000 });
+    const propeller = (await create({ kind: 'propeller', everyDays: 90 }).expect(201))
+      .body as MaintenanceItem;
+    expect(propeller).toMatchObject({ name: 'Hélice y eje', everyDays: 90, everyKm: null });
+
+    // Change one interval, keep the other; an empty body changes nothing.
+    const longer = (await patch(chain.id, { everyDays: 120 }).expect(200)).body as MaintenanceItem;
+    expect(longer).toMatchObject({ everyDays: 120, everyKm: 3000 });
+    const same = (await patch(chain.id, {}).expect(200)).body as MaintenanceItem;
+    expect(same).toMatchObject({ everyDays: 120, everyKm: 3000 });
+
+    // null clears one interval, but one must remain; values are whole and positive.
+    const daysOnly = (await patch(chain.id, { everyKm: null }).expect(200)).body as MaintenanceItem;
+    expect(daysOnly).toMatchObject({ everyDays: 120, everyKm: null });
+    await patch(chain.id, { everyDays: null }).expect(400);
+    await patch(chain.id, { everyDays: 0 }).expect(400);
+    await patch(chain.id, { everyKm: 1.5 }).expect(400);
+
+    // Only the owner can change it.
+    await patch(chain.id, { everyDays: 30 }, other).expect(404);
+    await patch('00000000-0000-4000-8000-000000000000', { everyDays: 30 }).expect(404);
+  });
+
   it('reminds once when maintenance is soon due or overdue, and again after it is done', async () => {
     const driver = await person('mecanico');
     const db = app.get(DatabaseService).db;

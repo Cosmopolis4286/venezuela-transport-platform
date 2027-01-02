@@ -75,6 +75,7 @@ export default function ScanScreen() {
   };
 
   const showing = result !== null || error !== null;
+  const canScan = !busy && !showing;
 
   return (
     <Screen>
@@ -100,6 +101,10 @@ export default function ScanScreen() {
           <Subheading>{t.scan.scanQr}</Subheading>
           {!permission ? null : permission.granted ? (
             <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={t.scan.scanQr}
+              accessibilityHint={t.scan.typeCode}
               style={{
                 height: 320,
                 borderRadius: 20,
@@ -111,7 +116,7 @@ export default function ScanScreen() {
                 style={{ flex: 1 }}
                 facing="back"
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={onScanned}
+                onBarcodeScanned={canScan ? onScanned : undefined}
               />
             </View>
           ) : (
