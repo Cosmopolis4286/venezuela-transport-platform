@@ -48,7 +48,7 @@ plataforma en **Liquidaciones**. Empieza con:
   (porcentaje de 0 a 100 con hasta dos decimales; antes de ADR-029 era una comisión del 8 % dentro
   de la tarifa);
 - **tramos de reembolso**: 100 % si el pasajero cancela con al menos 24 h de anticipación, 75 % con 6 h, 50 %
-  con al menos 2 h, nada después;
+  con al menos 2 h, 25 % hasta la salida, nada una vez que sale;
 - **tramos de reembolso suburbanos** (rutas suburbanas de todas las empresas, ADR-035): 100 % con
   24 h o más, 75 % con 2 h o más, 50 % con 30 minutos o más, nada en los últimos 30 minutos;
 - **cancelación de taxis y motos por tramo** (ADR-036): gratis 3 minutos después de que una línea

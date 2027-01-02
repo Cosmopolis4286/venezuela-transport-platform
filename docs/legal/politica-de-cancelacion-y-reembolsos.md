@@ -18,12 +18,12 @@ salga o algún pasajero de la reserva aborde**.
 En las **rutas entre ciudades** (interurbanas) aplica la política de la empresa de transporte; si
 la empresa no fijó una propia, aplica la general:
 
-| Si cancela…                            | Se devuelve                                     |
-| -------------------------------------- | ----------------------------------------------- |
-| Con **24 horas o más** de anticipación | **100 %** de lo pagado                          |
-| Entre 24 y 6 horas antes               | **75 %** de lo pagado                           |
-| Entre 6 y 2 horas antes                | **50 %** de lo pagado                           |
-| Con menos de 2 horas y antes de la salida | **25 % de lo pagado**                         |
+| Si cancela…                               | Se devuelve            |
+| ----------------------------------------- | ---------------------- |
+| Con **24 horas o más** de anticipación    | **100 %** de lo pagado |
+| Entre 24 y 6 horas antes                  | **75 %** de lo pagado  |
+| Entre 6 y 2 horas antes                   | **50 %** de lo pagado  |
+| Con menos de 2 horas y antes de la salida | **25 % de lo pagado**  |
 
 El **cargo por servicio** de {{nombre_comercial}}, que se paga además del pasaje, se devuelve **en
 la misma proporción** que el pasaje: con el 100 % se devuelve entero, con el 75 % se devuelve el

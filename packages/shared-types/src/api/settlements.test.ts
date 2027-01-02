@@ -10,14 +10,18 @@ import {
 } from './settlements.js';
 
 describe('refundPercentFor', () => {
-  it('applies the default tiers: 100 % from 24 h, 75 % from 6 h, 50 % from 2 h, nothing after', () => {
+  it('applies the default tiers: 100 % from 24 h, 75 % from 6 h, 50 % from 2 h, 25 % until it leaves', () => {
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 72)).toBe(100);
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 24)).toBe(100);
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 23.9)).toBe(75);
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 6)).toBe(75);
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 5.9)).toBe(50);
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 2)).toBe(50);
-    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 1.5)).toBe(0);
+    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 1.5)).toBe(25);
+    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 0.1)).toBe(25);
+    // Once the departure has left, nothing is refunded by this route.
+    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 0)).toBe(0);
+    expect(refundPercentFor(DEFAULT_REFUND_TIERS, -1)).toBe(0);
   });
 
   it('charges half the late ride fee while the driver has just set out', () => {
