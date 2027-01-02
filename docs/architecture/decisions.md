@@ -5146,7 +5146,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Añade un módulo nativo: requiere una compilación nueva con EAS (no basta recargar Expo Go). No se probó en un teléfono real.
 
-## ADR-413 — Portal: menú de la organización más claro
+## ADR-413 — App de transportistas: inicio más corto, lo urgente y el próximo viaje primero
+
+**Contexto.** En la revisión de la app (pantallas leídas, no vistas en un teléfono) el inicio apilaba unas nueve tarjetas: la foto de perfil iba antes que el próximo viaje, las organizaciones repetían las herramientas de «Trabajo», y el aviso de documentos vencidos —que detiene los viajes— quedaba al final.
+
+**Decisión.** Orden nuevo: avisos de conexión y envíos pendientes, **documentos vencidos o por vencer** (tarjeta propia con acceso a la solicitud), invitaciones, **próximo viaje** (botón grande) y **otros viajes** en una sección plegable (abierta si son dos o menos), **«Trabajas con»** (una sola tarjeta con las empresas y un botón a Trabajo), recordatorio de foto solo mientras no hay foto de perfil, **«Mi actividad»** plegable (resumen, nivel y adelantos; no se cargan hasta abrirla) y, al final, «Conduce con VTP». La foto de perfil pasa a **Más**, que es donde se cambia. Lógica de orden en `lib/home-layout.ts` (con pruebas) y `CollapsibleSection` reutilizable. Textos en es, en y pt-BR.
+
+**Consecuencias.** Quien no conduce sigue viendo nivel y adelanto sin plegar. Falta verlo en teléfonos reales y medir si conviene también una barra de «viaje en curso» visible desde cualquier pantalla (siguiente paso de la revisión).
+
+## ADR-414 — Portal: menú de la organización más claro
 
 **Contexto.** El menú de una organización sumaba unas 25 pantallas y varios nombres se confundían: «Cierres de caja» y «Cierre del día por carro» (una es el efectivo por viaje, la otra el estado de cuenta de cada vehículo), y «Saldo» en el menú frente a «Liquidaciones» en el título de la pantalla.
 

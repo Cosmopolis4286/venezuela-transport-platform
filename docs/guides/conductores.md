@@ -9,7 +9,7 @@ En **Salidas del día** (despacho), cada salida tiene el botón **Asignar** o **
 
 ## La barra de abajo
 
-La app tiene una barra con lo principal, siempre a un toque: **Inicio** (tu próxima salida destacada con el botón grande **Ver pasajeros**, tus viajes, tus empresas, tu solicitud y tu nivel), **Trabajo** (solo si trabajas con una empresa o línea activa: el botón grande **Voy saliendo**, Salidas libres, Mi foto y, por cada empresa, los botones grandes de **Solicitudes de taxi** y **Validar boletos** y una lista con el resto de las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi vehículo, Estado de las vías, Ayuda y tu cuenta, en grupos: Preferencias con idioma, **tema** (como el teléfono, claro u oscuro), avisos y Telegram; Seguridad con bloqueo con huella y dos pasos; y al final cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
+La app tiene una barra con lo principal, siempre a un toque: **Inicio** (primero lo urgente: avisos de documentos vencidos o por vencer e invitaciones; luego tu próxima salida destacada con el botón grande **Ver pasajeros**, con **Otros viajes** plegados debajo; después con quién trabajas y, plegado, **Mi actividad** con tu resumen, nivel y adelantos; al final tu solicitud), **Trabajo** (solo si trabajas con una empresa o línea activa: el botón grande **Voy saliendo**, Salidas libres, Mi foto y, por cada empresa, los botones grandes de **Solicitudes de taxi** y **Validar boletos** y una lista con el resto de las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi vehículo, Estado de las vías, Ayuda y tu cuenta, en grupos: Preferencias con idioma, **tema** (como el teléfono, claro u oscuro), avisos y Telegram; Seguridad con bloqueo con huella y dos pasos; y al final cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
 
 ## 1. Entrar
 
@@ -383,4 +383,4 @@ La app reconoce tu teléfono sin que hagas nada. Si abordas pasajeros desde otro
 
 ## Tu foto de perfil y tu foto de conductor
 
-En el inicio de la app, tu **foto de perfil** va arriba con tu nombre: toca para elegir otra de tu galería (sin permisos especiales) o **Quitar foto**. Es solo tuya y nadie más la ve. La foto que **ven tus pasajeros** es otra: la de conductor, que te tomas con la cámara y revisa tu empresa o VTP antes de mostrarse; el botón bajo la tarjeta te lleva a esa pantalla.
+En **Más**, tu **foto de perfil** va arriba con tu nombre (el inicio te la recuerda con un aviso mientras no tengas una): toca para elegir otra de tu galería (sin permisos especiales) o **Quitar foto**. Es solo tuya y nadie más la ve. La foto que **ven tus pasajeros** es otra: la de conductor, que te tomas con la cámara y revisa tu empresa o VTP antes de mostrarse; el botón bajo la tarjeta te lleva a esa pantalla.
