@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
+- **Web pública (ADR-405)**: las fotos de la portada, de «Destinos» y de la banda de taxi ya se sirven desde el propio sitio en vez de `images.pexels.com`: ninguna visita entrega su IP a un tercero y no dependen de que otro servidor responda.
 - **Web pública**: el pie y la portada ya no muestran un correo y un teléfono inventados cuando la administración no los llenó; «Buscar viajes», «Iniciar sesión» y «Crear cuenta» tienen título `h1`; los enlaces del pie son más grandes al tacto; el `hreflang` equivocado de cada página se quitó.
 - **Mis cobros (app de transportistas)**: al deslizar para refrescar también se recargan los movimientos, no solo los saldos.
 - **Foto de perfil en las apps**: la foto de la galería se subía tal cual (varios MB) y con poca señal fallaba con «No pudimos conectar con el servidor». Ahora se reduce a 720 px en JPEG antes de enviarla, igual que ya se hacía con los documentos.
