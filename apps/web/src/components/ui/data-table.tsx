@@ -48,7 +48,13 @@ export function DataTable<T>({
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div
+      className="overflow-x-auto rounded-lg border focus-visible:outline-2 focus-visible:outline-ring"
+      // A wide table scrolls sideways: keyboard users need to focus it to move along it.
+      tabIndex={0}
+      role="region"
+      aria-label={caption}
+    >
       <table className="data-table w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>

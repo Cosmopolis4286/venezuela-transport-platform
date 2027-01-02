@@ -5161,3 +5161,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** La pantalla de liquidaciones se llama igual en el menú y en su título («Liquidaciones»); «Cierres de caja» pasa a «Caja por viaje» y se mueve a **Finanzas**, junto a «Caja por carro y día» (antes «Cierre del día por carro»). Lo que se toca de vez en cuando (Documentos, Identidad comercial, Terminales, Teléfonos de conductores y Tasas de cambio) va en un submenú **Configuración** bajo **Organización**; el número de documentos pendientes se suma en ese submenú. Mismas rutas y permisos; solo cambian nombres y agrupación. Pruebas del menú actualizadas.
 
 **Consecuencias.** Quien ya conocía el menú tiene que encontrar cinco pantallas en «Configuración» y una en «Finanzas»; el buscador Ctrl+K (ADR-410) las encuentra por nombre. Los títulos de las pantallas renombradas y la guía de empresas se actualizaron. Sin probar en el navegador con datos reales.
+
+## ADR-415 — Portal: carga, saltar al contenido y tablas con teclado
+
+**Contexto.** La revisión del portal encontró que ninguna ruta tenía `loading.tsx` (la pantalla quedaba en blanco mientras el servidor respondía), que no había forma de saltar el menú con el teclado y que las tablas anchas solo se podían desplazar con el ratón o el dedo.
+
+**Decisión.** `loading.tsx` con `LoadingBlock` en `portal/(general)` y en `portal/organizations/[organizationId]`. Enlace «Saltar al contenido» (visible al enfocarlo) en `DashboardShell`, que lleva al `<main id="contenido">`. La tabla (`DataTable`) es una región enfocable con el título de su `caption` como nombre, para desplazarla con las flechas.
+
+**Consecuencias.** Queda pendiente mostrar las tablas como tarjetas en el teléfono (hoy se desplazan de lado y varias columnas se ocultan con `hideBelow`) y revisar las cinco tablas que no usan `DataTable`. Sin probar en el navegador ni con lector de pantalla.
