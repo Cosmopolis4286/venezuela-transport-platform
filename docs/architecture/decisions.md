@@ -5057,3 +5057,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** **Repetir: A → B** aparece mientras no se elige destino y rellena ruta, subida y bajada con el tramo de la última venta de hoy que no esté anulada (`lastSegment`, sin guardar nada en el teléfono: sale de la lista del día). Una línea con una sola ruta publicada la trae elegida. El contador es el `CountStepper` (− y +, de 1 a 60), antes `SeatStepper` de «Voy saliendo» y ahora compartido. Anular pide confirmar. Sin cambios de API.
 
 **Consecuencias.** Repetir no registra: el conductor aún toca «Registrar» (así ve el monto antes de cobrar). Sin señal y sin la lista de hoy cargada no hay tramo que repetir. Pantalla no probada en un teléfono.
+
+## ADR-403 — App de transportistas: traducida por completo, «Automático» vuelve a seguir al teléfono
+
+**Contexto.** Con las tandas 1 a 14 (ADR-348 y siguientes) todas las pantallas de la app de transportistas tienen diccionario en es, en y pt-BR. Una revisión de textos fijos encontró solo tres sueltos: la etiqueta del código QR de la credencial, el visor del escáner (etiqueta y pista de accesibilidad) y el subtítulo del inicio de sesión.
+
+**Decisión.** Esos textos pasan al diccionario (`scanner.credentialQr`, `viewfinder`, `viewfinderHint`, `signInSubtitle`) y se quita `autoLocale="es"` de la app: «Automático» vuelve a seguir el idioma del teléfono, como en la app de pasajeros, y quien eligió uno en «Más → Idioma» lo conserva. La propiedad `autoLocale` de `I18nProvider` se queda por si otra app se traduce por partes. Sin cambios en el API.
+
+**Consecuencias.** Un conductor con el teléfono en inglés o portugués verá la app en ese idioma al actualizar; si prefiere español lo elige en «Más». Traducciones en/pt-BR sin revisión de hablantes nativos; los textos que escribe el equipo (motivos de rechazo, notas) y los nombres de niveles siguen como se redactaron.

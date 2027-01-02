@@ -1,3 +1,4 @@
+import { useT } from '@/i18n/use-t';
 import createQr from 'qrcode-generator';
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -24,12 +25,13 @@ function qrRows(value: string): { dark: boolean; length: number }[][] {
 
 /** A QR drawn with plain views (no native module); black on white also in dark mode. */
 export function QrCode({ value, size = 240 }: { value: string; size?: number }) {
+  const { t } = useT();
   const rows = useMemo(() => qrRows(value), [value]);
   const cell = Math.floor(size / (rows.length + QUIET_ZONE * 2));
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel="Código QR de tu credencial"
+      accessibilityLabel={t.scanner.credentialQr}
       style={{ backgroundColor: '#ffffff', padding: cell * QUIET_ZONE, alignSelf: 'center' }}
     >
       {rows.map((runs, row) => (

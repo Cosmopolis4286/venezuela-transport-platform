@@ -1,11 +1,13 @@
 import { SignInScreen } from '@vtp/mobile-core';
 import { router } from 'expo-router';
+import { useT } from '@/i18n/use-t';
 
 export default function SignIn() {
+  const { t } = useT();
   return (
     <SignInScreen
       title="VTP Transportistas"
-      subtitle="Para conductores y personal de empresas de autobuses, líneas de taxis y terminales."
+      subtitle={t.scanner.signInSubtitle}
       accessCode
       onRegister={() => router.push('/register')}
     />
