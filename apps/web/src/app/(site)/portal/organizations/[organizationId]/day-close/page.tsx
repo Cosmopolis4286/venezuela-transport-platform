@@ -92,7 +92,7 @@ async function DayCloseView({
         <Link href={`${base}/reports`} className="text-sm text-muted-foreground hover:underline">
           ← Reportes
         </Link>
-        <PageTitle>Cierre del día por carro</PageTitle>
+        <PageTitle>Caja por carro y día</PageTitle>
         <p className="text-sm text-muted-foreground">
           Lo que vendió, cobró y gastó cada vehículo en el día, en un solo lugar. Las monedas no se
           convierten. El efectivo de un viaje ya cerrado cuenta como lo declaró el conductor; el de
@@ -145,7 +145,7 @@ async function DayCloseView({
           <strong>{toReview === 1 ? '1 cierre' : `${toReview} cierres`} con diferencias</strong> por
           revisar.{' '}
           <Link href={`${base}/closures`} className="font-medium underline">
-            Ir a Cierres de caja
+            Ir a Caja por viaje
           </Link>
         </p>
       ) : null}

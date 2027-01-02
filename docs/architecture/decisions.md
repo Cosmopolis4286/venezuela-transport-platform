@@ -5153,3 +5153,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Orden nuevo: avisos de conexión y envíos pendientes, **documentos vencidos o por vencer** (tarjeta propia con acceso a la solicitud), invitaciones, **próximo viaje** (botón grande) y **otros viajes** en una sección plegable (abierta si son dos o menos), **«Trabajas con»** (una sola tarjeta con las empresas y un botón a Trabajo), recordatorio de foto solo mientras no hay foto de perfil, **«Mi actividad»** plegable (resumen, nivel y adelantos; no se cargan hasta abrirla) y, al final, «Conduce con VTP». La foto de perfil pasa a **Más**, que es donde se cambia. Lógica de orden en `lib/home-layout.ts` (con pruebas) y `CollapsibleSection` reutilizable. Textos en es, en y pt-BR.
 
 **Consecuencias.** Quien no conduce sigue viendo nivel y adelanto sin plegar. Falta verlo en teléfonos reales y medir si conviene también una barra de «viaje en curso» visible desde cualquier pantalla (siguiente paso de la revisión).
+
+## ADR-414 — Portal: menú de la organización más claro
+
+**Contexto.** El menú de una organización sumaba unas 25 pantallas y varios nombres se confundían: «Cierres de caja» y «Cierre del día por carro» (una es el efectivo por viaje, la otra el estado de cuenta de cada vehículo), y «Saldo» en el menú frente a «Liquidaciones» en el título de la pantalla.
+
+**Decisión.** La pantalla de liquidaciones se llama igual en el menú y en su título («Liquidaciones»); «Cierres de caja» pasa a «Caja por viaje» y se mueve a **Finanzas**, junto a «Caja por carro y día» (antes «Cierre del día por carro»). Lo que se toca de vez en cuando (Documentos, Identidad comercial, Terminales, Teléfonos de conductores y Tasas de cambio) va en un submenú **Configuración** bajo **Organización**; el número de documentos pendientes se suma en ese submenú. Mismas rutas y permisos; solo cambian nombres y agrupación. Pruebas del menú actualizadas.
+
+**Consecuencias.** Quien ya conocía el menú tiene que encontrar cinco pantallas en «Configuración» y una en «Finanzas»; el buscador Ctrl+K (ADR-410) las encuentra por nombre. Los títulos de las pantallas renombradas y la guía de empresas se actualizaron. Sin probar en el navegador con datos reales.

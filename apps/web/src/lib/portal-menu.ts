@@ -141,10 +141,7 @@ export function organizationNavGroups(
             },
           scheduled && can('bookings.view') && { href: `${base}/problems`, label: 'Incidencias' },
           scheduled &&
-            can('reports.view') && { href: `${base}/closures`, label: 'Cierres de caja' },
-          scheduled &&
             can('tickets.validate') && { href: `${base}/validar`, label: 'Validar boletos' },
-          scheduled && can('members.manage') && { href: `${base}/devices`, label: 'Teléfonos' },
         ]),
         ...(scheduled && can('operations.dispatch')
           ? [{ href: `${base}/dispatch`, label: 'Despacho', icon: 'dispatch' }]
@@ -187,15 +184,11 @@ export function organizationNavGroups(
       items: entry('Finanzas', 'money', [
         routes && can('finance.view') && { href: `${base}/payments`, label: 'Cobros' },
         (routes || tourism) &&
-          can('finance.view') && { href: `${base}/settlement`, label: 'Saldo' },
+          can('finance.view') && { href: `${base}/settlement`, label: 'Liquidaciones' },
         routes && can('reports.view') && { href: `${base}/reports`, label: 'Reportes' },
+        scheduled && can('reports.view') && { href: `${base}/closures`, label: 'Caja por viaje' },
         routes &&
-          (can('finance.view') || can('routes.manage')) && {
-            href: `${base}/exchange-rates`,
-            label: 'Tasas de cambio',
-          },
-        routes &&
-          can('finance.view') && { href: `${base}/day-close`, label: 'Cierre del día por carro' },
+          can('finance.view') && { href: `${base}/day-close`, label: 'Caja por carro y día' },
         routes &&
           can('finance.view') && {
             href: `${base}/profitability`,
@@ -216,20 +209,24 @@ export function organizationNavGroups(
               },
             ]
           : []),
-        ...(can('organization.manage')
-          ? [
-              {
-                href: `${base}/documents`,
-                label: 'Documentos',
-                icon: 'settings',
-                badge: overview?.documentsMissing || undefined,
-              },
-              { href: `${base}/brand`, label: 'Identidad comercial', icon: 'settings' },
-              ...(routes
-                ? [{ href: `${base}/terminal-links`, label: 'Terminales', icon: 'settings' }]
-                : []),
-            ]
-          : []),
+        // Set-up that is touched now and then, behind one entry instead of five.
+        ...entry('Configuración', 'settings', [
+          can('organization.manage') && {
+            href: `${base}/documents`,
+            label: 'Documentos',
+            badge: overview?.documentsMissing || undefined,
+          },
+          can('organization.manage') && { href: `${base}/brand`, label: 'Identidad comercial' },
+          routes &&
+            can('organization.manage') && { href: `${base}/terminal-links`, label: 'Terminales' },
+          scheduled &&
+            can('members.manage') && { href: `${base}/devices`, label: 'Teléfonos de conductores' },
+          routes &&
+            (can('finance.view') || can('routes.manage')) && {
+              href: `${base}/exchange-rates`,
+              label: 'Tasas de cambio',
+            },
+        ]),
       ],
     },
     {

@@ -123,7 +123,7 @@ async function Closures({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <PageTitle>Cierres de caja</PageTitle>
+        <PageTitle>Caja por viaje</PageTitle>
         <p className="text-sm text-muted-foreground">
           Al terminar cada viaje el conductor declara el efectivo que tiene. Aquí ves lo que no
           cuadra con las reservas de pago a bordo, las ventas en efectivo y los abordajes.

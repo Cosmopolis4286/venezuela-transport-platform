@@ -26,7 +26,7 @@ export function describeRule(rule: SplitRule): string {
 }
 
 /**
- * How a vehicle's net is shared between its owner and its driver in «Cierre del día por carro»
+ * How a vehicle's net is shared between its owner and its driver in «Caja por carro y día»
  * (ADR-327). `finance.manage` sets it; `finance.view` only reads.
  */
 export function VehicleSplitCard({
@@ -49,9 +49,9 @@ export function VehicleSplitCard({
         <div className="flex flex-col gap-1">
           <CardTitle>Reparto entre dueño y conductor</CardTitle>
           <CardDescription>
-            Cómo se reparte el neto del día de este vehículo en «Cierre del día por carro». Una
-            pérdida la lleva el dueño; las monedas no se convierten. Si dejas sin regla, el cierre
-            solo muestra el neto.
+            Cómo se reparte el neto del día de este vehículo en «Caja por carro y día». Una pérdida
+            la lleva el dueño; las monedas no se convierten. Si dejas sin regla, el cierre solo
+            muestra el neto.
           </CardDescription>
         </div>
         <p className="text-sm">
