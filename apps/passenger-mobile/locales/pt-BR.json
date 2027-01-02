@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Seu rosto é usado para abrir o app e mostrar suas passagens só quando você pedir.",
+    "NSPhotoLibraryUsageDescription": "A VTP usa a foto que você escolher apenas como prova do relatório da via.",
+    "NSLocationWhenInUseUsageDescription": "Sua localização é usada só no seu telefone para sugerir a parada mais próxima, e só é enviada se você decidir compartilhá-la para que o motorista encontre você na sua porta."
+  }
+}

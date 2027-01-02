@@ -5095,3 +5095,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `NEXT_PUBLIC_MAP_TILE_URL` (https, con `{z}`, `{x}`, `{y}`; si no cumple, se usa OpenStreetMap) y `NEXT_PUBLIC_MAP_TILE_CREDIT` (nombre del proveedor, escapado, junto al crédito de OpenStreetMap, que siempre se muestra porque los datos lo son). Lógica en `lib/map-tiles.ts`, con pruebas. El Dockerfile de la web y el flujo `publish-images` reciben estas dos y la clave del captcha como argumentos de compilación desde variables de Actions (`VTP_MAP_TILE_URL`, `VTP_MAP_TILE_CREDIT`, `VTP_TURNSTILE_SITE_KEY`): públicas, opcionales y vacías por defecto.
 
 **Consecuencias.** Cambiar de proveedor de mapas o de clave de captcha es cambiar una variable y volver a publicar la imagen, sin código. Una clave de proveedor de mapas va en la URL y es visible en el navegador: usar una limitada por dominio. Los enlaces «Ver en OpenStreetMap» y el mapa incrustado de taxis siguen apuntando a openstreetmap.org (son enlaces o páginas de ellos, no teselas).
+
+## ADR-407 — App de pasajeros: últimos textos sueltos y avisos de permisos en inglés y portugués
+
+**Contexto.** La app de pasajeros ya tenía diccionario para todas sus pantallas; una revisión de textos fijos encontró solo los avisos de estado de una salida (unidad no disponible, pendiente de confirmación del transportista y el estado de cada tramo de un viaje combinado), que seguían en español. Además los avisos de permisos de iOS (Face ID, ubicación, fotos) de las dos apps estaban solo en español.
+
+**Decisión.** Los avisos de `results` pasan al diccionario (es, en, pt-BR). Los textos de permisos de iOS se traducen con `locales` de Expo (`apps/passenger-mobile/locales` y `apps/transport-mobile/locales`, en y pt-BR; el español queda en `app.json` como base). No cambia el API.
+
+**Consecuencias.** Sin probar en un teléfono real: los textos de permisos solo se ven en una compilación nativa, no en Expo Go. Traducciones en/pt-BR sin revisión de hablantes nativos.

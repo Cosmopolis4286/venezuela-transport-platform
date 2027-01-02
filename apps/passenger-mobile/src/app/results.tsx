@@ -420,11 +420,9 @@ function DepartureCard({ departure }: { departure: Departure }) {
           />
         </>
       ) : departure.operationalStatus === 'vehicle_unavailable' ? (
-        <Banner tone="warning">
-          La unidad asignada no está disponible. Esta salida no acepta reservas.
-        </Banner>
+        <Banner tone="warning">{t.results.unitUnavailable}</Banner>
       ) : departure.operationalStatus === 'pending' ? (
-        <Banner tone="info">Pendiente de confirmación del transportista.</Banner>
+        <Banner tone="info">{t.results.pendingCarrier}</Banner>
       ) : null}
       <View
         style={{
@@ -586,10 +584,10 @@ function JourneyCard({ journey }: { journey: Journey }) {
           </Body>
           <Body muted>
             {leg.operationalStatus === 'confirmed'
-              ? 'Salida confirmada'
+              ? t.results.legConfirmed
               : leg.operationalStatus === 'vehicle_unavailable'
-                ? 'Unidad no disponible'
-                : 'Pendiente de confirmación'}
+                ? t.results.legUnavailable
+                : t.results.legPending}
           </Body>
           {journey.changes[index] ? (
             <Body muted>
