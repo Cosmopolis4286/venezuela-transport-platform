@@ -1,4 +1,11 @@
-import { formatPaymentAmount, type Currency, type DriverSummary } from '@vtp/shared-types';
+import {
+  DEFAULT_LOCALE,
+  formatPaymentAmount,
+  type Currency,
+  type DriverSummary,
+  type Locale,
+} from '@vtp/shared-types';
+import { MESSAGES } from '@/i18n/messages';
 
 /** Bar heights (0 to `max` px) for values, tallest first at `max`; a non-zero value shows at least 4 px. */
 export function barHeights(values: number[], max = 64): number[] {
@@ -7,19 +14,21 @@ export function barHeights(values: number[], max = 64): number[] {
 }
 
 /** "3 viajes · 12 pasajeros · 5 carreras: USD 12.50" — only what happened. */
-export function summaryLine(totals: DriverSummary['totals']): string {
+export function summaryLine(
+  totals: DriverSummary['totals'],
+  locale: Locale = DEFAULT_LOCALE,
+): string {
+  const t = MESSAGES[locale].driverCards;
   const parts: string[] = [];
   if (totals.trips) {
-    parts.push(`${totals.trips} ${totals.trips === 1 ? 'viaje' : 'viajes'}`);
-    parts.push(`${totals.passengers} ${totals.passengers === 1 ? 'pasajero' : 'pasajeros'}`);
+    parts.push(t.trips(totals.trips));
+    parts.push(t.passengers(totals.passengers));
   }
   if (totals.rides) {
     const fares = totals.ridesFares
-      .map((f) => formatPaymentAmount(f.amount, f.currency as Currency))
+      .map((f) => formatPaymentAmount(f.amount, f.currency as Currency, locale))
       .join(' + ');
-    parts.push(
-      `${totals.rides} ${totals.rides === 1 ? 'carrera' : 'carreras'}${fares ? `: ${fares}` : ''}`,
-    );
+    parts.push(t.rides(totals.rides, fares));
   }
-  return parts.join(' · ') || 'Sin viajes ni carreras en estos días.';
+  return parts.join(' · ') || t.noActivity;
 }

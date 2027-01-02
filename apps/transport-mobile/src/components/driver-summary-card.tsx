@@ -2,11 +2,13 @@ import { Body, Card, Segmented, Subheading, useApi, useColors, Text } from '@vtp
 import { DRIVER_SUMMARY_DAYS, type DriverSummary } from '@vtp/shared-types';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { barHeights, summaryLine } from '@/lib/driver-summary';
 
 /** What the driver did in the last 7 or 30 days: trips and rides per day (ADR-151). */
 export function DriverSummaryCard() {
   const colors = useColors();
+  const { t, locale } = useT();
   const [days, setDays] = useState<'7' | '30'>('7');
   const summary = useApi<DriverSummary>(`/me/driving/summary?days=${days}`);
   const data = summary.data;
@@ -15,22 +17,22 @@ export function DriverSummaryCard() {
   const heights = barHeights(activity);
   return (
     <Card>
-      <Subheading>Tu actividad</Subheading>
+      <Subheading>{t.driverCards.activity}</Subheading>
       <Segmented
-        label="Periodo"
+        label={t.driverCards.period}
         options={DRIVER_SUMMARY_DAYS.map((d) => ({
           value: String(d) as '7' | '30',
-          label: `${d} días`,
+          label: t.driverCards.days(d),
         }))}
         value={days}
         onChange={setDays}
       />
       {data ? (
         <>
-          <Body>{summaryLine(data.totals)}</Body>
+          <Body>{summaryLine(data.totals, locale)}</Body>
           {activity.some((n) => n > 0) ? (
             <View
-              accessibilityLabel="Viajes y carreras por día"
+              accessibilityLabel={t.driverCards.perDay}
               style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 68 }}
             >
               {data.days.map((d, i) => (

@@ -12,25 +12,17 @@ import {
   userMessage,
 } from '@vtp/mobile-core';
 import {
-  ADVANCE_STATUS_LABELS,
   formatPaymentAmount,
+  INTL_LOCALES,
+  type Locale,
   PAYMENT_ACCOUNT_FIELDS,
-  type AdvanceBlock,
   type DriverAdvance,
   type MyAdvances,
 } from '@vtp/shared-types';
 import { useState } from 'react';
+import { useT } from '@/i18n/use-t';
 
-const money = (amount: string) => formatPaymentAmount(amount, 'USD');
-
-const BLOCKED: Record<AdvanceBlock, string> = {
-  no_level: 'Todavía no tienes un nivel.',
-  level_without_advance: 'Tu nivel no da adelantos. Sube de nivel para pedirlos.',
-  held: 'Mientras estés retenido en el primer nivel (pagos atrasados, documentos vencidos o pausa) no puedes pedir un adelanto.',
-  open_advance: '',
-  no_payout_account:
-    'Primero registra dónde cobrar en Mis cobros: ahí te transferimos el adelanto.',
-};
+const money = (amount: string, locale: Locale) => formatPaymentAmount(amount, 'USD', locale);
 
 /**
  * Advances for independent drivers on a financing level (ADR-311). It renders nothing for anyone
@@ -39,6 +31,8 @@ const BLOCKED: Record<AdvanceBlock, string> = {
  */
 export function AdvanceCard() {
   const { api } = useAuth();
+  const { t, locale } = useT();
+  const c = t.driverCards;
   const { data, reload } = useApi<MyAdvances>('/me/advances');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -68,32 +62,24 @@ export function AdvanceCard() {
 
   return (
     <Card>
-      <Subheading>Adelanto</Subheading>
+      <Subheading>{c.advanceTitle}</Subheading>
       {open ? <OpenAdvance advance={open} /> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {!open && data.blocked && BLOCKED[data.blocked] ? (
-        <Body muted>{BLOCKED[data.blocked]}</Body>
+      {!open && data.blocked && c.advanceBlocked[data.blocked] ? (
+        <Body muted>{c.advanceBlocked[data.blocked]}</Body>
       ) : null}
       {!open && !data.blocked ? (
         <>
-          <Body>
-            Puedes pedir hasta {money(data.limit)}. Lo devuelves con el {data.weeklyPercent} % de
-            tus pagos semanales y, si no alcanza, con un pago que reportas aquí. Finanzas lo revisa.
-          </Body>
+          <Body>{c.advanceIntro(money(data.limit, locale), data.weeklyPercent)}</Body>
           <Field
-            label="Monto (USD)"
+            label={c.amountUsd}
             value={amount}
             onChangeText={setAmount}
             keyboardType="decimal-pad"
           />
-          <Field
-            label="Para qué lo necesitas (opcional)"
-            value={note}
-            onChangeText={setNote}
-            maxLength={200}
-          />
+          <Field label={c.advanceNote} value={note} onChangeText={setNote} maxLength={200} />
           <Button
-            title="Pedir adelanto"
+            title={c.askAdvance}
             loading={busy}
             disabled={!Number(amount.replace(',', '.'))}
             onPress={() =>
@@ -108,7 +94,7 @@ export function AdvanceCard() {
       {open && (open.status === 'requested' || open.status === 'approved') ? (
         <Button
           variant="secondary"
-          title="Cancelar la solicitud"
+          title={c.cancelRequest}
           loading={busy}
           onPress={() => void call(`/me/advances/${open.id}`, { method: 'DELETE' })}
         />
@@ -116,39 +102,36 @@ export function AdvanceCard() {
       {open?.status === 'sent' ? (
         open.report?.status === 'reported' ? (
           <Banner tone="info">
-            Reportaste {money(open.report.amount)} (operación {open.report.reference}). Lo estamos
-            verificando.
+            {c.reported(money(open.report.amount, locale), open.report.reference)}
           </Banner>
         ) : (
           <>
             {open.report?.status === 'rejected' ? (
-              <Banner tone="error">
-                No confirmamos tu pago anterior: {open.report.rejectionReason}
-              </Banner>
+              <Banner tone="error">{c.notConfirmed(open.report.rejectionReason)}</Banner>
             ) : null}
             {data.accounts[0] ? (
               <>
-                <Body muted>Para pagar por USDT:</Body>
+                <Body muted>{c.payUsdt}</Body>
                 {PAYMENT_ACCOUNT_FIELDS.usdt.map((field) => (
                   <Body key={field.key} selectable>
-                    {field.label}: {data.accounts[0]!.fields[field.key]}
+                    {c.usdtField[field.key] ?? field.label}: {data.accounts[0]!.fields[field.key]}
                   </Body>
                 ))}
                 <Field
-                  label="Monto que pagaste (USD)"
+                  label={c.paidAmount}
                   value={payAmount}
                   onChangeText={setPayAmount}
                   keyboardType="decimal-pad"
                 />
                 <Field
-                  label="Número de operación"
+                  label={c.operationNumber}
                   value={reference}
                   onChangeText={setReference}
                   autoCapitalize="characters"
                   maxLength={100}
                 />
                 <Button
-                  title="Ya pagué"
+                  title={c.paid}
                   loading={busy}
                   disabled={reference.trim().length < 3 || !Number(payAmount.replace(',', '.'))}
                   onPress={() =>
@@ -164,9 +147,7 @@ export function AdvanceCard() {
                 />
               </>
             ) : (
-              <Body muted>
-                Se descuenta de tus pagos semanales. Si quieres pagarlo antes, escríbenos.
-              </Body>
+              <Body muted>{c.deducted}</Body>
             )}
           </>
         )
@@ -174,10 +155,11 @@ export function AdvanceCard() {
       {data.history.slice(0, 3).map((advance) => (
         <Row key={advance.id}>
           <Body muted>
-            {money(advance.amount)} · {new Date(advance.createdAt).toLocaleDateString('es-VE')}
+            {money(advance.amount, locale)} ·{' '}
+            {new Date(advance.createdAt).toLocaleDateString(INTL_LOCALES[locale])}
           </Body>
           <Badge
-            label={ADVANCE_STATUS_LABELS[advance.status]}
+            label={c.advanceStatus[advance.status]}
             tone={advance.status === 'repaid' ? 'success' : 'neutral'}
           />
         </Row>
@@ -187,23 +169,21 @@ export function AdvanceCard() {
 }
 
 function OpenAdvance({ advance }: { advance: DriverAdvance }) {
+  const { t, locale } = useT();
+  const c = t.driverCards;
   return (
     <>
       <Row>
-        <Body>{money(advance.amount)}</Body>
-        <Badge label={ADVANCE_STATUS_LABELS[advance.status]} tone="warning" />
+        <Body>{money(advance.amount, locale)}</Body>
+        <Badge label={c.advanceStatus[advance.status]} tone="warning" />
       </Row>
       {advance.status === 'sent' ? (
         <Body>
-          Devuelto {money(advance.repaid)} · te falta {money(advance.outstanding)}
+          {c.repaidLeft(money(advance.repaid, locale), money(advance.outstanding, locale))}
         </Body>
       ) : null}
-      {advance.status === 'requested' ? (
-        <Body muted>Finanzas está revisando tu solicitud.</Body>
-      ) : null}
-      {advance.status === 'approved' ? (
-        <Body muted>Aprobado: te lo transferimos en breve a la cuenta de Mis cobros.</Body>
-      ) : null}
+      {advance.status === 'requested' ? <Body muted>{c.reviewing}</Body> : null}
+      {advance.status === 'approved' ? <Body muted>{c.approvedNote}</Body> : null}
     </>
   );
 }

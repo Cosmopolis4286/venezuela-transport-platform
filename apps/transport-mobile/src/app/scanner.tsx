@@ -21,11 +21,7 @@ import {
   INSPECTION_MAX_PHOTOS,
   INSPECTION_PHOTO_WINDOW_MINUTES,
   INSPECTION_ITEMS,
-  INSPECTION_ITEM_LABELS,
-  INSPECTION_OUTCOME_LABELS,
   INSPECTION_OUTCOMES,
-  ORGANIZATION_ROLE_LABELS,
-  VEHICLE_DOCUMENT_LABELS,
   type InspectionItem,
   type InspectionOutcome,
   type VehicleInspection,
@@ -37,6 +33,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { ResultCard } from '@/lib/result-card';
 import { qrKind, staffVerdict, vehicleVerdict } from '@/lib/staff-credential';
 import { useTicketCheck } from '@/lib/use-ticket-check';
@@ -66,6 +63,7 @@ export default function ScannerScreen() {
     allowed.has('credentials.verify') ||
     allowed.has('vehicles.verify');
   const { api } = useAuth();
+  const { t } = useT();
   const colors = useColors();
   const [permission, requestPermission] = useCameraPermissions();
   const tickets = useTicketCheck(organizationId);
@@ -88,11 +86,7 @@ export default function ScannerScreen() {
       );
       setOutcome({ kind, data: result, qr: data } as Outcome);
     } catch (e) {
-      setError(
-        e instanceof ApiError && e.status === 404
-          ? 'Este código no es de esta organización o ya no existe.'
-          : userMessage(e),
-      );
+      setError(e instanceof ApiError && e.status === 404 ? t.scanner.notOurs : userMessage(e));
     } finally {
       setBusy(false);
     }
@@ -105,19 +99,18 @@ export default function ScannerScreen() {
     last.current = { data, at: now };
     const kind = qrKind(data);
     if (kind === 'other') {
-      setError('Ese código no es de VTP.');
+      setError(t.scanner.notVtp);
     } else if (kind === 'ticket') {
-      if (!allowed.has('tickets.validate')) setError('No tienes permiso para validar boletos.');
+      if (!allowed.has('tickets.validate')) setError(t.scanner.noTickets);
       else {
         setOutcome({ kind: 'ticket' });
         void tickets.validate({ qr: data });
       }
     } else if (kind === 'staff') {
-      if (!allowed.has('credentials.verify'))
-        setError('No tienes permiso para verificar credenciales.');
+      if (!allowed.has('credentials.verify')) setError(t.scanner.noCredentials);
       else void verify('staff', data);
     } else if (!allowed.has('vehicles.verify')) {
-      setError('No tienes permiso para verificar vehículos.');
+      setError(t.scanner.noVehicles);
     } else void verify('vehicle', data);
   };
 
@@ -129,18 +122,15 @@ export default function ScannerScreen() {
 
   return (
     <Screen>
-      <PageTitle title="Escanear QR" />
+      <PageTitle title={t.scanner.title} />
       {name ? <Body muted>{name}</Body> : null}
       {showing ? (
         <>
-          {tickets.busy ? <Body muted>Validando…</Body> : null}
+          {tickets.busy ? <Body muted>{t.scanner.validating}</Body> : null}
           {error ? <Banner tone="error">{error}</Banner> : null}
           {tickets.error ? <Banner tone="error">{tickets.error}</Banner> : null}
           {tickets.result && tickets.offline ? (
-            <Banner tone="info">
-              Validado sin señal con la lista de las {tickets.listAt}. Se enviará solo al volver la
-              señal.
-            </Banner>
+            <Banner tone="info">{t.scanner.offlineChecked(tickets.listAt ?? '')}</Banner>
           ) : null}
           {tickets.result ? <ResultCard result={tickets.result} /> : null}
           {outcome?.kind === 'staff' ? <StaffResult data={outcome.data} /> : null}
@@ -150,24 +140,16 @@ export default function ScannerScreen() {
           {outcome?.kind === 'vehicle' && allowed.has('vehicles.inspect') ? (
             <InspectionForm organizationId={organizationId} qr={outcome.qr} />
           ) : null}
-          <Button title="Escanear otro" onPress={next} />
+          <Button title={t.scanner.scanAnother} onPress={next} />
         </>
       ) : (
         <>
-          <Subheading>Apunta al QR</Subheading>
-          <Body muted>
-            Sirve para boletos, credenciales del personal y pegatinas de vehículos
-            {allowed.size ? '' : ' (no tienes permisos de lectura aquí)'}.
-          </Body>
+          <Subheading>{t.scanner.aim}</Subheading>
+          <Body muted>{t.scanner.aimHint(allowed.size === 0)}</Body>
           {!canRead ? (
             <Card>
-              <Body>
-                No tienes permisos para validar boletos ni verificar credenciales o vehículos.
-              </Body>
-              <Body muted>
-                Solicita al administrador de tu organización el acceso que corresponda a tus
-                funciones.
-              </Body>
+              <Body>{t.scanner.noPermissions}</Body>
+              <Body muted>{t.scanner.askAdmin}</Body>
             </Card>
           ) : !permission ? null : permission.granted ? (
             <View
@@ -187,17 +169,15 @@ export default function ScannerScreen() {
             </View>
           ) : (
             <Card>
-              <Body>Para leer códigos, la app necesita usar la cámara. Solo se usa aquí.</Body>
+              <Body>{t.scanner.cameraNeeded}</Body>
               {permission.canAskAgain ? (
-                <Button title="Permitir cámara" onPress={() => void requestPermission()} />
+                <Button title={t.scanner.allowCamera} onPress={() => void requestPermission()} />
               ) : (
-                <Body muted>
-                  Activa el permiso de cámara para VTP Transportistas en los ajustes del teléfono.
-                </Body>
+                <Body muted>{t.scanner.cameraSettings}</Body>
               )}
             </Card>
           )}
-          {busy || tickets.busy ? <Body muted>Verificando…</Body> : null}
+          {busy || tickets.busy ? <Body muted>{t.scanner.verifying}</Body> : null}
         </>
       )}
     </Screen>
@@ -205,22 +185,25 @@ export default function ScannerScreen() {
 }
 
 function StaffResult({ data }: { data: StaffCredentialVerification }) {
-  const verdict = staffVerdict(data.result);
+  const { t, locale } = useT();
+  const verdict = staffVerdict(data.result, locale);
   return (
     <>
       <Banner tone={verdict.tone}>{`${verdict.title}\n${verdict.detail}`}</Banner>
       <Card>
         <Row>
-          <Badge label={ORGANIZATION_ROLE_LABELS[data.role]} />
+          <Badge label={t.roles[data.role]} />
           <Badge
-            label={data.hasApprovedPhoto ? 'Con foto aprobada' : 'Sin foto'}
+            label={data.hasApprovedPhoto ? t.scanner.withPhoto : t.scanner.withoutPhoto}
             tone={data.hasApprovedPhoto ? 'success' : 'neutral'}
           />
         </Row>
-        {data.crossOrganization ? <Badge label="De otra organización" tone="warning" /> : null}
+        {data.crossOrganization ? (
+          <Badge label={t.scanner.otherOrganization} tone="warning" />
+        ) : null}
         <Heading>{data.fullName}</Heading>
         <Body muted>{data.organizationName}</Body>
-        <Body muted>Vence {data.expiresAt.slice(0, 10)}</Body>
+        <Body muted>{t.scanner.expires(data.expiresAt.slice(0, 10))}</Body>
       </Card>
     </>
   );
@@ -233,38 +216,41 @@ function VehicleResult({
   data: VehicleVerification;
   organizationId: string;
 }) {
-  const verdict = vehicleVerdict(data.result);
+  const { t, locale } = useT();
+  const verdict = vehicleVerdict(data.result, locale);
   return (
     <>
       <Banner tone={verdict.tone}>{`${verdict.title}\n${verdict.detail}`}</Banner>
       <Card>
-        {data.crossOrganization ? <Badge label="De otra organización" tone="warning" /> : null}
+        {data.crossOrganization ? (
+          <Badge label={t.scanner.otherOrganization} tone="warning" />
+        ) : null}
         <Heading>{data.plate}</Heading>
         {data.label ? <Body>{data.label}</Body> : null}
         <Body muted>{data.organizationName}</Body>
         {data.documents.map((d) => (
           <Row key={d.kind}>
             <Badge
-              label={VEHICLE_DOCUMENT_LABELS[d.kind]}
+              label={t.scanner.vehicleDocument[d.kind]}
               tone={
                 d.status === 'valid' ? 'success' : d.status === 'expiring' ? 'warning' : 'danger'
               }
             />
-            <Body muted>hasta {d.expiresOn}</Body>
+            <Body muted>{t.scanner.until(d.expiresOn)}</Body>
           </Row>
         ))}
-        {data.documents.length === 0 ? <Body muted>Sin papeles registrados.</Body> : null}
+        {data.documents.length === 0 ? <Body muted>{t.scanner.noDocuments}</Body> : null}
       </Card>
       {data.lastInspection ? (
         <Body muted>
-          Última inspección: {INSPECTION_OUTCOME_LABELS[data.lastInspection.outcome]},{' '}
-          {data.lastInspection.createdAt.slice(0, 10)}
-          {data.lastInspection.problems.length
-            ? ` (${data.lastInspection.problems.map((p) => INSPECTION_ITEM_LABELS[p]).join(', ')})`
-            : ''}
+          {t.scanner.lastInspection(
+            t.scanner.inspectionOutcome[data.lastInspection.outcome],
+            data.lastInspection.createdAt.slice(0, 10),
+            data.lastInspection.problems.map((p) => t.scanner.inspectionItem[p]).join(', '),
+          )}
         </Body>
       ) : (
-        <Body muted>Sin inspecciones registradas.</Body>
+        <Body muted>{t.scanner.noInspections}</Body>
       )}
       {data.lastInspection?.photoIds.length ? (
         <Row>
@@ -273,23 +259,23 @@ function VehicleResult({
               key={photoId}
               path={`/organizations/${organizationId}/credentials/vehicles/inspections/${data.lastInspection!.id}/photos/${photoId}`}
               size={72}
-              accessibilityLabel={`Foto ${i + 1} de la última inspección`}
+              accessibilityLabel={t.scanner.photoOf(i + 1)}
             />
           ))}
         </Row>
       ) : null}
-      <Subheading>Asignado ahora</Subheading>
+      <Subheading>{t.scanner.assignedNow}</Subheading>
       {data.assignments.length ? (
         data.assignments.map((a, i) => (
           <Card key={i}>
             <Body>{a.routeName}</Body>
             <Body muted>
-              {a.departsAt.slice(0, 16).replace('T', ' ')} · {a.driverName ?? 'Sin conductor'}
+              {a.departsAt.slice(0, 16).replace('T', ' ')} · {a.driverName ?? t.scanner.noDriver}
             </Body>
           </Card>
         ))
       ) : (
-        <Body muted>Sin viajes asignados cerca de esta hora.</Body>
+        <Body muted>{t.scanner.noAssignments}</Body>
       )}
     </>
   );
@@ -298,6 +284,7 @@ function VehicleResult({
 /** Records an inspection of the vehicle just scanned (ADR-089): a log, it blocks nothing. */
 function InspectionForm({ organizationId, qr }: { organizationId: string; qr: string }) {
   const { api } = useAuth();
+  const { t } = useT();
   const toast = useToast();
   const [outcome, setOutcome] = useState<InspectionOutcome>('passed');
   const [problems, setProblems] = useState<InspectionItem[]>([]);
@@ -316,7 +303,7 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
     setError(null);
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      setError('Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.');
+      setError(t.scanner.noCamera);
       return;
     }
     const result = await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 0.5 });
@@ -363,12 +350,10 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
       }
       const left = await sendPhotos(id, photos);
       if (left > 0) {
-        setError(
-          `La inspección quedó registrada, pero ${left} foto(s) no se enviaron. Pulsa «Reintentar fotos» (tienes ${INSPECTION_PHOTO_WINDOW_MINUTES} minutos).`,
-        );
+        setError(t.scanner.photosFailed(left, INSPECTION_PHOTO_WINDOW_MINUTES));
       } else {
         setSaved(true);
-        toast.show('Inspección registrada.', 'success');
+        toast.show(t.scanner.inspectionSaved, 'success');
       }
     } catch (e) {
       setError(userMessage(e));
@@ -377,19 +362,19 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
     }
   };
 
-  if (saved) return <Banner tone="success">Inspección registrada.</Banner>;
+  if (saved) return <Banner tone="success">{t.scanner.inspectionSaved}</Banner>;
   return (
     <Card>
-      <Subheading>Registrar inspección</Subheading>
+      <Subheading>{t.scanner.inspection}</Subheading>
       {inspectionId ? (
-        <Banner tone="info">Inspección registrada. Falta enviar las fotos.</Banner>
+        <Banner tone="info">{t.scanner.photosPending}</Banner>
       ) : (
         <>
           <Row>
             {INSPECTION_OUTCOMES.map((o) => (
               <Button
                 key={o}
-                title={INSPECTION_OUTCOME_LABELS[o]}
+                title={t.scanner.inspectionOutcome[o]}
                 variant={outcome === o ? 'primary' : 'secondary'}
                 onPress={() => setOutcome(o)}
               />
@@ -397,12 +382,12 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
           </Row>
           {outcome !== 'passed' ? (
             <>
-              <Body muted>¿Qué encontraste?</Body>
+              <Body muted>{t.scanner.found}</Body>
               <Row>
                 {INSPECTION_ITEMS.map((item) => (
                   <Button
                     key={item}
-                    title={INSPECTION_ITEM_LABELS[item]}
+                    title={t.scanner.inspectionItem[item]}
                     variant={problems.includes(item) ? 'primary' : 'secondary'}
                     onPress={() => toggle(item)}
                   />
@@ -410,20 +395,23 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
               </Row>
             </>
           ) : null}
-          <Field label="Nota (opcional)" value={notes} onChangeText={setNotes} maxLength={500} />
-          <Body muted>
-            Fotos (opcional, hasta {INSPECTION_MAX_PHOTOS}): {photos.length} tomada(s).
-          </Body>
+          <Field
+            label={t.scanner.noteOptional}
+            value={notes}
+            onChangeText={setNotes}
+            maxLength={500}
+          />
+          <Body muted>{t.scanner.photos(INSPECTION_MAX_PHOTOS, photos.length)}</Body>
           <Row>
             <Button
-              title="Tomar foto"
+              title={t.scanner.takePhoto}
               variant="secondary"
               disabled={photos.length >= INSPECTION_MAX_PHOTOS || busy}
               onPress={() => void take()}
             />
             {photos.length ? (
               <Button
-                title="Quitar la última"
+                title={t.scanner.removeLast}
                 variant="secondary"
                 disabled={busy}
                 onPress={() => setPhotos((now) => now.slice(0, -1))}
@@ -434,7 +422,7 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
       )}
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Button
-        title={inspectionId ? 'Reintentar fotos' : 'Guardar inspección'}
+        title={inspectionId ? t.scanner.retryPhotos : t.scanner.saveInspection}
         loading={busy}
         onPress={() => void save()}
       />
