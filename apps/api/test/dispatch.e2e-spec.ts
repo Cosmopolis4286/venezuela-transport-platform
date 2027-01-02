@@ -1492,6 +1492,45 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .update(tripsTable)
         .set({ departedAt: tappedAt })
         .where(eq(tripsTable.id, afternoonTrip!.id));
+      // The private link a relative follows without an account: on, the same while on, a public
+      // view without the passenger's data, off at once, a NEW secret when switched on again.
+      const followUrl = `/api/v1/me/bookings/${anasBooking!.id}/follow-link`;
+      await http()
+        .post(`/api/v1/me/bookings/${randomUUID()}/follow-link`)
+        .set('Authorization', ana.auth)
+        .expect(404);
+      const link = (await http().post(followUrl).set('Authorization', ana.auth).expect(200))
+        .body as BookingFollowLink;
+      expect(
+        (
+          (await http().post(followUrl).set('Authorization', ana.auth).expect(200))
+            .body as BookingFollowLink
+        ).token,
+      ).toBe(link.token);
+      const followed = (await http().get(`/api/v1/follow/${link.token}`).expect(200))
+        .body as PublicFollow;
+      expect(followed.departsAt).toBeTruthy();
+      expect(['no_signal', 'sharing', 'paused']).toContain(followed.status);
+      expect(JSON.stringify(followed)).not.toContain(ana.user.email);
+      await http().get('/api/v1/follow/no-es-un-enlace').expect(404);
+      await http().delete(followUrl).set('Authorization', ana.auth).expect(204);
+      await http().delete(followUrl).set('Authorization', ana.auth).expect(204);
+      await http().get(`/api/v1/follow/${link.token}`).expect(404);
+      const relink = (await http().post(followUrl).set('Authorization', ana.auth).expect(200))
+        .body as BookingFollowLink;
+      expect(relink.token).not.toBe(link.token);
+      await http().get(`/api/v1/follow/${relink.token}`).expect(200);
+      // Arrived: the link is dead, and a new one cannot be made (the arrival is undone right after).
+      await db
+        .update(tripsTable)
+        .set({ arrivedAt: new Date() })
+        .where(eq(tripsTable.id, afternoonTrip!.id));
+      await http().get(`/api/v1/follow/${relink.token}`).expect(404);
+      await http().post(followUrl).set('Authorization', ana.auth).expect(409);
+      await db
+        .update(tripsTable)
+        .set({ arrivedAt: null })
+        .where(eq(tripsTable.id, afternoonTrip!.id));
       await db
         .update(bookings)
         .set({ tripId: anasBooking!.tripId, status: anasBooking!.status })
@@ -1589,34 +1628,6 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .get(`/api/v1/me/bookings/${randomUUID()}/live`)
         .set('Authorization', ana.auth)
         .expect(404);
-      // The private link a relative follows without an account: on, the same while on, a public
-      // view without the passenger's data, off at once, a NEW secret when switched on again.
-      const followUrl = `/api/v1/me/bookings/${anasBooking!.id}/follow-link`;
-      await http()
-        .post(`/api/v1/me/bookings/${randomUUID()}/follow-link`)
-        .set('Authorization', ana.auth)
-        .expect(404);
-      const link = (await http().post(followUrl).set('Authorization', ana.auth).expect(200))
-        .body as BookingFollowLink;
-      expect(
-        (
-          (await http().post(followUrl).set('Authorization', ana.auth).expect(200))
-            .body as BookingFollowLink
-        ).token,
-      ).toBe(link.token);
-      const followed = (await http().get(`/api/v1/follow/${link.token}`).expect(200))
-        .body as PublicFollow;
-      expect(followed.departsAt).toBeTruthy();
-      expect(['no_signal', 'sharing', 'paused']).toContain(followed.status);
-      expect(JSON.stringify(followed)).not.toContain(ana.user.email);
-      await http().get('/api/v1/follow/no-es-un-enlace').expect(404);
-      await http().delete(followUrl).set('Authorization', ana.auth).expect(204);
-      await http().delete(followUrl).set('Authorization', ana.auth).expect(204);
-      await http().get(`/api/v1/follow/${link.token}`).expect(404);
-      const relink = (await http().post(followUrl).set('Authorization', ana.auth).expect(200))
-        .body as BookingFollowLink;
-      expect(relink.token).not.toBe(link.token);
-      await http().get(`/api/v1/follow/${relink.token}`).expect(200);
       // A phone clock behind never arrives before leaving.
       const arrived = (
         await mark('arrive', driver.auth, {
@@ -1627,9 +1638,6 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       // The arrival erases the car's position (ADR-062).
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
       await mark('arrive').expect(409);
-      // Arrived: the link is dead, and a new one cannot be made.
-      await http().get(`/api/v1/follow/${relink.token}`).expect(404);
-      await http().post(followUrl).set('Authorization', ana.auth).expect(409);
       // The finished trip shows in the driver's summary (ADR-152): quiet days included, nothing for Ana.
       const summary = (
         await http()
