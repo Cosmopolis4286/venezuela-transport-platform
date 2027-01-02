@@ -31,6 +31,15 @@ const nextConfig: NextConfig = {
           { key: 'Content-Type', value: 'text/javascript; charset=utf-8' },
         ],
       },
+      // Our photos (`public/fotos`) never change under the same name: the browser and any CDN keep
+      // them a day, and for a week more show the old one while fetching the new. Next's default for
+      // `public/` is `max-age=0`, which made every visit re-ask for 1.2 MB of photos (ADR-409).
+      {
+        source: '/fotos/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
       // The booking lookup: never cached, and nothing about it leaves in the Referer header.
       {
         source: '/:lang/buscar-reserva',
