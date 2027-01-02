@@ -5035,3 +5035,17 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Bloques `scanner` y `driverCards` en el diccionario (es, en, pt-BR). Los veredictos del lector (`staffVerdict`, `vehicleVerdict`) y `summaryLine` reciben el idioma; el tono sigue en el código y solo cambia el texto (con pruebas). Las etiquetas de documentos del vehículo, inspecciones, estados de adelanto y diferencias de cierre salen del diccionario y no de `@vtp/shared-types`. Fechas y números usan `INTL_LOCALES`.
 
 **Consecuencias.** Con esto todas las pantallas de la app de transportistas tienen diccionario; falta revisar que no queden textos sueltos para quitar `autoLocale="es"`. Traducciones en/pt-BR sin revisión de hablantes nativos.
+
+## ADR-401 — «Solicitudes de taxi» de la app de transportistas: una acción grande y el resto, confirmado
+
+**Contexto.** Con una carrera en curso, la pantalla mostraba cuatro botones seguidos con casi el mismo peso (pasajero a bordo, «no llegó», «no puedo hacer este viaje» y emergencia), con un texto explicativo suelto bajo cada uno. «No puedo hacer este viaje» y «El pasajero no llegó» cuestan dinero (liberación tardía: 25 % de la tarifa; cancelación al pasajero) y se tocaban sin confirmar, a un dedo del botón de cada minuto. El teléfono del pasajero era texto que había que copiar. El tablero vacío eran frases sueltas y la primera carga, una pantalla en blanco.
+
+**Decisión.**
+
+- **Una acción principal, grande:** «Pasajero a bordo» y luego «Terminar viaje» (64 pt).
+- **«Más opciones»** agrupa «El pasajero no llegó» y «No puedo hacer este viaje»; cada una **abre una confirmación** que dice qué pasa (las mismas frases que antes eran textos sueltos). «Emergencia» sigue aparte, en rojo, con su confirmación de siempre.
+- **«Llamar al pasajero»** marca desde la tarjeta de la carrera (nombre como título, estado al lado).
+- **Conectarse:** el estado en línea / desconectado se lee arriba; conectarse es un botón grande y desconectarse uno discreto, para no apagarlo por error. Sin conexión, el tablero vacío ofrece **Conectarme** ahí mismo.
+- **Vacíos y carga:** estados vacíos con ícono y texto (sin línea, desconectado, sin solicitudes) y esqueleto mientras carga la primera vez.
+
+**Consecuencias.** Sin cambios en el API ni en las reglas: los mismos pasos, permisos y cobros. Un toque más para las dos acciones poco frecuentes, a cambio de no equivocarse. Textos nuevos en español, inglés y portugués. Sin probar en teléfono.
