@@ -15,6 +15,9 @@ test('the taxi line board refreshes by itself, can be paused and is served as JS
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Taxis' })).toBeVisible();
+  // A taxi line can publish scheduled interurban routes separately from on-demand rides.
+  await expect(page.getByRole('link', { name: 'Gestionar rutas y horarios' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Confirmar y despachar salidas' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /^Solicitudes \(\d+\)$/ })).toBeVisible();
 
   // The updates can be paused (WCAG 2.2.2) and resumed.

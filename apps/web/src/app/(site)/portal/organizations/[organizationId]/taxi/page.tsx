@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { saveStretchFares, saveTaxiTerminals, setAvailabilityMap } from './actions';
@@ -83,6 +84,36 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
             : 'Los pasajeros piden una moto entre dos paradas de una zona, para ahora o para más tarde. La primera línea que toma la solicitud se queda con el viaje y cobra su tarifa del tramo; el pasajero le paga al conductor.'}
         </p>
       </div>
+
+      {taxiLine ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-5">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Viajes interurbanos programados</CardTitle>
+              <CardDescription>
+                Publica recorridos interurbanos con horarios, tarifas por parada y puestos. Se
+                administran aparte de las solicitudes de taxi bajo demanda.
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {canManage ? (
+                <Button asChild size="sm">
+                  <Link href={`/portal/organizations/${organization.id}/routes`}>
+                    Gestionar rutas y horarios
+                  </Link>
+                </Button>
+              ) : null}
+              {canDispatch ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/portal/organizations/${organization.id}/dispatch`}>
+                    Confirmar y despachar salidas
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {board ? <BoardStats /> : null}
 

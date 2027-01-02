@@ -15,6 +15,8 @@ const KEEP_MS = 3 * 24 * 3600_000;
 const cache = new Map<string, OfflineTickets>();
 const listeners = new Map<string, Set<() => void>>();
 const syncing = new Map<string, Promise<void>>();
+// Invalidates in-flight syncs when the user signs out and local passenger data is erased.
+let offlineGeneration = 0;
 
 const fileOf = (organizationId: string) =>
   new File(Paths.document, `offline-tickets-${organizationId}.json`);
@@ -79,18 +81,27 @@ export function syncOffline(api: ApiClient, organizationId: string): Promise<voi
   const running = syncing.get(organizationId);
   if (running) return running;
   const base = `/organizations/${encodeURIComponent(organizationId)}/tickets`;
-  const work = (async () => {
+  const generation = offlineGeneration;
+  let work: Promise<void>;
+  work = (async () => {
     const pending = read(organizationId).pending.slice(0, 500);
     if (pending.length) {
       const outcomes = await api.request<OfflineBoardingOutcome[]>(`${base}/offline-boardings`, {
         method: 'POST',
         body: { boardings: pending, deviceId: await deviceId(), deviceLabel: deviceLabel() },
       });
+      // A sign-out may have cleared this cache while the request was in flight.
+      if (generation !== offlineGeneration) return;
       updateOffline(organizationId, (saved) => withoutSent(saved, outcomes));
     }
     const list = await api.request<OfflineTicketList>(`${base}/offline`);
+    // Never recreate files containing passenger data after sign-out.
+    if (generation !== offlineGeneration) return;
     updateOffline(organizationId, (saved) => withList(saved, list));
-  })().finally(() => syncing.delete(organizationId));
+  })().finally(() => {
+    // An old request must not remove a newer sync started after sign-out.
+    if (syncing.get(organizationId) === work) syncing.delete(organizationId);
+  });
   syncing.set(organizationId, work);
   return work;
 }
@@ -158,6 +169,9 @@ export function offlinePendingCount(): number {
 
 /** Deletes every line's saved tickets (PINs and passengers' names): on signing out. */
 export function clearAllOffline(): void {
+  // In-flight requests may still resolve after logout; invalidate them before deleting files.
+  offlineGeneration += 1;
+  syncing.clear();
   cache.clear();
   for (const file of savedFiles()) {
     try {

@@ -7,7 +7,7 @@ import {
   type TicketValidation,
   type ValidateTicketRequest,
 } from '@vtp/shared-types';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { noSignal, withTimeout } from './no-signal';
 import { updateOffline, useOfflineSync, useOfflineTickets } from './offline-store';
 import {
@@ -48,6 +48,8 @@ export function useTicketCheck(organizationId: string) {
   const [result, setResult] = useState<TicketValidation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // State updates are asynchronous: guard every entry point, including rapid manual button taps.
+  const validating = useRef(false);
   const [offline, setOffline] = useState(false);
   const saved = useOfflineTickets(organizationId);
   useOfflineSync(api, organizationId);
@@ -70,6 +72,8 @@ export function useTicketCheck(organizationId: string) {
   };
 
   const validate = async (body: ValidateTicketRequest) => {
+    if (validating.current) return;
+    validating.current = true;
     setBusy(true);
     setError(null);
     setOffline(false);
@@ -100,6 +104,7 @@ export function useTicketCheck(organizationId: string) {
         );
       }
     } finally {
+      validating.current = false;
       setBusy(false);
     }
   };

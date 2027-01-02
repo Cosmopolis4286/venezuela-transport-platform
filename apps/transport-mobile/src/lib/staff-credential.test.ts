@@ -38,4 +38,9 @@ describe('staff credential helpers', () => {
     expect(vehicleVerdict('documents_expired').tone).toBe('error');
     expect(vehicleVerdict('revoked').tone).toBe('error');
   });
+
+  it('speaks the language asked for', () => {
+    expect(staffVerdict('valid', 'en').title).toBe('Credential valid');
+    expect(vehicleVerdict('revoked', 'pt-BR').title).toBe('Adesivo anulado');
+  });
 });

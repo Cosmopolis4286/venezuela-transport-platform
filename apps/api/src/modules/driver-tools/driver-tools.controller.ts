@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Put,
   Query,
@@ -30,6 +31,7 @@ import {
   MaintenanceDoneDto,
   ProfitQueryDto,
   SetOdometerDto,
+  UpdateMaintenanceDto,
 } from './driver-tools.dto.js';
 import { DriverToolsService } from './driver-tools.service.js';
 
@@ -108,6 +110,15 @@ export class DriverToolsController {
     @Body() body: CreateMaintenanceDto,
   ): Promise<MaintenanceItem> {
     return this.tools.addMaintenance(auth.user.id, body);
+  }
+
+  @Patch('maintenance/:itemId')
+  updateMaintenance(
+    @CurrentAuth() auth: Authenticated,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Body() body: UpdateMaintenanceDto,
+  ): Promise<MaintenanceItem> {
+    return this.tools.updateMaintenance(auth.user.id, itemId, body);
   }
 
   @Post('maintenance/:itemId/done')

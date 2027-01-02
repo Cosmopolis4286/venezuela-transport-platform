@@ -28,11 +28,12 @@ import {
   useApi,
   useAuth,
   useToast,
+  useColors,
   userMessage,
 } from '@vtp/mobile-core';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, RefreshControl } from 'react-native';
+import { Alert, RefreshControl, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { SavedAt } from '@/lib/saved-at';
 import { useShowMore } from '@/lib/show-more';
@@ -428,6 +429,7 @@ function DepartureCard({
   onChanged: () => void;
 }) {
   const { t, locale, shared } = useT();
+  const colors = useColors();
   const [panel, setPanel] = useState<Panel>(null);
   const [menu, setMenu] = useState(false);
   const state = departureState(departure, locale);
@@ -461,6 +463,30 @@ function DepartureCard({
         {t.operations.sold(departure.soldSeats, departure.capacity)}
         {departure.heldSeats ? t.supervision.held(departure.heldSeats) : ''}
       </Body>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityValue={{
+          min: 0,
+          max: Math.max(1, departure.capacity),
+          now: Math.min(departure.soldSeats, departure.capacity),
+        }}
+        style={{
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: colors.border,
+          overflow: 'hidden',
+        }}
+      >
+        <View
+          style={{
+            width: `${Math.min(100, Math.max(0, (departure.soldSeats / Math.max(1, departure.capacity)) * 100))}%`,
+            height: '100%',
+            borderRadius: 4,
+            backgroundColor: colors.brand,
+          }}
+        />
+      </View>
       <Body muted>
         {departure.vehicle ? departure.vehicle.plate : t.supervision.noVehicle} ·{' '}
         {departure.driver ? driverName(departure.driver, locale) : t.supervision.noDriver}

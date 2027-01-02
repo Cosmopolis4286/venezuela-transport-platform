@@ -1,4 +1,4 @@
-import type { Currency } from './network.js';
+import type { Currency, TransportMode } from './network.js';
 
 /**
  * Tools for drivers (ADR-075): their own expenses, what is left after them, and maintenance
@@ -193,7 +193,20 @@ export interface ProfitSummary {
   expenses: DriverExpense[];
 }
 
-export const MAINTENANCE_KINDS = ['oil', 'tires', 'brakes', 'battery', 'service', 'other'] as const;
+export const MAINTENANCE_KINDS = [
+  'oil',
+  'tires',
+  'brakes',
+  'battery',
+  'service',
+  'other',
+  'filters',
+  'chain',
+  'spark_plug',
+  'propeller',
+  'hull',
+  'safety_gear',
+] as const;
 export type MaintenanceKind = (typeof MAINTENANCE_KINDS)[number];
 export const MAINTENANCE_KIND_LABELS: Record<MaintenanceKind, string> = {
   oil: 'Cambio de aceite',
@@ -202,6 +215,12 @@ export const MAINTENANCE_KIND_LABELS: Record<MaintenanceKind, string> = {
   battery: 'Batería',
   service: 'Revisión general',
   other: 'Otro',
+  filters: 'Filtros',
+  chain: 'Cadena',
+  spark_plug: 'Bujías',
+  propeller: 'Hélice y eje',
+  hull: 'Casco y pintura',
+  safety_gear: 'Chalecos y extintor',
 };
 /** Suggested intervals; the driver can change them. */
 export const MAINTENANCE_DEFAULTS: Record<
@@ -214,7 +233,38 @@ export const MAINTENANCE_DEFAULTS: Record<
   battery: { everyDays: 730, everyKm: null },
   service: { everyDays: 180, everyKm: 10000 },
   other: { everyDays: null, everyKm: null },
+  filters: { everyDays: 365, everyKm: 15000 },
+  chain: { everyDays: 90, everyKm: 3000 },
+  spark_plug: { everyDays: 365, everyKm: 12000 },
+  propeller: { everyDays: 180, everyKm: null },
+  hull: { everyDays: 365, everyKm: null },
+  safety_gear: { everyDays: 180, everyKm: null },
 };
+
+/**
+ * Which reminders the app suggests for each kind of vehicle (ADR-399). `other` is not listed: it
+ * is always offered last, with a name and intervals of the driver's own. A boat has no odometer,
+ * so its reminders count days only.
+ */
+export const MAINTENANCE_KINDS_BY_MODE: Record<TransportMode, readonly MaintenanceKind[]> = {
+  car: ['oil', 'filters', 'tires', 'brakes', 'battery', 'service'],
+  bus: ['oil', 'filters', 'tires', 'brakes', 'battery', 'service'],
+  motorcycle: ['oil', 'chain', 'spark_plug', 'tires', 'brakes', 'battery', 'service'],
+  boat: ['oil', 'propeller', 'hull', 'safety_gear', 'battery', 'service'],
+};
+
+/** Whether the vehicle has an odometer the driver can read (boats do not). */
+export const MODES_WITH_ODOMETER: readonly TransportMode[] = ['car', 'bus', 'motorcycle'];
+
+/** The interval a reminder of `kind` starts with on a `mode` vehicle: days only on a boat. */
+export function suggestedInterval(
+  kind: MaintenanceKind,
+  mode: TransportMode,
+): { everyDays: number | null; everyKm: number | null } {
+  const { everyDays, everyKm } = MAINTENANCE_DEFAULTS[kind];
+  if (!MODES_WITH_ODOMETER.includes(mode)) return { everyDays: everyDays ?? 180, everyKm: null };
+  return { everyDays, everyKm };
+}
 
 /** A reminder goes out this many days (or kilometres) before it is due. */
 export const MAINTENANCE_NOTICE_DAYS = 7;
@@ -253,6 +303,15 @@ export interface CreateMaintenanceRequest {
   everyKm?: number;
   lastDoneOn?: string;
   lastDoneKm?: number;
+}
+
+/**
+ * `PATCH /me/maintenance/:id`: change how often a reminder comes. A field left out stays; `null`
+ * clears that interval. At least one of the two must remain.
+ */
+export interface UpdateMaintenanceRequest {
+  everyDays?: number | null;
+  everyKm?: number | null;
 }
 
 /** `POST /me/maintenance/:id/done`: done today unless told otherwise. */

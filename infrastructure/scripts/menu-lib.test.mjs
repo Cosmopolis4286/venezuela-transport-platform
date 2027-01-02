@@ -12,6 +12,7 @@ import {
   shQuote,
   tail,
 } from './menu-lib.mjs';
+import { apiHealthUrl, waitForApi } from './wait-for-api-lib.mjs';
 
 test('nodeFits: only 24.15 or newer inside major 24', () => {
   assert.equal(nodeFits('v24.15.0'), true);
@@ -131,10 +132,60 @@ test('phoneReachable: only known blockers count, and an unknown state is not gue
   assert.equal(phoneReachable({ missing: [], blocking: [], publicNetwork: true }), false);
 });
 
-test('tunnelFailedToStart: an early failure is a failed tunnel, a late one or Ctrl+C is not', async () => {
-  const { tunnelFailedToStart } = await import('./menu-lib.mjs');
-  assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 5_000 }), true);
-  assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 600_000 }), false);
-  assert.equal(tunnelFailedToStart({ code: 0, signal: null, elapsedMs: 5_000 }), false);
-  assert.equal(tunnelFailedToStart({ code: null, signal: 'SIGINT', elapsedMs: 5_000 }), false);
+// prettier-ignore
+test(
+  'tunnelFailedToStart: an early failure is a failed tunnel, a late one or Ctrl+C is not',
+  async () => {
+    const { tunnelFailedToStart } = await import('./menu-lib.mjs');
+    assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 5_000 }), true);
+    assert.equal(tunnelFailedToStart({ code: 1, signal: null, elapsedMs: 600_000 }), false);
+    assert.equal(tunnelFailedToStart({ code: 0, signal: null, elapsedMs: 5_000 }), false);
+    assert.equal(tunnelFailedToStart({ code: null, signal: 'SIGINT', elapsedMs: 5_000 }), false);
+  },
+);
+
+// prettier-ignore
+test('apiHealthUrl: removes trailing slashes and prefers IPv4 for localhost', () => {
+  assert.equal(
+    apiHealthUrl('http://127.0.0.1:4000/api/v1/'),
+    'http://127.0.0.1:4000/api/v1/health',
+  );
+  assert.equal(
+    apiHealthUrl('http://localhost:4000/api/v1'),
+    'http://127.0.0.1:4000/api/v1/health',
+  );
+});
+
+// prettier-ignore
+test('waitForApi: resolves when the API is healthy and retries temporary failures', async () => {
+  let attempts = 0;
+  await waitForApi({
+    url: 'http://127.0.0.1:4000/api/v1/health',
+    fetchImpl: async () => {
+      attempts += 1;
+      return { ok: attempts > 1, status: attempts > 1 ? 200 : 503 };
+    },
+    sleepImpl: async () => {},
+  });
+  assert.equal(attempts, 2);
+});
+
+// prettier-ignore
+test('waitForApi: reports the last connection failure on timeout', async () => {
+  let clock = 0;
+  await assert.rejects(
+    waitForApi({
+      url: 'http://127.0.0.1:4000/api/v1/health',
+      timeoutMs: 10,
+      intervalMs: 5,
+      fetchImpl: async () => {
+        throw new Error('ECONNREFUSED');
+      },
+      sleepImpl: async (ms) => {
+        clock += ms;
+      },
+      now: () => clock,
+    }),
+    /ECONNREFUSED/,
+  );
 });

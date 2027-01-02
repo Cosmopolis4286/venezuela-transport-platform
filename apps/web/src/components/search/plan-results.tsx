@@ -23,6 +23,7 @@ import { SearchForm } from '@/components/search/search-form';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { MESSAGES } from '@/i18n/messages';
+import { canBookPlanDeparture } from '@/lib/plan-booking';
 import { searchPlans } from '@/lib/server/network';
 
 const param = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
@@ -38,9 +39,12 @@ const ridesParam = (value: string): PlanRideFilter =>
 export async function PlanResults({
   searchParams,
   locale,
+  portal = false,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
   locale: Locale;
+  /** Keep planning and the next booking step inside the signed-in portal. */
+  portal?: boolean;
 }) {
   const params = await searchParams;
   const t = MESSAGES[locale];
@@ -51,7 +55,8 @@ export async function PlanResults({
   const rides = ridesParam(param(params.rides));
   const complete = from && to && date && from !== to;
   const plans = complete ? sortPlans(await searchPlans(from, to, date, rides), sort) : [];
-  const base = `/${localeSegment(locale)}/buscar/plan`;
+  const base = portal ? '/portal/search/plan' : `/${localeSegment(locale)}/buscar/plan`;
+  const searchBase = portal ? '/portal/search' : `/${localeSegment(locale)}/buscar`;
   const href = (changes: { sort?: PlanSort; rides?: PlanRideFilter }) => {
     const next = { sort, rides, ...changes };
     const query = new URLSearchParams({ from, to, date });
@@ -73,18 +78,28 @@ export async function PlanResults({
   };
   return (
     <>
-      <section className="bg-navy py-8">
-        <div className="container">
-          <SearchForm
-            from={from}
-            to={to}
-            date={date || undefined}
-            locale={locale}
-            action={`/${localeSegment(locale)}/buscar`}
-          />
-        </div>
-      </section>
-      <div className="container flex flex-col gap-6 py-8">
+      {portal ? (
+        <SearchForm
+          from={from}
+          to={to}
+          date={date || undefined}
+          locale={locale}
+          action={searchBase}
+        />
+      ) : (
+        <section className="bg-navy py-8">
+          <div className="container">
+            <SearchForm
+              from={from}
+              to={to}
+              date={date || undefined}
+              locale={locale}
+              action={searchBase}
+            />
+          </div>
+        </section>
+      )}
+      <div className={portal ? 'flex flex-col gap-6' : 'container flex flex-col gap-6 py-8'}>
         {!complete ? (
           <Alert>{t.results.choose}</Alert>
         ) : (
@@ -96,7 +111,7 @@ export async function PlanResults({
               <p className="text-sm text-muted-foreground">
                 {longDate(date, locale)} · {t.plan.intro} ·{' '}
                 <Link
-                  href={`/${localeSegment(locale)}/buscar?${new URLSearchParams({ from, to, date })}`}
+                  href={`${searchBase}?${new URLSearchParams({ from, to, date })}`}
                   className="font-medium text-primary underline-offset-2 hover:underline"
                 >
                   {t.plan.back}
@@ -125,7 +140,7 @@ export async function PlanResults({
             ) : (
               <ul className="flex flex-col gap-4">
                 {plans.map((plan) => (
-                  <PlanCard key={plan.id} plan={plan} locale={locale} />
+                  <PlanCard key={plan.id} plan={plan} locale={locale} portal={portal} />
                 ))}
               </ul>
             )}
@@ -136,8 +151,9 @@ export async function PlanResults({
   );
 }
 
-function PlanCard({ plan, locale }: { plan: TripPlan; locale: Locale }) {
+function PlanCard({ plan, locale, portal }: { plan: TripPlan; locale: Locale; portal: boolean }) {
   const t = MESSAGES[locale];
+  const bookingBase = portal ? '/portal/search/book' : `/${localeSegment(locale)}/reservar`;
   const badges: Record<PlanBadge, string> = {
     fastest: t.plan.badgeFastest,
     cheapest: t.plan.badgeCheapest,
@@ -174,7 +190,13 @@ function PlanCard({ plan, locale }: { plan: TripPlan; locale: Locale }) {
       <ol className="flex flex-col gap-2">
         {plan.legs.map((leg, index) =>
           leg.kind === 'ride' ? (
-            <RideLeg key={`ride-${index}`} leg={leg} locale={locale} afterBus={index > 0} />
+            <RideLeg
+              key={`ride-${index}`}
+              leg={leg}
+              locale={locale}
+              afterBus={index > 0}
+              portal={portal}
+            />
           ) : (
             <li
               key={`${leg.departure.scheduleId}:${leg.departure.serviceDate}`}
@@ -198,14 +220,32 @@ function PlanCard({ plan, locale }: { plan: TripPlan; locale: Locale }) {
               </p>
               <p className="text-xs text-muted-foreground">
                 {leg.departure.fare
-                  ? `${formatMoney(leg.departure.fare.amount, leg.departure.fare.currency, locale)} · `
+                  ? `${formatMoney(
+                      leg.departure.fare.amount,
+                      leg.departure.fare.currency,
+                      locale,
+                    )} · `
                   : ''}
                 {t.plan.seats(leg.departure.seatsAvailable)}
               </p>
-              {leg.departure.serviceNotice ||
-              leg.departure.operationalStatus !== 'confirmed' ? null : (
+              <p
+                className={
+                  canBookPlanDeparture(leg.departure)
+                    ? 'text-xs text-green-700 dark:text-green-400'
+                    : 'text-xs text-amber-700 dark:text-amber-400'
+                }
+              >
+                {leg.departure.serviceNotice
+                  ? `Sin servicio: ${leg.departure.serviceNotice.reason}`
+                  : leg.departure.operationalStatus === 'confirmed'
+                    ? 'Salida confirmada'
+                    : leg.departure.operationalStatus === 'vehicle_unavailable'
+                      ? 'Unidad no disponible'
+                      : 'Pendiente de confirmación'}
+              </p>
+              {!canBookPlanDeparture(leg.departure) ? null : (
                 <Link
-                  href={`/${localeSegment(locale)}/reservar?${new URLSearchParams({
+                  href={`${bookingBase}?${new URLSearchParams({
                     scheduleId: leg.departure.scheduleId,
                     date: leg.departure.serviceDate,
                     from: leg.departure.from.id,
@@ -229,17 +269,24 @@ function RideLeg({
   leg,
   locale,
   afterBus,
+  portal,
 }: {
   leg: PlanRideLeg;
   locale: Locale;
   afterBus: boolean;
+  portal: boolean;
 }) {
   const t = MESSAGES[locale];
+  const taxiBase = portal ? '/portal/taxi' : `/${localeSegment(locale)}/taxi/pedir`;
   const vehicle = sharedMessages(locale).transportMode[leg.mode];
   const fare =
     leg.minFare === leg.maxFare
       ? formatMoney(leg.minFare, leg.currency, locale)
-      : `${formatMoney(leg.minFare, leg.currency, locale)} – ${formatMoney(leg.maxFare, leg.currency, locale)}`;
+      : `${formatMoney(leg.minFare, leg.currency, locale)} – ${formatMoney(
+          leg.maxFare,
+          leg.currency,
+          locale,
+        )}`;
   return (
     <li className="flex flex-col gap-1 rounded-lg bg-muted/40 p-3">
       <p className="text-sm font-medium">{t.plan.rideLeg(vehicle, leg.from.name, leg.to.name)}</p>
@@ -249,8 +296,8 @@ function RideLeg({
       </p>
       {leg.zoneId ? (
         <Link
-          href={`/${localeSegment(locale)}/taxi/pedir?${new URLSearchParams({
-            zona: leg.zoneId,
+          href={`${taxiBase}?${new URLSearchParams({
+            ...(portal ? { tipo: 'tramo', zona: leg.zoneId } : { zona: leg.zoneId }),
             desde: leg.from.id,
             hasta: leg.to.id,
           })}`}

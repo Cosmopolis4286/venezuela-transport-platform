@@ -10,13 +10,10 @@ import {
   useAuth,
   userMessage,
 } from '@vtp/mobile-core';
-import {
-  formatPaymentAmount,
-  TRIP_CLOSURE_DISCREPANCY_LABELS,
-  type TripClosure,
-} from '@vtp/shared-types';
+import { formatPaymentAmount, type TripClosure } from '@vtp/shared-types';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { declaredCash } from './trip-closing';
 
 /**
@@ -31,6 +28,7 @@ export function TripClosingCard({
   tripId: string;
 }) {
   const { api } = useAuth();
+  const { t, locale } = useT();
   const [typed, setTyped] = useState({ USD: '', VES: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +37,7 @@ export function TripClosingCard({
   const close = async () => {
     const declared = declaredCash(typed);
     if (!declared) {
-      setError('Escribe solo números, con hasta 2 decimales.');
+      setError(t.driverCards.closingOnlyNumbers);
       return;
     }
     setBusy(true);
@@ -60,28 +58,32 @@ export function TripClosingCard({
 
   return (
     <Card>
-      <Subheading>Cierre de caja</Subheading>
+      <Subheading>{t.driverCards.closingTitle}</Subheading>
       {closure ? (
         <>
           <Badge
             label={
-              closure.status === 'balanced' ? 'Cuadra' : 'Hay diferencias: la línea las revisará'
+              closure.status === 'balanced' ? t.driverCards.balanced : t.driverCards.differences
             }
             tone={closure.status === 'balanced' ? 'success' : 'warning'}
           />
           <Body muted>
-            Pasajeros: {closure.manifest.boarded} abordaron de {closure.manifest.passengers}.
+            {t.driverCards.boardedOf(closure.manifest.boarded, closure.manifest.passengers)}
           </Body>
           {closure.expectedCash.map((c) => (
             <Row key={c.currency}>
-              <Body>Esperado: {formatPaymentAmount(c.amount, c.currency)}</Body>
+              <Body>
+                {t.driverCards.expected(formatPaymentAmount(c.amount, c.currency, locale))}
+              </Body>
             </Row>
           ))}
           {closure.discrepancies.map((d) => (
             <View key={`${d.kind}-${d.currency ?? ''}`}>
               <Banner tone="warning">
-                {TRIP_CLOSURE_DISCREPANCY_LABELS[d.kind]}
-                {d.amount && d.currency ? `: ${formatPaymentAmount(d.amount, d.currency)}` : ''}
+                {t.driverCards.discrepancy[d.kind]}
+                {d.amount && d.currency
+                  ? `: ${formatPaymentAmount(d.amount, d.currency, locale)}`
+                  : ''}
                 {d.count ? `: ${d.count}` : ''}
               </Banner>
             </View>
@@ -89,25 +91,23 @@ export function TripClosingCard({
         </>
       ) : (
         <>
-          <Body muted>
-            Cuando termines, di cuánto efectivo tienes de este viaje. Solo se cierra una vez.
-          </Body>
+          <Body muted>{t.driverCards.closingHint}</Body>
           <Field
-            label="Efectivo en dólares (US$)"
+            label={t.driverCards.cashUsd}
             value={typed.USD}
-            onChangeText={(USD) => setTyped((t) => ({ ...t, USD }))}
+            onChangeText={(USD) => setTyped((now) => ({ ...now, USD }))}
             keyboardType="decimal-pad"
             placeholder="0"
           />
           <Field
-            label="Efectivo en bolívares (Bs.)"
+            label={t.driverCards.cashVes}
             value={typed.VES}
-            onChangeText={(VES) => setTyped((t) => ({ ...t, VES }))}
+            onChangeText={(VES) => setTyped((now) => ({ ...now, VES }))}
             keyboardType="decimal-pad"
             placeholder="0"
           />
           {error ? <Banner tone="error">{error}</Banner> : null}
-          <Button title="Cerrar viaje" loading={busy} onPress={() => void close()} />
+          <Button title={t.driverCards.closeTrip} loading={busy} onPress={() => void close()} />
         </>
       )}
     </Card>

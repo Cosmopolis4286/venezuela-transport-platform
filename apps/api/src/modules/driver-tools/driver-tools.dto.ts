@@ -19,6 +19,7 @@ import {
   type OwnRideMethod,
   type OwnRideMode,
   type SetOdometerRequest,
+  type UpdateMaintenanceRequest,
 } from '@vtp/shared-types';
 import {
   IsBoolean,
@@ -31,6 +32,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
@@ -126,6 +128,24 @@ export class CreateMaintenanceDto implements CreateMaintenanceRequest {
   @Min(0)
   @Max(MAX_ODOMETER_KM)
   lastDoneKm?: number;
+}
+
+export class UpdateMaintenanceDto implements UpdateMaintenanceRequest {
+  @ApiPropertyOptional({ minimum: 1, maximum: 3650, nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  everyDays?: number | null;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: MAX_ODOMETER_KM, nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ODOMETER_KM)
+  everyKm?: number | null;
 }
 
 export class MaintenanceDoneDto implements MaintenanceDoneRequest {

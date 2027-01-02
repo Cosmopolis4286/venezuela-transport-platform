@@ -247,16 +247,18 @@ export default function TripScreen() {
 
   return (
     <Screen>
-      <PageTitle
-        title={`${localTime(data.departsAt)} → ${localTime(data.arrivesAt)}${extraDays ? t.dayOffset(extraDays) : ''}`}
-        subtitle={`${data.operator.tradeName ?? data.operator.legalName} · ${shared.serviceClass[data.serviceClass]} · ${longDate(data.departsAt, locale)}`}
-      />
-      <Body muted>
-        {data.from.name} → {data.to.name}
-      </Body>
-      {data.amenities.length ? (
-        <Body muted>{data.amenities.map((a) => shared.vehicleAmenity[a]).join(' · ')}</Body>
-      ) : null}
+      <Card>
+        <PageTitle
+          title={`${localTime(data.departsAt)} → ${localTime(data.arrivesAt)}${extraDays ? t.dayOffset(extraDays) : ''}`}
+          subtitle={`${data.operator.tradeName ?? data.operator.legalName} · ${shared.serviceClass[data.serviceClass]} · ${longDate(data.departsAt, locale)}`}
+        />
+        <Body muted>
+          {data.from.name} → {data.to.name}
+        </Body>
+        {data.amenities.length ? (
+          <Body muted>{data.amenities.map((a) => shared.vehicleAmenity[a]).join(' · ')}</Body>
+        ) : null}
+      </Card>
       {data.serviceNotice ? (
         <Banner tone="warning">{t.trip.noService(data.serviceNotice.reason)}</Banner>
       ) : !data.bookable ? (
@@ -309,32 +311,38 @@ export default function TripScreen() {
             selected={chosen}
             onToggle={toggle}
           />
-          {chosen.length ? <Body muted>{t.trip.seatsHeld(SEAT_PICK_MINUTES)}</Body> : null}
-          {chosen.length ? (
-            <PriceBreakdown
-              label={t.seats(chosen.length)}
-              fares={(Number(data.fare!.amount) * chosen.length).toFixed(2)}
-              rate={data.serviceFeeRate}
-              currency={data.fare!.currency}
-            />
-          ) : null}
-          {state.status === 'signedIn' ? (
-            <Button
-              title={t.trip.continue}
-              disabled={!chosen.length}
-              onPress={() => {
+          <Card>
+            <Subheading>{t.trip.chooseSeats}</Subheading>
+            {chosen.length ? (
+              <>
+                <Body muted>{t.trip.seatsHeld(SEAT_PICK_MINUTES)}</Body>
+                <PriceBreakdown
+                  label={t.seats(chosen.length)}
+                  fares={(Number(data.fare!.amount) * chosen.length).toFixed(2)}
+                  rate={data.serviceFeeRate}
+                  currency={data.fare!.currency}
+                />
+              </>
+            ) : (
+              <Body muted>{t.trip.chooseSeats}</Body>
+            )}
+            {state.status === 'signedIn' ? (
+              <Button
+                title={t.trip.continue}
+                size="large"
+                disabled={!chosen.length}
+                onPress={() => {
+                  draft.start(data, chosen);
+                  router.push('/passengers');
+                }}
+              />
+            ) : chosen.length ? (
+              startWithout(() => {
                 draft.start(data, chosen);
                 router.push('/passengers');
-              }}
-            />
-          ) : chosen.length ? (
-            startWithout(() => {
-              draft.start(data, chosen);
-              router.push('/passengers');
-            })
-          ) : (
-            <Body muted>{t.trip.chooseSeats}</Body>
-          )}
+              })
+            ) : null}
+          </Card>
         </>
       )}
     </Screen>

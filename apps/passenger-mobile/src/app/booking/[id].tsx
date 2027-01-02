@@ -287,7 +287,9 @@ export default function BookingScreen() {
         <LiveCar booking={data} liveTick={liveTick} streaming={streaming} />
       ) : null}
       {status === 'confirmed' && !operatorCancelled ? <OnwardRide stop={data.to} /> : null}
-      {status === 'confirmed' && !operatorCancelled ? <ShareTickets booking={data} /> : null}
+      {status === 'confirmed' && !operatorCancelled && !data.trip.destinationArrivedAt ? (
+        <ShareTickets booking={data} />
+      ) : null}
       <SectionLabel>{t.booking.more}</SectionLabel>
       <ProblemReport booking={data} />
       <LineReviewCard
