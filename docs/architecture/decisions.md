@@ -5096,10 +5096,18 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Cambiar de proveedor de mapas o de clave de captcha es cambiar una variable y volver a publicar la imagen, sin código. Una clave de proveedor de mapas va en la URL y es visible en el navegador: usar una limitada por dominio. Los enlaces «Ver en OpenStreetMap» y el mapa incrustado de taxis siguen apuntando a openstreetmap.org (son enlaces o páginas de ellos, no teselas).
 
-## ADR-407 — App de pasajeros: inicio más simple, boleto primero y calificación a la vista
+## ADR-408 — App de pasajeros: inicio más simple, boleto primero y calificación a la vista
 
 **Contexto.** La revisión de la app de pasajeros encontró tres fricciones: el inicio mostraba hasta siete atajos, el QR del boleto quedaba debajo de banners, recibo y política, y la calificación de la línea estaba al final de la reserva, dentro de «Más», donde casi nadie la ve.
 
 **Decisión.** (1) Atajos visibles: estado de las vías y ayuda, más las novedades (boletos guardados sin sesión, lista de espera); «Consultar una reserva» e «Invitar amigos» pasan a «Más opciones». (2) En una reserva pagada y no cancelada por la empresa, el boleto va justo bajo el encabezado. (3) Si la API dice que el viaje se puede calificar (`review.canReview`), la tarjeta sube arriba del boleto; si no, queda en «Más» como antes. Solo cambia el orden y la visibilidad: no hay rutas, tablas ni permisos nuevos.
 
 **Consecuencias.** El texto nuevo está en los tres idiomas. No se probó en un teléfono real; requiere reconstruir la app con EAS para verse.
+
+## ADR-407 — App de pasajeros: últimos textos sueltos y avisos de permisos en inglés y portugués
+
+**Contexto.** La app de pasajeros ya tenía diccionario para todas sus pantallas; una revisión de textos fijos encontró solo los avisos de estado de una salida (unidad no disponible, pendiente de confirmación del transportista y el estado de cada tramo de un viaje combinado), que seguían en español. Además los avisos de permisos de iOS (Face ID, ubicación, fotos) de las dos apps estaban solo en español.
+
+**Decisión.** Los avisos de `results` pasan al diccionario (es, en, pt-BR). Los textos de permisos de iOS se traducen con `locales` de Expo (`apps/passenger-mobile/locales` y `apps/transport-mobile/locales`, en y pt-BR; el español queda en `app.json` como base). No cambia el API.
+
+**Consecuencias.** Sin probar en un teléfono real: los textos de permisos solo se ven en una compilación nativa, no en Expo Go. Traducciones en/pt-BR sin revisión de hablantes nativos.

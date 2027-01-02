@@ -198,6 +198,11 @@ const es = {
     none: 'No encontramos terminales ni paradas con ese nombre.',
   },
   results: {
+    unitUnavailable: 'La unidad asignada no está disponible. Esta salida no acepta reservas.',
+    pendingCarrier: 'Pendiente de confirmación del transportista.',
+    legConfirmed: 'Salida confirmada',
+    legUnavailable: 'Unidad no disponible',
+    legPending: 'Pendiente de confirmación',
     filters: 'Filtrar y ordenar',
     timeOfDay: 'Horario de salida',
     showMap: 'Ver el trayecto en el mapa',
@@ -1131,6 +1136,12 @@ const en: Messages = {
     none: 'We could not find terminals or stops with that name.',
   },
   results: {
+    unitUnavailable:
+      'The assigned vehicle is not available. This departure does not accept bookings.',
+    pendingCarrier: 'Waiting for the carrier to confirm.',
+    legConfirmed: 'Departure confirmed',
+    legUnavailable: 'Vehicle not available',
+    legPending: 'Waiting for confirmation',
     filters: 'Filter and sort',
     timeOfDay: 'Departure time',
     showMap: 'See the trip on the map',
@@ -2039,6 +2050,11 @@ const ptBR: Messages = {
     none: 'Não encontramos terminais nem paradas com esse nome.',
   },
   results: {
+    unitUnavailable: 'O veículo designado não está disponível. Esta saída não aceita reservas.',
+    pendingCarrier: 'Aguardando a confirmação da transportadora.',
+    legConfirmed: 'Saída confirmada',
+    legUnavailable: 'Veículo indisponível',
+    legPending: 'Aguardando confirmação',
     filters: 'Filtrar e ordenar',
     timeOfDay: 'Horário de saída',
     showMap: 'Ver o trajeto no mapa',
