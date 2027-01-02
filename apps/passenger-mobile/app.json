@@ -8,6 +8,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "platforms": ["ios", "android", "web"],
+    "locales": {
+      "en": "./locales/en.json",
+      "pt-BR": "./locales/pt-BR.json"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ve.vtp.pasajeros"

@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "The camera is used to read ticket QR codes and to take your driver photo, the one your passengers see.",
+    "NSFaceIDUsageDescription": "Your face is used to unlock the app and protect your passengers’ data.",
+    "NSLocationWhenInUseUsageDescription": "While you are online or on a trip with a live map, your location is used to offer you nearby trips first and to show passengers where you are."
+  }
+}
