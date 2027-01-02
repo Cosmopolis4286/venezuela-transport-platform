@@ -5121,3 +5121,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** No se cachea el HTML. Sí se corrige lo que costaba de verdad: Next.js sirve `public/` con `max-age=0`, así que cada visita revalidaba los 1,2 MB de fotos propias (ADR-405). Ahora `/fotos/*` lleva `public, max-age=86400, stale-while-revalidate=604800` (un día; una semana más mostrando la anterior mientras se baja la nueva). Una foto cambiada se sube con otro nombre o espera ese día.
 
 **Consecuencias.** Si algún día hay tráfico que lo pida, el camino es separar la parte personal (menú, sesión) en un hueco dinámico y cachear el resto por idioma y ruta con una CDN; hoy no hace falta. La medición fue local y sin carga: no sustituye una prueba con tráfico real.
+
+## ADR-410 — App de transportistas: inicio más corto, lo urgente y el próximo viaje primero
+
+**Contexto.** En la revisión de la app (pantallas leídas, no vistas en un teléfono) el inicio apilaba unas nueve tarjetas: la foto de perfil iba antes que el próximo viaje, las organizaciones repetían las herramientas de «Trabajo», y el aviso de documentos vencidos —que detiene los viajes— quedaba al final.
+
+**Decisión.** Orden nuevo: avisos de conexión y envíos pendientes, **documentos vencidos o por vencer** (tarjeta propia con acceso a la solicitud), invitaciones, **próximo viaje** (botón grande) y **otros viajes** en una sección plegable (abierta si son dos o menos), **«Trabajas con»** (una sola tarjeta con las empresas y un botón a Trabajo), recordatorio de foto solo mientras no hay foto de perfil, **«Mi actividad»** plegable (resumen, nivel y adelantos; no se cargan hasta abrirla) y, al final, «Conduce con VTP». La foto de perfil pasa a **Más**, que es donde se cambia. Lógica de orden en `lib/home-layout.ts` (con pruebas) y `CollapsibleSection` reutilizable. Textos en es, en y pt-BR.
+
+**Consecuencias.** Quien no conduce sigue viendo nivel y adelanto sin plegar. Falta verlo en teléfonos reales y medir si conviene también una barra de «viaje en curso» visible desde cualquier pantalla (siguiente paso de la revisión).
