@@ -14,12 +14,13 @@ import {
   useBarVisible,
   useInbox,
 } from '@vtp/mobile-core';
-import type { OrganizationMembershipSummary } from '@vtp/shared-types';
+import type { DriverTrip, OrganizationMembershipSummary } from '@vtp/shared-types';
 import { View } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppLockGate } from '@/components/app-lock-gate';
+import { TripInCourseBar } from '@/components/trip-in-course-bar';
 import { api } from '@/lib/api';
 import { useT } from '@/i18n/use-t';
 import { hasWork, transportTabs } from '@/lib/bar-tabs';
@@ -27,6 +28,7 @@ import { openNotice } from '@/lib/open-notice';
 import { clearLocalData } from '@/lib/local-data';
 import { useOutbox, useSendPending } from '@/lib/outbox-store';
 import { responseCache } from '@/lib/response-cache';
+import { showsTripBar, tripInCourse } from '@/lib/trip-in-course';
 
 function RootNavigator() {
   const { t } = useT();
@@ -64,6 +66,15 @@ function RootNavigator() {
   const memberships = useApi<OrganizationMembershipSummary[]>(
     signedIn ? '/me/organizations' : null,
   );
+  // The trip the driver is making, one tap away from any screen. Reloaded as they move around, so
+  // leaving or finishing a trip shows or hides the bar without waiting for a pull to refresh.
+  const drives = memberships.data?.some((m) => m.permissions.includes('trips.drive')) ?? false;
+  const driving = useApi<DriverTrip[]>(signedIn && drives ? '/me/driving' : null);
+  const { reload: reloadDriving } = driving;
+  useEffect(() => {
+    if (signedIn && drives) void reloadDriving();
+  }, [pathname, signedIn, drives, reloadDriving]);
+  const running = tripInCourse(driving.data);
   const { unread } = useInbox('transport');
   const tabs = transportTabs(hasWork(memberships.data), unread, t.tabs);
   const barVisible = useBarVisible(pathname, tabs);
@@ -110,6 +121,17 @@ function RootNavigator() {
           </Stack.Protected>
         </Stack>
       </View>
+      {signedIn && showsTripBar(pathname, running) ? (
+        <TripInCourseBar
+          trip={running!}
+          title={t.tripBar.title}
+          action={t.tripBar.open}
+          flush={barVisible}
+          onPress={() =>
+            router.push({ pathname: '/trip/[tripId]', params: { tripId: running!.id } })
+          }
+        />
+      ) : null}
       <ConnectionBar saves pending={outbox.pending.length} flush={barVisible} />
       {signedIn ? (
         <BottomBar

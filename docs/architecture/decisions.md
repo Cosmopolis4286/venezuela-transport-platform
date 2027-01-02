@@ -5161,3 +5161,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** La pantalla de liquidaciones se llama igual en el menú y en su título («Liquidaciones»); «Cierres de caja» pasa a «Caja por viaje» y se mueve a **Finanzas**, junto a «Caja por carro y día» (antes «Cierre del día por carro»). Lo que se toca de vez en cuando (Documentos, Identidad comercial, Terminales, Teléfonos de conductores y Tasas de cambio) va en un submenú **Configuración** bajo **Organización**; el número de documentos pendientes se suma en ese submenú. Mismas rutas y permisos; solo cambian nombres y agrupación. Pruebas del menú actualizadas.
 
 **Consecuencias.** Quien ya conocía el menú tiene que encontrar cinco pantallas en «Configuración» y una en «Finanzas»; el buscador Ctrl+K (ADR-410) las encuentra por nombre. Los títulos de las pantallas renombradas y la guía de empresas se actualizaron. Sin probar en el navegador con datos reales.
+
+## ADR-415 — App de transportistas: franja «Viaje en curso» en todas las pantallas
+
+**Contexto.** Revisión de la app (pantallas leídas, no vistas en teléfono): quien sale de un viaje para ver un cobro, un aviso o el taxi debía volver al inicio y buscar la tarjeta del viaje para retomar paradas, pasajeros o «Llegué».
+
+**Decisión.** Una franja sobre la barra inferior, `TripInCourseBar`, con «Viaje en curso · Origen → Destino» que abre el viaje. Hay viaje en curso si salió (`departedAt`), no ha llegado (`arrivedAt`) y no está cancelado (`lib/trip-in-course.ts`, con pruebas). Se oculta dentro del viaje, en inicio de sesión, registro y escáner (`showsTripBar`). Los datos vienen de `GET /me/driving` en el layout raíz, solo para quien tiene `trips.drive`, y se vuelven a pedir en cada cambio de pantalla para que salir o llegar la muestre u oculte sin recargar a mano. Textos en es, en y pt-BR. Sin cambios en la API.
+
+**Consecuencias.** Una petición extra (ligera) por cambio de pantalla de un conductor, y una doble al abrir la app; sin señal se usa lo guardado. No cubre aún las carreras de taxi en curso (siguiente paso posible). Falta verla en un teléfono: el espacio inferior cuando también hay franja de conexión puede sobrar unos píxeles.
