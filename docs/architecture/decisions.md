@@ -5087,3 +5087,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Las 10 fotos (8 ciudades, taxi y ayuda; la de Mérida sirve también de fondo de la portada) se descargaron una vez a `apps/web/public/fotos/*.jpg` (940×650, ~1,2 MB en total, sin datos de ubicación) y `lib/site-photos.ts` las nombra y apunta a la fuente (id de Pexels; licencia Pexels: uso comercial sin atribución). `city-photos.ts`, la portada y la banda de taxi usan esas rutas. La administración sigue pudiendo reemplazar cada foto con una dirección https propia. Una prueba comprueba que cada foto existe y es un JPEG razonable, que no sobra ninguna y que ningún archivo vuelve a enlazar a Pexels.
 
 **Consecuencias.** El repositorio crece 1,2 MB. Una foto nueva se agrega a `public/fotos` y a `SITE_PHOTOS` (la prueba lo exige). Las teselas de OpenStreetMap siguen siendo de un tercero (I2).
+
+## ADR-406 — App de pasajeros: inicio más simple, boleto primero y calificación a la vista
+
+**Contexto.** La revisión de la app de pasajeros encontró tres fricciones: el inicio mostraba hasta siete atajos, el QR del boleto quedaba debajo de banners, recibo y política, y la calificación de la línea estaba al final de la reserva, dentro de «Más», donde casi nadie la ve.
+
+**Decisión.** (1) Atajos visibles: estado de las vías y ayuda, más las novedades (boletos guardados sin sesión, lista de espera); «Consultar una reserva» e «Invitar amigos» pasan a «Más opciones». (2) En una reserva pagada y no cancelada por la empresa, el boleto va justo bajo el encabezado. (3) Si la API dice que el viaje se puede calificar (`review.canReview`), la tarjeta sube arriba del boleto; si no, queda en «Más» como antes. Solo cambia el orden y la visibilidad: no hay rutas, tablas ni permisos nuevos.
+
+**Consecuencias.** El texto nuevo está en los tres idiomas. No se probó en un teléfono real; requiere reconstruir la app con EAS para verse.
