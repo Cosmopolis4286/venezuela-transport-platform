@@ -5088,7 +5088,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** El repositorio crece 1,2 MB. Una foto nueva se agrega a `public/fotos` y a `SITE_PHOTOS` (la prueba lo exige). Las teselas de OpenStreetMap siguen siendo de un tercero (I2).
 
-## ADR-406 — App de pasajeros: inicio más simple, boleto primero y calificación a la vista
+## ADR-406 — Proveedor de mapas configurable y variables públicas en la imagen web
+
+**Contexto.** Hallazgo I2 de la [auditoría del portal web](../analisis/auditoria-portal-web-2027-01.md): el mapa pedía las teselas a `tile.openstreetmap.org`, cuya política de uso no admite tráfico fuerte, y cambiar de proveedor exigía tocar código. Al revisarlo apareció otro hueco: la imagen de producción solo recibía `NEXT_PUBLIC_API_BASE_URL` al compilar, así que la clave pública del captcha (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) nunca llegaba a la imagen publicada y el captcha no se dibujaba aunque la API lo exigiera.
+
+**Decisión.** `NEXT_PUBLIC_MAP_TILE_URL` (https, con `{z}`, `{x}`, `{y}`; si no cumple, se usa OpenStreetMap) y `NEXT_PUBLIC_MAP_TILE_CREDIT` (nombre del proveedor, escapado, junto al crédito de OpenStreetMap, que siempre se muestra porque los datos lo son). Lógica en `lib/map-tiles.ts`, con pruebas. El Dockerfile de la web y el flujo `publish-images` reciben estas dos y la clave del captcha como argumentos de compilación desde variables de Actions (`VTP_MAP_TILE_URL`, `VTP_MAP_TILE_CREDIT`, `VTP_TURNSTILE_SITE_KEY`): públicas, opcionales y vacías por defecto.
+
+**Consecuencias.** Cambiar de proveedor de mapas o de clave de captcha es cambiar una variable y volver a publicar la imagen, sin código. Una clave de proveedor de mapas va en la URL y es visible en el navegador: usar una limitada por dominio. Los enlaces «Ver en OpenStreetMap» y el mapa incrustado de taxis siguen apuntando a openstreetmap.org (son enlaces o páginas de ellos, no teselas).
+
+## ADR-407 — App de pasajeros: inicio más simple, boleto primero y calificación a la vista
 
 **Contexto.** La revisión de la app de pasajeros encontró tres fricciones: el inicio mostraba hasta siete atajos, el QR del boleto quedaba debajo de banners, recibo y política, y la calificación de la línea estaba al final de la reserva, dentro de «Más», donde casi nadie la ve.
 

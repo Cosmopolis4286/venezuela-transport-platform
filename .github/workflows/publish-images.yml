@@ -65,5 +65,8 @@ jobs:
           file: infrastructure/docker/production/web.Dockerfile
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=https://${{ vars.VTP_API_DOMAIN }}/api/v1
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.VTP_TURNSTILE_SITE_KEY }}
+            NEXT_PUBLIC_MAP_TILE_URL=${{ vars.VTP_MAP_TILE_URL }}
+            NEXT_PUBLIC_MAP_TILE_CREDIT=${{ vars.VTP_MAP_TILE_CREDIT }}
           push: true
           tags: ghcr.io/${{ steps.image.outputs.owner }}/vtp-web:${{ github.event.workflow_run.head_sha }}
