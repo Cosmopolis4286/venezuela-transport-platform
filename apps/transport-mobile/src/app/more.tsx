@@ -51,7 +51,7 @@ export default function More() {
           onPress={() => router.push('/account')}
         />
         <ListItem
-          icon="car-outline"
+          icon="build-outline"
           title={t.more.car}
           subtitle={t.more.carHint}
           onPress={() => router.push('/maintenance')}

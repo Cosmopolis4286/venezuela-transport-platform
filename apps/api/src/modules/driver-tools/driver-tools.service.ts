@@ -25,6 +25,7 @@ import {
   type DriverExpense,
   type ExpenseTrip,
   type MaintenanceDoneRequest,
+  type UpdateMaintenanceRequest,
   type MaintenanceItem,
   type MaintenanceOverview,
   type OwnRide,
@@ -503,6 +504,29 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       })
       .returning();
     return toItem(row!, today, odometerKm);
+  }
+
+  /** Changes how often a reminder comes (the date and kilometres of the last time stay). */
+  async updateMaintenance(
+    userId: string,
+    itemId: string,
+    input: UpdateMaintenanceRequest,
+  ): Promise<MaintenanceItem> {
+    const [current] = await this.database.db
+      .select()
+      .from(maintenanceItems)
+      .where(and(eq(maintenanceItems.id, itemId), eq(maintenanceItems.userId, userId)));
+    if (!current) throw notFound('Reminder');
+    const everyDays = input.everyDays === undefined ? current.everyDays : input.everyDays;
+    const everyKm = input.everyKm === undefined ? current.everyKm : input.everyKm;
+    if (!everyDays && !everyKm) throw invalid('Say every how many days or kilometres');
+    const [row] = await this.database.db
+      .update(maintenanceItems)
+      // A new interval is a new due date: the reminder may go out again.
+      .set({ everyDays, everyKm, noticeKey: null })
+      .where(and(eq(maintenanceItems.id, itemId), eq(maintenanceItems.userId, userId)))
+      .returning();
+    return toItem(row!, todayInVenezuela(), await this.odometer(userId));
   }
 
   async markDone(
