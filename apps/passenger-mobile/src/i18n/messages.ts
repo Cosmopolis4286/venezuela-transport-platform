@@ -138,6 +138,9 @@ const es = {
     nearPrivacy: 'Tu ubicación se usa solo en tu teléfono y no se envía.',
     swap: '⇅ Intercambiar',
     usualTitle: 'Mis rutas de siempre',
+    favoritesTitle: 'Mis rutas favoritas',
+    favoriteAdd: 'Guardar esta ruta como favorita',
+    favoriteRemove: 'Quitar de mis favoritas',
     usualHint: 'Toca una para buscar hoy sin elegir las paradas otra vez.',
     date: 'Fecha',
     today: 'Hoy',
@@ -500,6 +503,12 @@ const es = {
     followOffDone: 'Enlace apagado.',
     followKeep: 'Cancelar',
     shareTickets: 'Compartir boletos',
+    addToCalendar: 'Agregar al calendario',
+    calendarHint:
+      'Abre el calendario de tu teléfono con la salida y avisos un día y dos horas antes; tú lo guardas.',
+    calendarNotes: (code: string, operator: string) =>
+      `Reserva ${code} · ${operator}. Muestra tu boleto en la app al abordar.`,
+    calendarFailed: 'No se pudo abrir el calendario.',
     shareTicketsMessage: (route: string, when: string, code: string, link: string) =>
       `Mi boleto: ${route}, ${when}. Reserva ${code}. Míralo aquí: ${link}`,
     emailTitle: 'Enviar por correo',
@@ -1087,6 +1096,9 @@ const en: Messages = {
     nearPrivacy: 'Your location is used only on your phone and is not sent anywhere.',
     swap: '⇅ Swap',
     usualTitle: 'My usual routes',
+    favoritesTitle: 'My favorite routes',
+    favoriteAdd: 'Save this route as a favorite',
+    favoriteRemove: 'Remove from my favorites',
     usualHint: 'Tap one to search today without picking the stops again.',
     date: 'Date',
     today: 'Today',
@@ -1435,6 +1447,12 @@ const en: Messages = {
     followOffDone: 'Link turned off.',
     followKeep: 'Cancel',
     shareTickets: 'Share tickets',
+    addToCalendar: 'Add to calendar',
+    calendarHint:
+      "Opens your phone's calendar with the departure and reminders a day and two hours before; you save it.",
+    calendarNotes: (code, operator) =>
+      `Booking ${code} · ${operator}. Show your ticket in the app when boarding.`,
+    calendarFailed: 'The calendar could not be opened.',
     shareTicketsMessage: (route, when, code, link) =>
       `My ticket: ${route}, ${when}. Booking ${code}. See it here: ${link}`,
     emailTitle: 'Send by e-mail',
@@ -2010,6 +2028,9 @@ const ptBR: Messages = {
     nearPrivacy: 'Sua localização é usada só no seu celular e não é enviada.',
     swap: '⇅ Inverter',
     usualTitle: 'Minhas rotas de sempre',
+    favoritesTitle: 'Minhas rotas favoritas',
+    favoriteAdd: 'Salvar esta rota como favorita',
+    favoriteRemove: 'Remover das minhas favoritas',
     usualHint: 'Toque em uma para buscar hoje sem escolher as paradas de novo.',
     date: 'Data',
     today: 'Hoje',
@@ -2362,6 +2383,12 @@ const ptBR: Messages = {
     followOffDone: 'Link desligado.',
     followKeep: 'Cancelar',
     shareTickets: 'Compartilhar passagens',
+    addToCalendar: 'Adicionar ao calendário',
+    calendarHint:
+      'Abre o calendário do seu telefone com a saída e lembretes um dia e duas horas antes; você salva.',
+    calendarNotes: (code, operator) =>
+      `Reserva ${code} · ${operator}. Mostre sua passagem no app ao embarcar.`,
+    calendarFailed: 'Não foi possível abrir o calendário.',
     shareTicketsMessage: (route, when, code, link) =>
       `Minha passagem: ${route}, ${when}. Reserva ${code}. Veja aqui: ${link}`,
     emailTitle: 'Enviar por e-mail',

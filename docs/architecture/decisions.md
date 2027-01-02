@@ -5137,3 +5137,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `OrgTodo` («Para hoy»): cuatro contadores con enlace a la pantalla donde se resuelve cada cosa, cada uno según los permisos del rol (`finance.manage`, `bookings.view`) y sin romper el resumen si una consulta falla; «Todo al día» cuando no hay nada. `CommandPalette`: buscador en la barra superior de todo el portal (`DashboardShell`), abre con Ctrl/⌘+K, busca entre las pantallas del menú sin distinguir tildes (`foldText`) y muestra dónde vive cada una. Sin cambios en el API (usa los endpoints que ya leían las pantallas de pagos, incidencias y viajes).
 
 **Consecuencias.** El resumen hace hasta cuatro consultas más por carga; fallan sin avisar (el bloque no aparece) y el resto de la página no depende de ellas. Aún no se buscan reservas, pasajeros ni vehículos desde el buscador: sería un endpoint de búsqueda nuevo. Sin probar en el navegador con datos reales.
+
+## ADR-412 — App de pasajeros: agregar al calendario y rutas favoritas
+
+**Contexto.** La revisión de la app de pasajeros propuso dos mejoras chicas: recordar el viaje en el calendario (menos «no show») y guardar rutas favoritas en vez de solo las recientes.
+
+**Decisión.** (1) `expo-calendar` con `createEventInCalendarAsync` (API `expo-calendar/legacy`): abre el formulario del sistema ya lleno, con alarmas a -24 h y -2 h; no se pide permiso de lectura ni se lee nada. El plugin va con `writeOnlyAccess` y sin recordatorios (iOS necesita la descripción de uso; en Android el plugin declara los permisos del calendario aunque no se pidan). Construcción del evento en `lib/trip-calendar.ts` con prueba. (2) Favoritas: `lib/favorite-routes.ts` (puro, con pruebas) y un almacén en archivo como el de recientes; hasta 6, la más nueva primero, una ruta y su inversa son distintas, las recientes ya estrelladas no se repiten, y se borran al cerrar sesión o cambiar de cuenta junto con las demás cosas locales. Nada de esto toca la API, las tablas ni los permisos del servidor.
+
+**Consecuencias.** Añade un módulo nativo: requiere una compilación nueva con EAS (no basta recargar Expo Go). No se probó en un teléfono real.
