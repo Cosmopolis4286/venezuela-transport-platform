@@ -258,6 +258,7 @@ export function Button({
   disabled = false,
   icon,
   size = 'default',
+  accessibilityLabel,
 }: {
   title: string;
   onPress: () => void;
@@ -268,6 +269,8 @@ export function Button({
   icon?: IconName;
   /** `large` (64 pt) for what a driver taps on the move. */
   size?: 'default' | 'large';
+  /** What a screen reader says when the visible title alone is not enough ("Done: Oil change"). */
+  accessibilityLabel?: string;
 }) {
   const colors = useColors();
   const inactive = disabled || loading;
@@ -288,6 +291,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
