@@ -484,6 +484,16 @@ const es = {
     closeTicket: 'Cerrar',
     confirmedTitle: '¡Pago confirmado!',
     confirmedHint: 'Tu boleto ya está listo. Lo guardamos en tu teléfono para mostrarlo sin señal.',
+    followShare: 'Compartir mi viaje en vivo',
+    followHint:
+      'Un familiar ve por dónde va el carro, la placa y el conductor, sin cuenta. Deja de funcionar cuando el viaje llega.',
+    followMessage: (route: string, when: string, link: string) =>
+      `Sigo mi viaje ${route} (${when}). Míralo en vivo aquí: ${link}`,
+    followOff: 'Apagar el enlace',
+    followOffTitle: '¿Apagar el enlace?',
+    followOffAsk: 'Quien lo tenga dejará de ver el viaje.',
+    followOffDone: 'Enlace apagado.',
+    followKeep: 'Cancelar',
     shareTickets: 'Compartir boletos',
     shareTicketsMessage: (route: string, when: string, code: string, link: string) =>
       `Mi boleto: ${route}, ${when}. Reserva ${code}. Míralo aquí: ${link}`,
@@ -1403,6 +1413,16 @@ const en: Messages = {
     closeTicket: 'Close',
     confirmedTitle: 'Payment confirmed!',
     confirmedHint: 'Your ticket is ready. We saved it on your phone to show without signal.',
+    followShare: 'Share my live trip',
+    followHint:
+      'A relative sees where the car is, the plate and the driver, without an account. It stops working when the trip arrives.',
+    followMessage: (route, when, link) =>
+      `I am on my trip ${route} (${when}). Follow it live here: ${link}`,
+    followOff: 'Turn the link off',
+    followOffTitle: 'Turn the link off?',
+    followOffAsk: 'Whoever has it will stop seeing the trip.',
+    followOffDone: 'Link turned off.',
+    followKeep: 'Cancel',
     shareTickets: 'Share tickets',
     shareTicketsMessage: (route, when, code, link) =>
       `My ticket: ${route}, ${when}. Booking ${code}. See it here: ${link}`,
@@ -2315,6 +2335,16 @@ const ptBR: Messages = {
     closeTicket: 'Fechar',
     confirmedTitle: 'Pagamento confirmado!',
     confirmedHint: 'Sua passagem está pronta. Guardamos no seu celular para mostrar sem sinal.',
+    followShare: 'Compartilhar minha viagem ao vivo',
+    followHint:
+      'Um familiar vê onde está o carro, a placa e o motorista, sem conta. Deixa de funcionar quando a viagem chega.',
+    followMessage: (route, when, link) =>
+      `Estou na minha viagem ${route} (${when}). Acompanhe ao vivo aqui: ${link}`,
+    followOff: 'Desligar o link',
+    followOffTitle: 'Desligar o link?',
+    followOffAsk: 'Quem o tiver deixará de ver a viagem.',
+    followOffDone: 'Link desligado.',
+    followKeep: 'Cancelar',
     shareTickets: 'Compartilhar passagens',
     shareTicketsMessage: (route, when, code, link) =>
       `Minha passagem: ${route}, ${when}. Reserva ${code}. Veja aqui: ${link}`,

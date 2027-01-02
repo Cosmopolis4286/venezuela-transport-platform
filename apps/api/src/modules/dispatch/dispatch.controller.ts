@@ -13,7 +13,9 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  BookingFollowLink,
   BookingLive,
+  PublicFollow,
   CancelDepartureResult,
   DispatchBoard,
   DispatchDeparture,
@@ -345,5 +347,34 @@ export class LiveMapController {
     @Param('bookingId', ParseUUIDPipe) bookingId: string,
   ): Promise<BookingLive> {
     return this.liveMap.bookingLive(auth.user.id, bookingId);
+  }
+
+  /** The passenger switches on the private link for a relative (or gets the same one again). */
+  @ApiBearerAuth()
+  @Post('me/bookings/:bookingId/follow-link')
+  @HttpCode(HttpStatus.OK)
+  createFollowLink(
+    @CurrentAuth() auth: Authenticated,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ): Promise<BookingFollowLink> {
+    return this.liveMap.createFollowLink(auth.user.id, bookingId);
+  }
+
+  /** The passenger switches it off: the link stops working at once. */
+  @ApiBearerAuth()
+  @Delete('me/bookings/:bookingId/follow-link')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revokeFollowLink(
+    @CurrentAuth() auth: Authenticated,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ): Promise<void> {
+    return this.liveMap.revokeFollowLink(auth.user.id, bookingId);
+  }
+
+  /** Public: the relative's page. The token is the secret (144 random bits). */
+  @Public()
+  @Get('follow/:token')
+  follow(@Param('token') token: string): Promise<PublicFollow> {
+    return this.liveMap.followView(token);
   }
 }

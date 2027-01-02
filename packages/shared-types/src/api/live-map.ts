@@ -76,6 +76,29 @@ export interface BookingLive {
   eta: BookingLiveEta | null;
 }
 
+/** `POST /me/bookings/:bookingId/follow-link`: the private link a relative opens to follow the trip. */
+export interface BookingFollowLink {
+  /** The secret of `/<lang>/seguir/<token>`; whoever has it sees the trip until it arrives. */
+  token: string;
+}
+
+/**
+ * `GET /follow/:token` (public, no account): what a relative sees while the trip is on the way.
+ * Route, times, the unit and its driver's first name (the passenger chose to share them) and the
+ * car's position with the same rules as the passenger's own map. Never the passenger's data.
+ */
+export interface PublicFollow {
+  line: string;
+  from: string;
+  to: string;
+  departsAt: string;
+  status: BookingLiveStatus;
+  position: LivePosition | null;
+  eta: BookingLiveEta | null;
+  vehicle: { plate: string; label: string | null } | null;
+  driverFirstName: string | null;
+}
+
 /** `PUT /me/driving/:tripId/position`. */
 export interface DriverPositionRequest {
   latitude: number;
