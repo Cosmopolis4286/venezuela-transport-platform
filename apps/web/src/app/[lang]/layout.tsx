@@ -9,9 +9,13 @@ import { PublicHeader } from '@/components/layout/public-header';
 import { SupportLink } from '@/components/site/support-link';
 import { getMessages } from '@/i18n/locale';
 import { getBrandForMetadata, getSite } from '@/lib/server/site';
+import { siteOrigin } from '@/lib/server/site-url';
 import { loadHeaderProfile } from '@/lib/server/session';
 import { PublicAccountList, PublicAccountMenu } from '@/components/layout/public-account';
 import '../globals.css';
+
+/** `og:locale` wants language and country. */
+const OG_LOCALES = { es: 'es_VE', en: 'en_US', 'pt-BR': 'pt_BR' } as const;
 
 /** One static copy of the public website per language: /es, /en, /pt-br. */
 export function generateStaticParams() {
@@ -19,14 +23,23 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getMessages();
+  const { t, locale } = await getMessages();
   const brand = await getBrandForMetadata();
+  const origin = await siteOrigin();
   return {
+    // Absolute addresses for link previews (WhatsApp, Facebook) and search engines.
+    ...(origin ? { metadataBase: origin } : {}),
     title: { default: t.meta.title, template: `%s · ${brand.name}` },
     description: t.meta.description,
-    alternates: {
-      languages: Object.fromEntries(LOCALES.map((l) => [l, `/${localeSegment(l)}`])),
+    // The `hreflang` pairs live in the sitemap, where each page points to its own translations.
+    openGraph: {
+      type: 'website',
+      siteName: brand.name,
+      title: t.meta.title,
+      description: t.meta.description,
+      locale: OG_LOCALES[locale],
     },
+    twitter: { card: 'summary_large_image', title: t.meta.title, description: t.meta.description },
   };
 }
 

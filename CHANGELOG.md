@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
+- **Web pública**: el pie y la portada ya no muestran un correo y un teléfono inventados cuando la administración no los llenó; «Buscar viajes», «Iniciar sesión» y «Crear cuenta» tienen título `h1`; los enlaces del pie son más grandes al tacto; el `hreflang` equivocado de cada página se quitó.
 - **Mis cobros (app de transportistas)**: al deslizar para refrescar también se recargan los movimientos, no solo los saldos.
 - **Foto de perfil en las apps**: la foto de la galería se subía tal cual (varios MB) y con poca señal fallaba con «No pudimos conectar con el servidor». Ahora se reduce a 720 px en JPEG antes de enviarla, igual que ya se hacía con los documentos.
 - **Las apps ya no se cierran en «Mis avisos»**: la pantalla usaba `Intl.RelativeTimeFormat` para «Hoy» y «Ayer», que Android (Hermes) no tiene. Ahora esas palabras salen de los diccionarios (es/en/pt-BR).
@@ -33,6 +34,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Web lista para producción (ADR-404)**: `robots.txt`, `sitemap.xml` con los tres idiomas, vista previa al compartir enlaces (título, descripción e imagen), página 404 con marca en cada idioma, y la [auditoría del portal web](docs/analisis/auditoria-portal-web-2027-01.md) con lo que falta para abrir. Variable nueva `PUBLIC_WEB_URL` (Compose la pone sola).
 - **«Ventas en efectivo» más rápida (ADR-402)**: **Repetir: A → B** rellena el tramo de tu última venta de hoy, una línea con una sola ruta ya la trae elegida, los pasajeros se cuentan con − y + (hasta 60) y **Anular** pide confirmar.
 - **«Mi ganancia» más cómoda (ADR-398)**: al anotar una carrera o un gasto el formulario se cierra con un aviso, borrar pide confirmación, **Repetir** rellena un gasto anterior, las listas muestran 5 con «Ver los N», hay esqueleto al cargar y un estado vacío con botón, y un enlace a Mis cobros.
 - **Movimientos en «Mis cobros» (ADR-395)**: la app de transportistas lista cada viaje o carrera cobrada, cancelación, comisión y pago recibido o de comisiones, del más reciente al más viejo y de a 20; los pagos semanales muestran «En camino» hasta que se transfieren. API nueva: `GET /me/earnings/history`.

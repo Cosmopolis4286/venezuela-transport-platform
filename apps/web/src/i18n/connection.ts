@@ -17,6 +17,9 @@ export interface ConnectionText {
   errorOffline: string;
   retry: string;
   home: string;
+  notFoundTitle: string;
+  notFoundBody: string;
+  search: string;
   formOffline: string;
   formFailed: string;
 }
@@ -39,6 +42,9 @@ const TEXTS: Record<'es' | 'en' | 'pt-br', ConnectionText> = {
     errorOffline: 'Parece que no tienes conexión. Cuando vuelva la señal, inténtalo de nuevo.',
     retry: 'Intentar de nuevo',
     home: 'Ir al inicio',
+    notFoundTitle: 'Esta página no existe',
+    notFoundBody: 'Puede que el enlace esté mal escrito o que ya no esté disponible.',
+    search: 'Buscar viajes',
     formOffline:
       'No hay conexión. No enviamos nada y tus datos siguen aquí: inténtalo cuando vuelva la señal.',
     formFailed:
@@ -60,6 +66,9 @@ const TEXTS: Record<'es' | 'en' | 'pt-br', ConnectionText> = {
     errorOffline: 'You seem to be offline. Try again when the signal is back.',
     retry: 'Try again',
     home: 'Go to the home page',
+    notFoundTitle: 'This page does not exist',
+    notFoundBody: 'The link may be mistyped or no longer available.',
+    search: 'Search trips',
     formOffline:
       'You are offline. Nothing was sent and your data is still here: try again when the signal is back.',
     formFailed:
@@ -80,6 +89,9 @@ const TEXTS: Record<'es' | 'en' | 'pt-br', ConnectionText> = {
     errorOffline: 'Você parece estar sem conexão. Tente de novo quando o sinal voltar.',
     retry: 'Tentar de novo',
     home: 'Ir para o início',
+    notFoundTitle: 'Esta página não existe',
+    notFoundBody: 'O link pode estar digitado errado ou não estar mais disponível.',
+    search: 'Buscar viagens',
     formOffline:
       'Sem conexão. Nada foi enviado e seus dados continuam aqui: tente quando o sinal voltar.',
     formFailed:

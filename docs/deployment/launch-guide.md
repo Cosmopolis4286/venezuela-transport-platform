@@ -136,6 +136,7 @@ En la web los pasajeros **buscan**; para comprar usan la app Android (o la taqui
 - **Contador:** alícuota de IVA, que el pasaje no lo factura la plataforma, formato de los libros
   e IGTF ([facturación](../architecture/fiscal.md)).
 - Repasa la [revisión de seguridad](security-review.md).
+- Repasa la [auditoría del portal web](../analisis/auditoria-portal-web-2027-01.md): bloqueantes, importantes y la lista corta de comprobaciones.
 
 ## Paso 9. Piloto
 

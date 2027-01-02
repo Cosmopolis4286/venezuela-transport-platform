@@ -158,7 +158,10 @@ export async function SearchResults({
       )}
       <div className={embedded ? 'flex flex-col gap-6' : 'container flex flex-col gap-6 py-8'}>
         {!complete ? (
-          <Alert>{t.results.choose}</Alert>
+          <>
+            <h1 className="sr-only">{t.meta.search}</h1>
+            <Alert>{t.results.choose}</Alert>
+          </>
         ) : result?.error ? (
           <Alert variant="destructive">{result.error}</Alert>
         ) : (
