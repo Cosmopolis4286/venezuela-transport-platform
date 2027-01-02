@@ -16,6 +16,40 @@ export function embeddedMapUrl(latitude: number, longitude: number): string {
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude.toFixed(5)},${longitude.toFixed(5)}`;
 }
 
+/** A small map around a point, refreshed with the page, and a link to open it in a maps app. */
+export function PointMap({
+  latitude,
+  longitude,
+  title,
+  linkLabel,
+}: {
+  latitude: number;
+  longitude: number;
+  title: string;
+  linkLabel: string;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <iframe
+        title={title}
+        src={embeddedMapUrl(latitude, longitude)}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin"
+        className="h-64 w-full rounded-md border"
+      />
+      <a
+        href={`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`}
+        target="_blank"
+        rel="noreferrer"
+        className="text-sm underline"
+      >
+        {linkLabel}
+      </a>
+    </div>
+  );
+}
+
 /**
  * Where the driver is while the ride is open (ADR-041, ADR-043): a small map around their last
  * location, refreshed with the page, and a link to open it in a maps app (ADR-337).

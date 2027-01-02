@@ -479,3 +479,25 @@ export const tripWalkIns = pgTable(
 );
 
 export type TripWalkInRow = typeof tripWalkIns.$inferSelect;
+
+/**
+ * The private link a passenger shares so a relative can follow a paid trip without an account.
+ * One per booking; switched off by the passenger (`revokedAt`) and dead once the trip arrives.
+ */
+export const bookingFollowLinks = pgTable(
+  'booking_follow_links',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    /** 144 random bits: the secret of the link. */
+    token: text().notNull(),
+    revokedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('booking_follow_links_booking_key').on(t.bookingId),
+    uniqueIndex('booking_follow_links_token_key').on(t.token),
+  ],
+);
