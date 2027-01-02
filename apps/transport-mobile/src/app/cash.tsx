@@ -8,7 +8,6 @@ import {
   PageTitle,
   Row,
   Screen,
-  Segmented,
   SkeletonList,
   Subheading,
   Text,
@@ -30,15 +29,15 @@ import {
 } from '@vtp/shared-types';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { CountStepper } from '@/components/count-stepper';
 import { useT } from '@/i18n/use-t';
+import { lastSegment } from '@/lib/cash';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { feedback } from '@/lib/feedback';
 import { newClientId } from '@/lib/outbox';
 import { enqueue, useOutbox } from '@/lib/outbox-store';
 import { SavedAt } from '@/lib/saved-at';
-
-const QUICK_COUNTS = ['1', '2', '3', '4', '5', '6'] as const;
 
 /**
  * Cash sales (ADR-033): the driver records the passengers who paid in cash on a route and segment.
@@ -59,11 +58,14 @@ export default function CashScreen() {
   const base = `/organizations/${organizationId}`;
   const routes = useApi<RouteSummary[]>(organizationId ? `${base}/routes` : null);
   const today = useApi<CashSalesDay>(organizationId ? `${base}/cash-sales/mine` : null);
-  const [routeId, setRouteId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  // A line with a single published route needs no choosing.
+  const onlyRoute = (routes.data ?? []).filter((r) => r.status === 'active');
+  const routeId = picked ?? (onlyRoute.length === 1 ? onlyRoute[0]!.id : null);
   const route = useApi<Route>(routeId ? `${base}/routes/${routeId}` : null);
   const [fromId, setFromId] = useState<string | null>(null);
   const [toId, setToId] = useState<string | null>(null);
-  const [count, setCount] = useState<string>('1');
+  const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
@@ -71,7 +73,7 @@ export default function CashScreen() {
   const stops = route.data?.stops ?? [];
   const fromIndex = stops.findIndex((s) => s.stop.id === fromId);
   const fare = route.data?.fares.find((f) => f.fromStopId === fromId && f.toStopId === toId);
-  const passengers = Math.min(Number(count) || 0, MAX_CASH_PASSENGERS);
+  const passengers = Math.min(count, MAX_CASH_PASSENGERS);
   const amount = fare ? (Number(fare.amount) * passengers).toFixed(2) : null;
   // Recorded without signal, still to send (ADR-051).
   const unsent = outbox.pending.flatMap((item) =>
@@ -102,7 +104,7 @@ export default function CashScreen() {
           money(sale.amount, sale.currency),
         ),
       });
-      setCount('1');
+      setCount(1);
       feedback('success');
       await today.reload();
     } catch (e) {
@@ -120,7 +122,7 @@ export default function CashScreen() {
           tone: 'success',
           text: t.cash.savedOffline,
         });
-        setCount('1');
+        setCount(1);
         feedback('success');
       } else {
         setMessage({ tone: 'error', text: userMessage(e) });
@@ -130,6 +132,21 @@ export default function CashScreen() {
       setBusy(false);
     }
   };
+
+  const confirmVoid = (sale: CashSale) =>
+    Alert.alert(
+      t.cash.voidTitle,
+      t.cash.voidBody(
+        sale.passengers,
+        sale.from.name,
+        sale.to.name,
+        money(sale.amount, sale.currency),
+      ),
+      [
+        { text: t.cash.keep, style: 'cancel' },
+        { text: t.cash.void, style: 'destructive', onPress: () => void voidSale(sale) },
+      ],
+    );
 
   const voidSale = async (sale: CashSale) => {
     setMessage(null);
@@ -142,6 +159,8 @@ export default function CashScreen() {
       setMessage({ tone: 'error', text: userMessage(e) });
     }
   };
+
+  const again = lastSegment(today.data?.sales ?? []);
 
   const choice = (label: string, selected: boolean, onPress: () => void, key: string) => (
     <Pressable
@@ -171,6 +190,21 @@ export default function CashScreen() {
 
       {routes.savedAt ? <SavedAt savedAt={routes.savedAt} /> : null}
 
+      {again && !toId ? (
+        <Button
+          variant="secondary"
+          icon="repeat"
+          title={t.cash.repeatLast(again.fromName, again.toName)}
+          onPress={() => {
+            setPicked(again.routeId);
+            setFromId(again.fromId);
+            setToId(again.toId);
+            setCount(1);
+            feedback('success');
+          }}
+        />
+      ) : null}
+
       <Subheading>{t.cash.route}</Subheading>
       {routes.loading && !routes.data ? <SkeletonList count={2} /> : null}
       {routes.data && !active.length ? <Body muted>{t.cash.noRoutes}</Body> : null}
@@ -180,7 +214,7 @@ export default function CashScreen() {
             r.name,
             r.id === routeId,
             () => {
-              setRouteId(r.id);
+              setPicked(r.id);
               setFromId(null);
               setToId(null);
             },
@@ -231,11 +265,13 @@ export default function CashScreen() {
 
       {toId ? (
         <>
-          <Segmented
-            label={t.cash.passengers}
-            options={QUICK_COUNTS.map((value) => ({ value, label: value }))}
-            value={QUICK_COUNTS.includes(count as (typeof QUICK_COUNTS)[number]) ? count : '1'}
+          <Subheading>{t.cash.passengers}</Subheading>
+          <CountStepper
+            value={count}
+            max={MAX_CASH_PASSENGERS}
             onChange={setCount}
+            fewer={t.cash.fewer}
+            more={t.cash.more}
           />
           {fare && amount ? (
             <Body>
@@ -302,7 +338,7 @@ export default function CashScreen() {
             </Body>
             <Body muted>{sale.route.name}</Body>
             {sale.voidedAt ? null : (
-              <Button title={t.cash.void} variant="secondary" onPress={() => void voidSale(sale)} />
+              <Button title={t.cash.void} variant="secondary" onPress={() => confirmVoid(sale)} />
             )}
           </Card>
         ))}

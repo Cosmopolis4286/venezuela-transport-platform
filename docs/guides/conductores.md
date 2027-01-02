@@ -9,7 +9,7 @@ En **Salidas del día** (despacho), cada salida tiene el botón **Asignar** o **
 
 ## La barra de abajo
 
-La app tiene una barra con lo principal, siempre a un toque: **Inicio** (tu próxima salida destacada con el botón grande **Ver pasajeros**, tus viajes, tus empresas, tu solicitud y tu nivel), **Trabajo** (solo si trabajas con una empresa o línea activa: el botón grande **Voy saliendo**, Salidas libres, Mi foto y, por cada empresa, los botones grandes de **Solicitudes de taxi** y **Validar boletos** y una lista con el resto de las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi carro, Estado de las vías, Ayuda y tu cuenta, en grupos: Preferencias con idioma, **tema** (como el teléfono, claro u oscuro), avisos y Telegram; Seguridad con bloqueo con huella y dos pasos; y al final cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
+La app tiene una barra con lo principal, siempre a un toque: **Inicio** (tu próxima salida destacada con el botón grande **Ver pasajeros**, tus viajes, tus empresas, tu solicitud y tu nivel), **Trabajo** (solo si trabajas con una empresa o línea activa: el botón grande **Voy saliendo**, Salidas libres, Mi foto y, por cada empresa, los botones grandes de **Solicitudes de taxi** y **Validar boletos** y una lista con el resto de las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi vehículo, Estado de las vías, Ayuda y tu cuenta, en grupos: Preferencias con idioma, **tema** (como el teléfono, claro u oscuro), avisos y Telegram; Seguridad con bloqueo con huella y dos pasos; y al final cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
 
 ## 1. Entrar
 
@@ -260,6 +260,7 @@ boletos guardados.
    saldo, y con **3 liberaciones tardías en 24 horas** no puedes tomar viajes por un tiempo.
    Si esperaste **10 minutos** en el punto y el pasajero no llegó, toca **El pasajero no llegó**: el
    viaje se cancela y el pasajero paga la tasa de cancelación en su próximo viaje.
+   Esas dos opciones están en **Más opciones**, debajo del botón grande, y cada una **pide confirmación** explicando qué pasa. Si el pasajero tiene teléfono, **Llamar al pasajero** marca desde la misma tarjeta.
 4. El pasajero te paga directamente. Si la solicitud dice **«Cobra además … de una cancelación
    anterior»**, cóbrale también esa tasa en efectivo: es de la línea que salió a buscarlo antes
    (si fue otra, la plataforma se la descuenta a tu línea en la liquidación y se la paga a ella).
@@ -306,8 +307,9 @@ financiamiento, te lo indica el nivel; si no, no aparece nada.
 ## 6. Ventas en efectivo (urbano y suburbano)
 
 Si un pasajero te paga en efectivo, anótalo en **Ventas en efectivo**: eliges la ruta, dónde sube
-y dónde baja, y cuántos pasajeros. La app calcula el monto con la tarifa publicada. Abajo ves lo
-que llevas en el día; si te equivocaste, toca **Anular** (solo el mismo día). Sin señal la venta
+y dónde baja, y cuántos pasajeros (con los botones − y +). Si tu línea tiene una sola ruta, ya viene elegida; y con
+**Repetir: A → B** vuelves a anotar el mismo tramo de tu última venta de hoy. La app calcula el monto con la tarifa
+publicada. Abajo ves lo que llevas en el día; si te equivocaste, toca **Anular** (solo el mismo día; te pide confirmar). Sin señal la venta
 queda en **Por enviar** y se envía sola. Ese dinero es tuyo o
 de tu empresa según lo acuerden: no pasa por VTP, no lleva cargo de la plataforma y solo aparece en
 los reportes de la empresa.
@@ -337,7 +339,7 @@ conectarte hasta pagarla. Para pagarla, en **Pagar mi deuda** ves las cuentas de
 escribe el monto y el número de operación y toca **Ya pagué**. Te avisamos cuando lo confirmemos
 (o por qué no pudimos).
 
-## 8. Mi ganancia y Mi carro
+## 8. Mi ganancia y Mi vehículo
 
 **Mi ganancia** te dice cuánto te queda. Elige 7 o 30 días: arriba, en un bloque grande, ves por
 moneda **Te quedó**, si fue mejor o peor que los mismos días anteriores (▲ / ▼ con el porcentaje), qué
@@ -346,7 +348,9 @@ entró (la plataforma, tus carreras por tu cuenta o el efectivo que anotaste), e
 entró cada día con tu **mejor día** y el **promedio por día trabajado**. Para anotar algo toca **Una
 carrera** o **Un gasto** (el formulario se abre ahí mismo y se cierra con el mismo botón). Para un gasto
 elige el tipo (gasolina, repuestos, mantenimiento, comida u otro), la moneda y el monto, y toca **Guardar
-gasto**; si te equivocas, **Borrar**. Solo tú ves tus gastos.
+gasto**: el formulario se cierra y aparece «Gasto anotado». Si te equivocas, **Borrar** (te pide confirmar). Los gastos que se
+repiten, como la gasolina, se anotan más rápido con **Repetir**, que llena el formulario con los datos de uno anterior.
+Las listas muestran los 5 últimos y **Ver los N** despliega el resto. Solo tú ves tus gastos.
 
 **Carreras por mi cuenta.** Si trabajaste por fuera de la plataforma (un pasajero de la calle, una ruta
 tuya), en Mi ganancia toca **Una carrera**: elige el servicio (taxi, moto, bus u
@@ -361,12 +365,7 @@ verás abajo **Lo que te costó cada viaje**. Además puedes **compartirlo con t
 sepa cuánto cuesta ese viaje: lo decides gasto por gasto, empieza apagado y lo puedes dejar de
 compartir cuando quieras con **Dejar de compartir**.
 
-**Mi carro** te avisa antes de que algo toque. Escribe el kilometraje del tablero (actualízalo de
-vez en cuando) y agrega avisos: aceite, cauchos, frenos, batería, revisión u otro. Cada uno trae un
-intervalo sugerido (por días y por kilómetros) que puedes cambiar. La tarjeta dice **Al día**, **Ya
-casi** o **Vencido**; cuando lo hagas toca **Ya lo hice** y el reloj vuelve a empezar. Te llega un
-aviso al teléfono una vez cuando se acerca y otra cuando se vence. Sin kilometraje, el aviso cuenta
-solo los días.
+**Mi vehículo** (carro, moto, bote o lancha, buseta o bus) te avisa antes de que algo toque. Arriba ves un resumen: cuántos avisos están vencidos, cuántos tocan pronto, o **Todo al día**. Elige tu vehículo: según cuál sea, la lista de abajo te sugiere lo que se acostumbra (en una moto: cadena y bujías; en un bote: hélice y eje, casco y chalecos; en un carro o una buseta: filtros, cauchos, frenos…). Toca uno de la lista y queda agregado con un intervalo sugerido, por días y por kilómetros; un bote cuenta solo por días. Escribe el kilometraje del tablero (actualízalo de vez en cuando; los botes no lo necesitan). La tarjeta de cada aviso dice **Al día**, **Ya casi** o **Vencido** y cuánto falta. Cuando lo hagas toca **Ya lo hice** y el reloj vuelve a empezar; si lo hiciste antes, en **Más opciones** toca **Lo hice antes** y elige ayer, hace una semana o hace un mes (y el kilometraje de ese día). En **Cambiar cada cuánto** ajustas los días o los kilómetros, y **Quitar** borra el aviso (pide confirmación). Con **Otro aviso** creas uno con tu nombre. Al final, **Anotar un gasto del vehículo** te lleva a Mi ganancia. Te llega un aviso al teléfono una vez cuando se acerca y otra cuando se vence. Sin kilometraje, el aviso cuenta solo los días.
 
 **Mi cuenta con la empresa** (menú **Más**): si manejas un carro de una empresa que tiene un reparto acordado con sus conductores (porcentaje del neto o cuota diaria), aquí ves, por cada carro que manejaste este último mes, cuánto **debes** (o te deben) después del reparto y de los vales que te dieron, lo que viene de días anteriores sin saldar y hasta qué día están saldadas las cuentas. También ves los **vales que te dieron** si la empresa los anotó a tu nombre. Solo es de lectura: la empresa salda las cuentas desde su cierre del día.
 

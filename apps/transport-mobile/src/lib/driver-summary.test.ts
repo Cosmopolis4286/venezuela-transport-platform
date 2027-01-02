@@ -30,4 +30,11 @@ describe('driver summary', () => {
       ),
     ).toMatch(/^3 viajes · 12 pasajeros · 2 carreras: .*12[.,]50/);
   });
+
+  it('speaks the language asked for', () => {
+    expect(summaryLine(totals({}), 'en')).toBe('No trips or rides in these days.');
+    expect(summaryLine(totals({ trips: 2, passengers: 1 }), 'pt-BR')).toBe(
+      '2 viagens · 1 passageiro',
+    );
+  });
 });

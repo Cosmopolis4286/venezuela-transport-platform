@@ -4,15 +4,21 @@ import {
   Body,
   Button,
   Card,
+  EmptyState,
   Field,
   Heading,
+  ListGroup,
+  ListItem,
   LiveMap,
   LoadError,
   Notice,
   PageTitle,
+  Row,
   Screen,
   Segmented,
   sendSosWithRetry,
+  SkeletonList,
+  Subheading,
   useApi,
   useAuth,
   useEventStream,
@@ -64,6 +70,7 @@ export default function TaxiScreen() {
   const { reload } = board;
   useRefreshOnFocus(reload, 0);
   const [taking, setTaking] = useState<string | null>(null);
+  const [moreOptions, setMoreOptions] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pickupCode, setPickupCode] = useState('');
   // The ride just finished, to rate its passenger (ADR-073).
@@ -115,6 +122,26 @@ export default function TaxiScreen() {
       text,
     );
 
+  const goOnline = (online: boolean) =>
+    run(
+      () => api.request('/me/taxi/availability', { method: 'PUT', body: { online } }),
+      online ? t.taxi.connected : t.taxi.disconnected,
+    );
+  /** Asks before the two steps that cost the driver or the passenger money, with what happens. */
+  const confirmStep = (
+    ride: OperatorTaxiRide,
+    name: 'release' | 'no-show',
+    title: string,
+    hint: string,
+    done: string,
+  ) => {
+    setMoreOptions(false);
+    Alert.alert(title, hint, [
+      { text: t.taxi.back, style: 'cancel' },
+      { text: title, style: 'destructive', onPress: () => void step(ride, name, done) },
+    ]);
+  };
+
   const data = board.data;
   const current = data?.current;
   // While online, the phone shares its location: nearby requests come first (ADR-041).
@@ -132,6 +159,7 @@ export default function TaxiScreen() {
         </LoadError>
       ) : null}
       <Notice message={message} />
+      {board.loading && !data ? <SkeletonList count={2} /> : null}
       {data?.suspension ? (
         // Suspended for low ratings (ADR-044): no lines to drive for until the team reviews it.
         <Banner tone="error">
@@ -153,28 +181,23 @@ export default function TaxiScreen() {
       {data && data.lines.length > 0 ? (
         // "En línea" / "Desconectado": only online drivers see, take and hear about requests.
         <Card>
-          <Badge
-            label={data.online ? t.taxi.online : t.taxi.offline}
-            tone={data.online ? 'success' : 'neutral'}
-          />
+          <Row>
+            <Subheading>{data.online ? t.taxi.online : t.taxi.offline}</Subheading>
+            <Badge
+              label={data.online ? t.taxi.online : t.taxi.offline}
+              tone={data.online ? 'success' : 'neutral'}
+            />
+          </Row>
           <Body muted>{data.online ? t.taxi.onlineHint : t.taxi.offlineHint}</Body>
           {data.online && (location === 'denied' || location === 'unavailable') ? (
             <Banner tone="warning">{t.taxi.enableLocation}</Banner>
           ) : null}
           <Button
             title={data.online ? t.taxi.disconnect : t.taxi.connect}
-            variant={data.online ? 'secondary' : 'primary'}
+            variant={data.online ? 'outline' : 'primary'}
+            size={data.online ? 'default' : 'large'}
             loading={busy}
-            onPress={() =>
-              void run(
-                () =>
-                  api.request('/me/taxi/availability', {
-                    method: 'PUT',
-                    body: { online: !data.online },
-                  }),
-                data.online ? t.taxi.disconnected : t.taxi.connected,
-              )
-            }
+            onPress={() => void goOnline(!data.online)}
           />
         </Card>
       ) : null}
@@ -183,14 +206,24 @@ export default function TaxiScreen() {
         <>
           <Heading>{t.taxi.yourRide}</Heading>
           <Card>
-            <Badge label={shared.taxiRideStatus[current.status]} tone="success" />
+            <Row>
+              <Subheading>
+                {[current.passenger.firstName, current.passenger.lastName]
+                  .filter(Boolean)
+                  .join(' ') || t.taxi.passenger}
+              </Subheading>
+              <Badge label={shared.taxiRideStatus[current.status]} tone="success" />
+            </Row>
             <RouteLine {...rideEnds(current)} />
-            <Body>
-              {[current.passenger.firstName, current.passenger.lastName]
-                .filter(Boolean)
-                .join(' ') || t.taxi.passenger}
-              {current.passenger.phone ? ` · ${localPhone(current.passenger.phone)}` : ''}
-            </Body>
+            {current.passenger.phone ? (
+              <Button
+                title={`${t.taxi.call} · ${localPhone(current.passenger.phone)}`}
+                accessibilityLabel={`${t.taxi.call}: ${localPhone(current.passenger.phone)}`}
+                variant="outline"
+                icon="call-outline"
+                onPress={() => void Linking.openURL(`tel:${current.passenger.phone}`)}
+              />
+            ) : null}
             {current.passengerLocation ? (
               <>
                 <LiveMap
@@ -248,6 +281,7 @@ export default function TaxiScreen() {
                 ) : null}
                 <Button
                   title={t.taxi.onBoard}
+                  size="large"
                   loading={busy}
                   disabled={current.paidWithPack && !/^\d{4}$/.test(pickupCode)}
                   onPress={() =>
@@ -260,24 +294,49 @@ export default function TaxiScreen() {
                   }
                 />
                 <Button
-                  variant="secondary"
-                  title={t.taxi.noShow}
-                  disabled={busy}
-                  onPress={() => void step(current, 'no-show', t.taxi.noShowDone)}
+                  variant="link"
+                  title={t.taxi.more}
+                  icon={moreOptions ? 'chevron-up' : 'chevron-down'}
+                  onPress={() => setMoreOptions(!moreOptions)}
                 />
-                <Body muted>{t.taxi.noShowHint}</Body>
-                <Button
-                  variant="secondary"
-                  title={t.taxi.release}
-                  disabled={busy}
-                  onPress={() => void step(current, 'release', t.taxi.released)}
-                />
-                <Body muted>{t.taxi.releaseHint}</Body>
+                {moreOptions ? (
+                  <ListGroup>
+                    <ListItem
+                      icon="person-remove-outline"
+                      title={t.taxi.noShow}
+                      subtitle={t.taxi.noShowHint}
+                      onPress={() =>
+                        confirmStep(
+                          current,
+                          'no-show',
+                          t.taxi.noShow,
+                          t.taxi.noShowHint,
+                          t.taxi.noShowDone,
+                        )
+                      }
+                    />
+                    <ListItem
+                      icon="return-up-back-outline"
+                      tone="danger"
+                      title={t.taxi.release}
+                      onPress={() =>
+                        confirmStep(
+                          current,
+                          'release',
+                          t.taxi.release,
+                          t.taxi.releaseHint,
+                          t.taxi.released,
+                        )
+                      }
+                    />
+                  </ListGroup>
+                ) : null}
               </>
             ) : (
               <>
                 <Button
                   title={current.feesDue.length ? t.taxi.finishFee : t.taxi.finish}
+                  size="large"
                   loading={busy}
                   onPress={() =>
                     void step(current, 'complete', t.taxi.finished).then((ride) => {
@@ -369,11 +428,25 @@ export default function TaxiScreen() {
         <>
           <PageTitle title={t.taxi.requests} />
           {data.lines.length === 0 ? (
-            <Body muted>{t.taxi.noLines}</Body>
+            <EmptyState
+              icon="lock-closed-outline"
+              title={t.taxi.noLinesTitle}
+              hint={t.taxi.noLines}
+            />
           ) : !data.online ? (
-            <Body muted>{t.taxi.youAreOffline}</Body>
+            <EmptyState
+              icon="cloud-offline-outline"
+              title={t.taxi.offline}
+              hint={t.taxi.youAreOffline}
+              actionTitle={t.taxi.connect}
+              onAction={() => void goOnline(true)}
+            />
           ) : data.requests.length === 0 ? (
-            <Body muted>{t.taxi.noRequests}</Body>
+            <EmptyState
+              icon="car-outline"
+              title={t.taxi.noRequestsTitle}
+              hint={t.taxi.noRequests}
+            />
           ) : (
             data.requests.map((request) => (
               <RequestCard

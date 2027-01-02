@@ -1394,6 +1394,13 @@
       "when": 1798551842050,
       "tag": "0198_dos_pasos_del_personal",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1798901224242,
+      "tag": "0199_avisos_por_tipo_de_vehiculo",
+      "breakpoints": true
     }
   ]
 }

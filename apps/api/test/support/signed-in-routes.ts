@@ -180,6 +180,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'PUT /me/expenses/:expenseId/sharing signed-in',
   'POST /me/expenses signed-in',
   'POST /me/own-rides signed-in',
+  'PATCH /me/maintenance/:itemId signed-in',
   'POST /me/maintenance signed-in',
   'POST /me/maintenance/:itemId/done signed-in',
   'PUT /me/odometer signed-in',

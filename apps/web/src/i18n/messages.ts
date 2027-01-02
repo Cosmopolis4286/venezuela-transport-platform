@@ -745,7 +745,7 @@ const es = {
     seats: (n: number) => `${n} libres`,
     chooseSeats: 'Elegir asientos',
     notice:
-      'Cada tramo se reserva y se paga por separado. El taxi o la moto de salida se pide al salir: llegas al terminal con 30 minutos de margen. El de llegada se pide al bajar del bus.',
+      'Cada tramo se reserva y se paga por separado. VTP no garantiza los transbordos ni las conexiones entre operadores. El taxi o la moto de salida se pide al salir: llegas al terminal con 30 minutos de margen. El de llegada se pide al bajar del bus.',
     none: 'No encontramos formas de hacer este viaje ese día.',
     error: 'No pudimos armar las opciones. Inténtalo de nuevo.',
   },
@@ -1931,7 +1931,7 @@ const en: Messages = {
     seats: (n: number) => `${n} free`,
     chooseSeats: 'Choose seats',
     notice:
-      'Each leg is booked and paid separately. You ask for the first taxi or moto when you leave: you reach the terminal with 30 minutes to spare. The one at the end is asked for when you get off the bus.',
+      'Each leg is booked and paid separately. VTP does not guarantee transfers or connections between operators. You ask for the first taxi or moto when you leave: you reach the terminal with 30 minutes to spare. The one at the end is asked for when you get off the bus.',
     none: 'We found no way to make this trip that day.',
     error: 'We could not put the options together. Try again.',
   },
@@ -3114,7 +3114,7 @@ const ptBR: Messages = {
     seats: (n: number) => `${n} livres`,
     chooseSeats: 'Escolher assentos',
     notice:
-      'Cada trecho é reservado e pago separadamente. Você pede o táxi ou a moto de saída ao sair: chega ao terminal com 30 minutos de folga. O de chegada é pedido ao descer do ônibus.',
+      'Cada trecho é reservado e pago separadamente. A VTP não garante conexões ou transbordos entre operadores. Você pede o táxi ou a moto de saída ao sair: chega ao terminal com 30 minutos de folga. O de chegada é pedido ao descer do ônibus.',
     none: 'Não encontramos formas de fazer esta viagem nesse dia.',
     error: 'Não conseguimos montar as opções. Tente de novo.',
   },

@@ -5006,3 +5006,54 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Bloques `application` y `finances` en el diccionario de la app (es, en, pt-BR); las etiquetas de tipo de documento, estado de revisión y tipo de documento de identidad salen del diccionario y no de `@vtp/shared-types` (que sigue en español para el portal). Las fechas y los montos usan el idioma de la app y las Condiciones para Conductores Independientes se abren en ese idioma. `balanceText` recibe el idioma (con prueba). Los motivos de rechazo y las notas de revisión los escribe el equipo y se muestran tal cual.
 
 **Consecuencias.** Quedan en español el escáner (`scanner`) y unos componentes pequeños (`advance-card`, `driver-level-card`, `driver-summary-card`, `trip-timeline`, `trip-closing-card`), por eso `autoLocale="es"` se mantiene. Traducciones en/pt-BR sin revisión de hablantes nativos.
+
+## ADR-398 — «Mi ganancia»: confirmar, repetir y no perderse en las listas
+
+**Contexto.** Tras ADR-387 la pantalla ya comparaba periodos y mostraba márgenes y fuentes, pero anotar un gasto no daba ninguna confirmación (el formulario seguía abierto), borrar un movimiento era un toque sin confirmar, los gastos repetidos (gasolina) se tecleaban cada vez, las listas crecían sin límite y, sin datos, solo había una línea de texto.
+
+**Decisión.** Guardar una carrera o un gasto cierra el formulario y muestra un aviso de éxito; borrar pide confirmación (`Alert`); cada gasto tiene **Repetir**, que rellena el formulario; las listas muestran 5 y «Ver los N»; esqueleto mientras carga y estado vacío con icono y botón para anotar la primera carrera; enlace a Mis cobros. Sin cambios de API.
+
+**Consecuencias.** Repetir no guarda solo: el conductor revisa y confirma. Pantalla no probada en un teléfono.
+
+## ADR-399 — «Mi carro» pasa a «Mi vehículo»: avisos por tipo de vehículo y más control
+
+**Contexto.** «Mi carro» (ADR-075) servía a un taxista con carro: los avisos eran aceite, cauchos, frenos, batería y revisión, y la pantalla era una pila de tarjetas iguales con el formulario de agregar al final. Pero la plataforma tiene también mototaxis, lanchas y busetas: a un lanchero no le sirven los cauchos ni el kilometraje, y a un mototaxista le falta la cadena. La pantalla tampoco dejaba corregir un intervalo mal puesto (había que quitar el aviso y crearlo de nuevo), ni anotar que algo se hizo «el martes» (solo «hoy»), y «Quitar» borraba sin preguntar.
+
+**Decisión.**
+
+- El nombre pasa a **Mi vehículo** (`My vehicle`, `Meu veículo`), con un ícono de herramienta en «Más». Las claves internas y las rutas no cambian.
+- **Avisos por tipo.** `MAINTENANCE_KINDS` gana `filters`, `chain`, `spark_plug`, `propeller`, `hull` y `safety_gear` (migración `ALTER TYPE … ADD VALUE`, solo agrega). `MAINTENANCE_KINDS_BY_MODE` (shared-types) dice qué sugiere cada vehículo; `suggestedInterval` da el intervalo inicial y, en un bote (sin tablero), solo por días. El tipo de vehículo es una elección del teléfono (`vtp.vehicleMode`, preferencia local), sin columna nueva: solo decide qué sugerir. Si no se ha elegido, se deduce de los avisos que ya tiene (una cadena es una moto) o es un carro.
+- **Cambiar cada cuánto.** Nuevo `PATCH /me/maintenance/:id` con `everyDays` y `everyKm` (`null` borra uno; debe quedar al menos uno). Reinicia `noticeKey`: el aviso puede volver a salir con el nuevo vencimiento.
+- **App.** Resumen arriba (vencidos / por tocar / todo al día), los avisos ya vienen ordenados por urgencia; agregar es un toque sobre lo sugerido (con «Otro aviso» para uno propio); «Ya lo hice» sigue a un toque y «Lo hice antes» usa ayer, hace una semana o hace un mes (y kilometraje) en vez de pedir una fecha; las acciones menos frecuentes van en «Más opciones» y «Quitar» confirma. Éxitos como aviso pasajero en vez de desaparecer en silencio. Accesibilidad: cada botón de un aviso dice a cuál se refiere al lector de pantalla (`Button` gana `accessibilityLabel`), el estado se dice con texto además del color, y todos los textos escalan con la letra grande (ADR-379).
+
+**Consecuencias.** Un aviso existente sigue igual. La migración es compatible hacia atrás; una app vieja que no conoce los tipos nuevos los muestra con el nombre guardado. No se añaden horas de motor: un bote avisa por días. El tipo de vehículo no se sincroniza entre teléfonos (no importa: se deduce de los avisos). Sin probar en teléfono.
+
+## ADR-400 — App de transportistas: tanda 14 de traducciones (escáner, cierre de caja, adelantos, nivel)
+
+**Contexto.** Quedaban en español el escáner de QR (credenciales, pegatinas de vehículos, inspecciones) y las tarjetas del inicio del conductor: nivel, actividad, cierre de caja, adelanto y la línea de ruta de los pedidos.
+
+**Decisión.** Bloques `scanner` y `driverCards` en el diccionario (es, en, pt-BR). Los veredictos del lector (`staffVerdict`, `vehicleVerdict`) y `summaryLine` reciben el idioma; el tono sigue en el código y solo cambia el texto (con pruebas). Las etiquetas de documentos del vehículo, inspecciones, estados de adelanto y diferencias de cierre salen del diccionario y no de `@vtp/shared-types`. Fechas y números usan `INTL_LOCALES`.
+
+**Consecuencias.** Con esto todas las pantallas de la app de transportistas tienen diccionario; falta revisar que no queden textos sueltos para quitar `autoLocale="es"`. Traducciones en/pt-BR sin revisión de hablantes nativos.
+
+## ADR-401 — «Solicitudes de taxi» de la app de transportistas: una acción grande y el resto, confirmado
+
+**Contexto.** Con una carrera en curso, la pantalla mostraba cuatro botones seguidos con casi el mismo peso (pasajero a bordo, «no llegó», «no puedo hacer este viaje» y emergencia), con un texto explicativo suelto bajo cada uno. «No puedo hacer este viaje» y «El pasajero no llegó» cuestan dinero (liberación tardía: 25 % de la tarifa; cancelación al pasajero) y se tocaban sin confirmar, a un dedo del botón de cada minuto. El teléfono del pasajero era texto que había que copiar. El tablero vacío eran frases sueltas y la primera carga, una pantalla en blanco.
+
+**Decisión.**
+
+- **Una acción principal, grande:** «Pasajero a bordo» y luego «Terminar viaje» (64 pt).
+- **«Más opciones»** agrupa «El pasajero no llegó» y «No puedo hacer este viaje»; cada una **abre una confirmación** que dice qué pasa (las mismas frases que antes eran textos sueltos). «Emergencia» sigue aparte, en rojo, con su confirmación de siempre.
+- **«Llamar al pasajero»** marca desde la tarjeta de la carrera (nombre como título, estado al lado).
+- **Conectarse:** el estado en línea / desconectado se lee arriba; conectarse es un botón grande y desconectarse uno discreto, para no apagarlo por error. Sin conexión, el tablero vacío ofrece **Conectarme** ahí mismo.
+- **Vacíos y carga:** estados vacíos con ícono y texto (sin línea, desconectado, sin solicitudes) y esqueleto mientras carga la primera vez.
+
+**Consecuencias.** Sin cambios en el API ni en las reglas: los mismos pasos, permisos y cobros. Un toque más para las dos acciones poco frecuentes, a cambio de no equivocarse. Textos nuevos en español, inglés y portugués. Sin probar en teléfono.
+
+## ADR-402 — «Ventas en efectivo»: repetir el tramo, contador grande y anular con confirmación
+
+**Contexto.** Un conductor de ruta urbana anota decenas de ventas al día, y cada una pedía elegir ruta, dónde sube, dónde baja y cuántos pasajeros desde cero. El contador era una fila de seis botones (1 a 6) aunque el tope es 60, y «Anular», que quita dinero de la caja del día, se hacía con un solo toque.
+
+**Decisión.** **Repetir: A → B** aparece mientras no se elige destino y rellena ruta, subida y bajada con el tramo de la última venta de hoy que no esté anulada (`lastSegment`, sin guardar nada en el teléfono: sale de la lista del día). Una línea con una sola ruta publicada la trae elegida. El contador es el `CountStepper` (− y +, de 1 a 60), antes `SeatStepper` de «Voy saliendo» y ahora compartido. Anular pide confirmar. Sin cambios de API.
+
+**Consecuencias.** Repetir no registra: el conductor aún toca «Registrar» (así ve el monto antes de cobrar). Sin señal y sin la lista de hoy cargada no hay tramo que repetir. Pantalla no probada en un teléfono.
