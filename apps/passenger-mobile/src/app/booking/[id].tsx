@@ -183,10 +183,24 @@ export default function BookingScreen() {
     </>
   );
 
+  // A paid, running trip leads with the ticket (the QR is what they show at the door); the rest of
+  // the page (receipt, policy, extras) comes after. A finished trip leads with the review prompt.
+  const ticketFirst = status === 'confirmed' && !operatorCancelled;
+  const reviewCard = (
+    <LineReviewCard
+      path={`/me/bookings/${data.id}/review`}
+      line={data.operator.tradeName ?? data.operator.legalName}
+      status={data.review}
+      onDone={booking.reload}
+    />
+  );
+
   return (
     <Screen>
       {justConfirmed ? <PaymentConfirmed /> : null}
       <BookingHero booking={data} status={status} />
+      {data.review.canReview ? reviewCard : null}
+      {ticketFirst ? ticketsBlock : null}
       {open ? (
         <Banner tone="info">
           {t.booking.openTicket(
@@ -236,7 +250,7 @@ export default function BookingScreen() {
         </Banner>
       ) : null}
 
-      {status === 'confirmed' ? ticketsBlock : null}
+      {status === 'confirmed' && !ticketFirst ? ticketsBlock : null}
       {status === 'confirmed' ? <BookingTimeline booking={data} locale={locale} /> : null}
       {data.tripPack && status === 'cancelled' && !operatorCancelled ? (
         <Banner tone="info">{t.booking.cancelledPack(data.tripPack.code)}</Banner>
@@ -292,12 +306,7 @@ export default function BookingScreen() {
       ) : null}
       <SectionLabel>{t.booking.more}</SectionLabel>
       <ProblemReport booking={data} />
-      <LineReviewCard
-        path={`/me/bookings/${data.id}/review`}
-        line={data.operator.tradeName ?? data.operator.legalName}
-        status={data.review}
-        onDone={booking.reload}
-      />
+      {data.review.canReview ? null : reviewCard}
 
       {data.serviceFee ? (
         <>

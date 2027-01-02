@@ -5095,3 +5095,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `NEXT_PUBLIC_MAP_TILE_URL` (https, con `{z}`, `{x}`, `{y}`; si no cumple, se usa OpenStreetMap) y `NEXT_PUBLIC_MAP_TILE_CREDIT` (nombre del proveedor, escapado, junto al crédito de OpenStreetMap, que siempre se muestra porque los datos lo son). Lógica en `lib/map-tiles.ts`, con pruebas. El Dockerfile de la web y el flujo `publish-images` reciben estas dos y la clave del captcha como argumentos de compilación desde variables de Actions (`VTP_MAP_TILE_URL`, `VTP_MAP_TILE_CREDIT`, `VTP_TURNSTILE_SITE_KEY`): públicas, opcionales y vacías por defecto.
 
 **Consecuencias.** Cambiar de proveedor de mapas o de clave de captcha es cambiar una variable y volver a publicar la imagen, sin código. Una clave de proveedor de mapas va en la URL y es visible en el navegador: usar una limitada por dominio. Los enlaces «Ver en OpenStreetMap» y el mapa incrustado de taxis siguen apuntando a openstreetmap.org (son enlaces o páginas de ellos, no teselas).
+
+## ADR-407 — App de pasajeros: inicio más simple, boleto primero y calificación a la vista
+
+**Contexto.** La revisión de la app de pasajeros encontró tres fricciones: el inicio mostraba hasta siete atajos, el QR del boleto quedaba debajo de banners, recibo y política, y la calificación de la línea estaba al final de la reserva, dentro de «Más», donde casi nadie la ve.
+
+**Decisión.** (1) Atajos visibles: estado de las vías y ayuda, más las novedades (boletos guardados sin sesión, lista de espera); «Consultar una reserva» e «Invitar amigos» pasan a «Más opciones». (2) En una reserva pagada y no cancelada por la empresa, el boleto va justo bajo el encabezado. (3) Si la API dice que el viaje se puede calificar (`review.canReview`), la tarjeta sube arriba del boleto; si no, queda en «Más» como antes. Solo cambia el orden y la visibilidad: no hay rutas, tablas ni permisos nuevos.
+
+**Consecuencias.** El texto nuevo está en los tres idiomas. No se probó en un teléfono real; requiere reconstruir la app con EAS para verse.
