@@ -35,6 +35,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { CommandPalette } from '@/components/layout/command-palette';
 import { readCrumb, subscribeCrumb } from '@/components/layout/crumb';
 import { NoticeBell } from '@/components/layout/notice-bell';
 import { badgeOf, countLeaves, filterNav } from '@/lib/nav-filter';
@@ -740,6 +741,7 @@ export function DashboardShell({
               <Globe className="h-4 w-4" aria-hidden />
               {homeLabel}
             </Link>
+            <CommandPalette groups={navGroups} />
             <NoticeBell />
             {topBar}
           </div>

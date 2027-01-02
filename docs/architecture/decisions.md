@@ -5130,7 +5130,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Cualquiera con el enlace ve la posición del carro (la del viaje, no la del pasajero) mientras el viaje está en curso: el pasajero decide a quién lo envía. No hay caducidad por tiempo propia: la da la llegada del viaje o el apagado. La migración `0200_enlace_para_seguir_el_viaje` corre al desplegar. Requiere reconstruir la app con EAS; no se probó en un teléfono real.
 
-## ADR-411 — App de transportistas: inicio más corto, lo urgente y el próximo viaje primero
+## ADR-411 — Portal: «Para hoy» en el resumen de la organización y buscador Ctrl+K
+
+**Contexto.** Una revisión del portal encontró que el Resumen de una organización mezcla cifras y avisos, que los pendientes reales (pagos por verificar, devoluciones, incidencias, salidas sin asignar) estaban repartidos en varias pantallas, y que con unas 25 pantallas por organización faltaba una forma rápida de llegar a ellas. El componente `command` (cmdk) existía sin usarse.
+
+**Decisión.** `OrgTodo` («Para hoy»): cuatro contadores con enlace a la pantalla donde se resuelve cada cosa, cada uno según los permisos del rol (`finance.manage`, `bookings.view`) y sin romper el resumen si una consulta falla; «Todo al día» cuando no hay nada. `CommandPalette`: buscador en la barra superior de todo el portal (`DashboardShell`), abre con Ctrl/⌘+K, busca entre las pantallas del menú sin distinguir tildes (`foldText`) y muestra dónde vive cada una. Sin cambios en el API (usa los endpoints que ya leían las pantallas de pagos, incidencias y viajes).
+
+**Consecuencias.** El resumen hace hasta cuatro consultas más por carga; fallan sin avisar (el bloque no aparece) y el resto de la página no depende de ellas. Aún no se buscan reservas, pasajeros ni vehículos desde el buscador: sería un endpoint de búsqueda nuevo. Sin probar en el navegador con datos reales.
+
+## ADR-412 — App de transportistas: inicio más corto, lo urgente y el próximo viaje primero
 
 **Contexto.** En la revisión de la app (pantallas leídas, no vistas en un teléfono) el inicio apilaba unas nueve tarjetas: la foto de perfil iba antes que el próximo viaje, las organizaciones repetían las herramientas de «Trabajo», y el aviso de documentos vencidos —que detiene los viajes— quedaba al final.
 
