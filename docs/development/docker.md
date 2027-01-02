@@ -10,7 +10,9 @@ Elige según en qué estés trabajando:
 | **Todo en Docker**      | Base de datos + API + web | Solo las apps móviles (Expo) | `pnpm stack:app`                          |
 
 - **Local** es el flujo habitual para trabajar en el backend: la API se recarga al editar
-  ([local-setup.md](local-setup.md)).
+  ([local-setup.md](local-setup.md)). `pnpm dev` inicia API y web en paralelo, pero la web espera
+  a que `GET /api/v1/health` responda correctamente antes de arrancar Next.js. Si la API no está
+  lista en 90 segundos, la web termina con una indicación para revisar PostgreSQL y los logs de la API.
 - **Híbrido** es para trabajar en los frontends: no necesitas las herramientas de la API ni correr
   migraciones, y la web y las apps se recargan mientras editas.
 - **Todo en Docker** usa **las mismas imágenes que producción**, con ajustes de desarrollo. Sirve
