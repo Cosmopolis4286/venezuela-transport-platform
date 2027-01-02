@@ -15,7 +15,7 @@ import { addDriverAdvance, removeDriverAdvance } from './actions';
 
 /**
  * «Vales al conductor»: money the company handed the driver of this vehicle ahead of their share
- * (ADR-328). They do not lower the net; «Cierre del día por carro» takes them off the driver's
+ * (ADR-328). They do not lower the net; «Caja por carro y día» takes them off the driver's
  * share. `finance.manage` writes and deletes; `finance.view` only reads.
  */
 export function VehicleAdvancesCard({

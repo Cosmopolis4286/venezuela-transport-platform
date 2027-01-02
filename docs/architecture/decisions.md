@@ -5137,3 +5137,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `OrgTodo` («Para hoy»): cuatro contadores con enlace a la pantalla donde se resuelve cada cosa, cada uno según los permisos del rol (`finance.manage`, `bookings.view`) y sin romper el resumen si una consulta falla; «Todo al día» cuando no hay nada. `CommandPalette`: buscador en la barra superior de todo el portal (`DashboardShell`), abre con Ctrl/⌘+K, busca entre las pantallas del menú sin distinguir tildes (`foldText`) y muestra dónde vive cada una. Sin cambios en el API (usa los endpoints que ya leían las pantallas de pagos, incidencias y viajes).
 
 **Consecuencias.** El resumen hace hasta cuatro consultas más por carga; fallan sin avisar (el bloque no aparece) y el resto de la página no depende de ellas. Aún no se buscan reservas, pasajeros ni vehículos desde el buscador: sería un endpoint de búsqueda nuevo. Sin probar en el navegador con datos reales.
+
+## ADR-412 — Portal: menú de la organización más claro
+
+**Contexto.** El menú de una organización sumaba unas 25 pantallas y varios nombres se confundían: «Cierres de caja» y «Cierre del día por carro» (una es el efectivo por viaje, la otra el estado de cuenta de cada vehículo), y «Saldo» en el menú frente a «Liquidaciones» en el título de la pantalla.
+
+**Decisión.** La pantalla de liquidaciones se llama igual en el menú y en su título («Liquidaciones»); «Cierres de caja» pasa a «Caja por viaje» y se mueve a **Finanzas**, junto a «Caja por carro y día» (antes «Cierre del día por carro»). Lo que se toca de vez en cuando (Documentos, Identidad comercial, Terminales, Teléfonos de conductores y Tasas de cambio) va en un submenú **Configuración** bajo **Organización**; el número de documentos pendientes se suma en ese submenú. Mismas rutas y permisos; solo cambian nombres y agrupación. Pruebas del menú actualizadas.
+
+**Consecuencias.** Quien ya conocía el menú tiene que encontrar cinco pantallas en «Configuración» y una en «Finanzas»; el buscador Ctrl+K (ADR-410) las encuentra por nombre. Los títulos de las pantallas renombradas y la guía de empresas se actualizaron. Sin probar en el navegador con datos reales.

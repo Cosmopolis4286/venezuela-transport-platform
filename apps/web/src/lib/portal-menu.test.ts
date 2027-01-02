@@ -9,6 +9,7 @@ import {
   type OrganizationRole,
 } from '@vtp/shared-types';
 import { describe, expect, it } from 'vitest';
+import { badgeOf } from './nav-filter';
 import { organizationNavGroups, portalKindOf, portalNav, portalNavGroups } from './portal-menu';
 
 const membership = (role: OrganizationRole, type: Organization['type'] = 'bus_company') =>
@@ -94,12 +95,33 @@ describe('organizationNavGroups', () => {
       documentsMissing: 1,
     })
       .flatMap((group) => group.items)
-      .filter((item) => item.badge)
-      .map((item) => [item.label, item.badge]);
+      .filter((item) => badgeOf(item) > 0)
+      .map((item) => [item.label, badgeOf(item)]);
+    // Documents sit inside «Configuración»: its count adds up what waits in it.
     expect(badges).toEqual([
       ['Flota', 2],
       ['Equipo', 4],
-      ['Documentos', 1],
+      ['Configuración', 1],
+    ]);
+  });
+  it('keeps the set-up behind «Configuración» and names the cash pages apart', () => {
+    const groups = organizationNavGroups(membership('owner', 'bus_company'));
+    const settings = groups.flatMap((g) => g.items).find((i) => i.label === 'Configuración');
+    expect(settings?.children?.map((c) => c.label)).toEqual([
+      'Documentos',
+      'Identidad comercial',
+      'Terminales',
+      'Teléfonos de conductores',
+      'Tasas de cambio',
+    ]);
+    const finance = groups.flatMap((g) => g.items).find((i) => i.label === 'Finanzas');
+    expect(finance?.children?.map((c) => c.label)).toEqual([
+      'Cobros',
+      'Liquidaciones',
+      'Reportes',
+      'Caja por viaje',
+      'Caja por carro y día',
+      'Rentabilidad por salida',
     ]);
   });
   it('shows each role only what its permissions open', () => {
