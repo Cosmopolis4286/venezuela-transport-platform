@@ -31,6 +31,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useNearMe } from '@/components/near-me';
 import { useT } from '@/i18n/use-t';
 import { isOpenRide } from '@/lib/taxi';
+import { isFavorite, withoutFavorites } from '@/lib/favorite-routes';
+import { toggleFavoriteRoute, useFavoriteRoutes } from '@/lib/favorite-routes-store';
 import { saveRecentRoute, useRecentRoutes } from '@/lib/recent-routes-store';
 import { useSavedTickets } from '@/lib/saved-tickets-store';
 import { useSellingZones } from '@/lib/zones';
@@ -179,7 +181,10 @@ export default function SearchScreen() {
   const zones = useSellingZones();
   const { from, to, date, setDate, swap, setStop, scope, setScope } = useSearch();
   const nearMe = useNearMe();
-  const usual = useRecentRoutes();
+  const recent = useRecentRoutes();
+  const favorites = useFavoriteRoutes();
+  const usual = withoutFavorites(recent, favorites);
+  const current = from && to && from.id !== to.id ? { from, to } : null;
   const { t, locale } = useT();
   const days = upcomingDays(7, undefined, locale, t.home);
   const ready = from && to && from.id !== to.id;
@@ -267,6 +272,14 @@ export default function SearchScreen() {
                 router.push('/results');
               }}
             />
+            {current ? (
+              <Button
+                variant="link"
+                icon={isFavorite(favorites, current) ? 'star' : 'star-outline'}
+                title={isFavorite(favorites, current) ? t.home.favoriteRemove : t.home.favoriteAdd}
+                onPress={() => toggleFavoriteRoute(current)}
+              />
+            ) : null}
             {/* What the two modes mean and the location promise: small, below the button. */}
             <Body muted small>
               {need === 'zone' ? t.home.zoneHint : t.home.longHint}{' '}
@@ -277,6 +290,28 @@ export default function SearchScreen() {
       </Card>
       <TermsPrompt />
 
+      {/* Starred routes ("Casa → Trabajo"): one tap to search them again, for today. */}
+      {need !== 'taxi' && favorites.length ? (
+        <>
+          <SectionLabel>{t.home.favoritesTitle}</SectionLabel>
+          <ListGroup>
+            {favorites.map((r) => (
+              <ListItem
+                key={`fav-${r.from.id}-${r.to.id}`}
+                icon="star"
+                title={`${r.from.city} → ${r.to.city}`}
+                onPress={() => {
+                  setStop('from', r.from);
+                  setStop('to', r.to);
+                  setDate(days[0]!.value);
+                  saveRecentRoute(r);
+                  router.push('/results');
+                }}
+              />
+            ))}
+          </ListGroup>
+        </>
+      ) : null}
       {/* "Mi ruta de siempre": one tap to search the same trip again, for today. */}
       {need !== 'taxi' && usual.length ? (
         <>

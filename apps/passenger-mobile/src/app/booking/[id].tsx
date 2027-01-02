@@ -33,6 +33,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ConnectionWarning } from '@/components/connection-warning';
+import { AddToCalendar } from '@/components/add-to-calendar';
 import { DriverCard } from '@/components/driver-card';
 import { FollowShare } from '@/components/follow-share';
 import { BookingHero } from '@/components/booking-hero';
@@ -307,6 +308,9 @@ export default function BookingScreen() {
       ) : null}
       {status === 'confirmed' && !operatorCancelled && !data.trip.destinationArrivedAt ? (
         <FollowShare booking={data} />
+      ) : null}
+      {status === 'confirmed' && !operatorCancelled && !data.trip.destinationArrivedAt ? (
+        <AddToCalendar booking={data} />
       ) : null}
       <SectionLabel>{t.booking.more}</SectionLabel>
       <ProblemReport booking={data} />
