@@ -372,7 +372,7 @@ la empresa; si es de la política general, a las empresas que no tienen un valor
 «desde ahora» no avisa a nadie: para eso, programa.
 
 Comisión de la plataforma (hoy **8 %**) y **tramos de reembolso** (hoy 100 % con 24 h o más de
-anticipación, 75 % con 6 h, 50 % con 2 h o más, nada después; el cargo por servicio se devuelve en la
+anticipación, 75 % con 6 h, 50 % con 2 h o más, 25 % hasta la salida y nada después de que sale; el cargo por servicio se devuelve en la
 misma proporción y lo asume la plataforma) para las empresas sin política propia, y los
 **tramos suburbanos** (hoy 100 % con 24 h, 75 % con 2 h, 50 % con 30 min, nada después), que valen
 para las rutas suburbanas de todas las empresas. También la **cancelación de taxis y motos por

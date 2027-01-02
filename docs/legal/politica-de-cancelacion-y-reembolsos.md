@@ -18,17 +18,17 @@ salga o algún pasajero de la reserva aborde**.
 En las **rutas entre ciudades** (interurbanas) aplica la política de la empresa de transporte; si
 la empresa no fijó una propia, aplica la general:
 
-| Si cancela…                            | Se devuelve                                     |
-| -------------------------------------- | ----------------------------------------------- |
-| Con **24 horas o más** de anticipación | **100 %** de lo pagado                          |
-| Entre 24 y 6 horas antes               | **75 %** de lo pagado                           |
-| Entre 6 y 2 horas antes                | **50 %** de lo pagado                           |
-| Con menos de 2 horas                   | Nada (el puesto queda libre para otro pasajero) |
+| Si cancela…                               | Se devuelve            |
+| ----------------------------------------- | ---------------------- |
+| Con **24 horas o más** de anticipación    | **100 %** de lo pagado |
+| Entre 24 y 6 horas antes                  | **75 %** de lo pagado  |
+| Entre 6 y 2 horas antes                   | **50 %** de lo pagado  |
+| Con menos de 2 horas y antes de la salida | **25 % de lo pagado**  |
 
 El **cargo por servicio** de {{nombre_comercial}}, que se paga además del pasaje, se devuelve **en
 la misma proporción** que el pasaje: con el 100 % se devuelve entero, con el 75 % se devuelve el
 75 % del cargo, y así. Ese reembolso lo asume {{nombre_comercial}}, no la empresa de transporte.
-Quien no se presenta a la salida no recibe reembolso.
+Quien no se presenta a la salida no recibe reembolso. Una vez registrada la salida, tampoco se admite cancelación ni reembolso por esta vía.
 
 En las **rutas suburbanas** (urbanas o suburbanas) aplica, para todas las empresas, esta escala:
 
