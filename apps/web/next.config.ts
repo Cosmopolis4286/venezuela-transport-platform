@@ -5,7 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  experimental: { serverActions: { bodySizeLimit: '10mb' } },
+  // `globalNotFound`: a branded 404 for addresses that match no page (there are two root layouts).
+  experimental: { serverActions: { bodySizeLimit: '10mb' }, globalNotFound: true },
   // Security headers on every page (Caddy adds HSTS in production). The CSP only restricts what
   // needs no nonces: no framing (clickjacking), no plugins, forms and <base> only to this site.
   async headers() {

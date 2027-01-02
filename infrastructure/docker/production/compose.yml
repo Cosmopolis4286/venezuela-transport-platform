@@ -159,6 +159,8 @@ services:
       API_INTERNAL_BASE_URL: http://api:4000/api/v1
       # Behind Caddy: passes each visitor's IP to the API (its per-IP limits; API_TRUST_PROXY_HOPS).
       WEB_TRUST_PROXY_HOPS: '1'
+      # Public address of the site: absolute links in previews, robots.txt and sitemap.xml.
+      PUBLIC_WEB_URL: https://${VTP_WEB_DOMAIN:?Set VTP_WEB_DOMAIN}
       NODE_OPTIONS: --max-old-space-size=320
     tmpfs:
       - /tmp

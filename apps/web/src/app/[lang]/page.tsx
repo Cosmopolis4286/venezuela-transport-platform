@@ -251,25 +251,27 @@ async function Landing() {
               <div className="mt-6 space-y-3 text-sm">
                 {(
                   [
-                    [Mail, l.helpEmail, text(module, 'email', 'soporte@venruta.com'), 'mailto:'],
-                    [Phone, l.helpPhone, text(module, 'phone', '+58 212-555-0100'), 'tel:'],
+                    [Mail, l.helpEmail, text(module, 'email', ''), 'mailto:'],
+                    [Phone, l.helpPhone, text(module, 'phone', ''), 'tel:'],
                   ] as const
-                ).map(([Icon, label, value, scheme]) => (
-                  <div key={label} className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="font-medium">{label}</p>
-                      <a
-                        href={`${scheme}${value.replace(scheme === 'tel:' ? /[^\d+]/g : /\s/g, '')}`}
-                        className="text-muted-foreground hover:text-primary hover:underline"
-                      >
-                        {value}
-                      </a>
+                )
+                  .filter(([, , value]) => value.trim() !== '')
+                  .map(([Icon, label, value, scheme]) => (
+                    <div key={label} className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <p className="font-medium">{label}</p>
+                        <a
+                          href={`${scheme}${value.replace(scheme === 'tel:' ? /[^\d+]/g : /\s/g, '')}`}
+                          className="text-muted-foreground hover:text-primary hover:underline"
+                        >
+                          {value}
+                        </a>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
               </div>
             </div>
             <div className="relative min-h-52 bg-navy">

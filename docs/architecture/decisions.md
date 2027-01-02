@@ -5065,3 +5065,17 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Esos textos pasan al diccionario (`scanner.credentialQr`, `viewfinder`, `viewfinderHint`, `signInSubtitle`) y se quita `autoLocale="es"` de la app: «Automático» vuelve a seguir el idioma del teléfono, como en la app de pasajeros, y quien eligió uno en «Más → Idioma» lo conserva. La propiedad `autoLocale` de `I18nProvider` se queda por si otra app se traduce por partes. Sin cambios en el API.
 
 **Consecuencias.** Un conductor con el teléfono en inglés o portugués verá la app en ese idioma al actualizar; si prefiere español lo elige en «Más». Traducciones en/pt-BR sin revisión de hablantes nativos; los textos que escribe el equipo (motivos de rechazo, notas) y los nombres de niveles siguen como se redactaron.
+
+## ADR-404 — Auditoría del portal web antes del lanzamiento
+
+**Contexto.** Antes de abrir la web al público se revisó `apps/web` sobre la compilación de producción (ver [la auditoría](../analisis/auditoria-portal-web-2027-01.md)). No había fallos de seguridad nuevos ni avisos de dependencias en la web o la API, pero sí huecos de presentación y posicionamiento: sin `robots.txt` ni `sitemap.xml`, un `hreflang` que apuntaba a la portada desde todas las páginas, sin vista previa al compartir enlaces, una 404 en inglés y sin marca, páginas sin `h1`, enlaces del pie demasiado pequeños y un correo y un teléfono inventados que aparecían si la administración no los llenaba.
+
+**Decisión.**
+
+- `PUBLIC_WEB_URL` (solo servidor, se lee **en cada petición** con `connection()`, no al compilar: la misma imagen sirve cualquier dominio). Compose la toma de `VTP_WEB_DOMAIN`. Alimenta `metadataBase`, `robots.ts` y `sitemap.ts`. Sin ella el sitemap sale vacío y `robots.txt` no lleva `Sitemap:` (no se inventa un dominio).
+- El sitemap lleva las páginas públicas fijas en los tres idiomas con sus `alternates`; rutas, destinos y empresas se descubren por enlaces. Se quitó el `hreflang` del layout, que era incorrecto para todo salvo la portada.
+- Open Graph y Twitter en el layout público, e imagen 1200×630 por idioma (`opengraph-image.tsx`, con `params`: las _root params_ no existen aún en los _route handlers_).
+- `global-not-found.tsx` (experimental en Next.js 16: hay dos layouts raíz) trilingüe y `[lang]/not-found.tsx` en el idioma de la página.
+- Contacto del pie y de la ayuda de la portada: solo lo que escribió la administración.
+
+**Consecuencias.** La bandera `experimental.globalNotFound` puede cambiar en una versión de Next.js; si se rompe, la 404 vuelve a la de Next.js sin perder funciones. Las páginas siguen con `Cache-Control: no-store` (I6 de la auditoría). Quedan, con dueño y pasos, los bloqueantes de la auditoría (textos legales, dominio, correo, captcha, copias) y las fotos de Pexels y las teselas de OpenStreetMap, que conviene alojar antes de tener tráfico.

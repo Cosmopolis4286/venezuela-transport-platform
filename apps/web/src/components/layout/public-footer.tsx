@@ -54,13 +54,16 @@ export function PublicFooter({
     ['/portal', t.footer.fleet],
     ['/portal', t.footer.tickets],
   ] as const;
-  const contacts = [
-    [Mail, contact?.email?.trim() || 'soporte@venruta.com'],
-    [Phone, contact?.phone?.trim() || '+58 212-555-0100'],
-    [MapPin, contact?.location?.trim() || t.footer.location],
-  ] as const;
+  // No invented e-mail or phone: what the administration did not fill in is not shown.
+  const contacts = (
+    [
+      [Mail, contact?.email?.trim() ?? ''],
+      [Phone, contact?.phone?.trim() ?? ''],
+      [MapPin, contact?.location?.trim() || t.footer.location],
+    ] as const
+  ).filter(([, value]) => value !== '');
   const column = 'mb-3 text-sm font-semibold tracking-wider text-white/90 uppercase';
-  const link = 'text-sm text-white/70 transition-colors hover:text-white';
+  const link = 'inline-block py-1 text-sm text-white/70 transition-colors hover:text-white';
   return (
     <footer className="border-t bg-navy text-white">
       <div className="container py-12">
@@ -81,7 +84,7 @@ export function PublicFooter({
           </div>
           <div>
             <h3 className={column}>{t.footer.platform}</h3>
-            <ul className="space-y-2">
+            <ul className="space-y-1">
               {platform.map(([href, label]) => (
                 <li key={href}>
                   <Link href={href} className={link}>
@@ -93,7 +96,7 @@ export function PublicFooter({
           </div>
           <div>
             <h3 className={column}>{t.footer.account}</h3>
-            <ul className="space-y-2">
+            <ul className="space-y-1">
               {account.map(([href, label]) => (
                 <li key={href}>
                   <Link href={href} hrefLang="es" className={link}>
@@ -105,7 +108,7 @@ export function PublicFooter({
           </div>
           <div>
             <h3 className={column}>{t.footer.operators}</h3>
-            <ul className="space-y-2">
+            <ul className="space-y-1">
               {operators.map(([href, label]) => (
                 <li key={label}>
                   <Link href={href} hrefLang="es" className={link}>
@@ -118,7 +121,7 @@ export function PublicFooter({
           <div>
             <h3 className={column}>{t.footer.legalTitle}</h3>
             <nav aria-label={t.legal.footer}>
-              <ul className="space-y-2">
+              <ul className="space-y-1">
                 {support ? <li className={`${link} flex flex-col gap-2`}>{support}</li> : null}
                 {legal.map(([slug, label]) => (
                   <li key={slug}>

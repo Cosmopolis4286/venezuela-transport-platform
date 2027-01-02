@@ -48,9 +48,9 @@ function AccessText({
 }) {
   return (
     <>
-      <h2 className="bg-gradient-to-br from-white via-white to-teal-200 bg-clip-text text-3xl leading-tight font-bold tracking-tight text-transparent xl:text-4xl">
+      <h1 className="bg-gradient-to-br from-white via-white to-teal-200 bg-clip-text text-3xl leading-tight font-bold tracking-tight text-transparent xl:text-4xl">
         {title}
-      </h2>
+      </h1>
       <p className="max-w-md text-base leading-relaxed text-white/70">{intro}</p>
     </>
   );
