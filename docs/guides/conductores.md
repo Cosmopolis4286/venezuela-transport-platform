@@ -260,6 +260,7 @@ boletos guardados.
    saldo, y con **3 liberaciones tardías en 24 horas** no puedes tomar viajes por un tiempo.
    Si esperaste **10 minutos** en el punto y el pasajero no llegó, toca **El pasajero no llegó**: el
    viaje se cancela y el pasajero paga la tasa de cancelación en su próximo viaje.
+   Esas dos opciones están en **Más opciones**, debajo del botón grande, y cada una **pide confirmación** explicando qué pasa. Si el pasajero tiene teléfono, **Llamar al pasajero** marca desde la misma tarjeta.
 4. El pasajero te paga directamente. Si la solicitud dice **«Cobra además … de una cancelación
    anterior»**, cóbrale también esa tasa en efectivo: es de la línea que salió a buscarlo antes
    (si fue otra, la plataforma se la descuenta a tu línea en la liquidación y se la paga a ella).

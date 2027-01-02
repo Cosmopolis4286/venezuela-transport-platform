@@ -33,7 +33,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
-- **«Ventas en efectivo» más rápida (ADR-401)**: **Repetir: A → B** rellena el tramo de tu última venta de hoy, una línea con una sola ruta ya la trae elegida, los pasajeros se cuentan con − y + (hasta 60) y **Anular** pide confirmar.
+- **«Ventas en efectivo» más rápida (ADR-402)**: **Repetir: A → B** rellena el tramo de tu última venta de hoy, una línea con una sola ruta ya la trae elegida, los pasajeros se cuentan con − y + (hasta 60) y **Anular** pide confirmar.
 - **«Mi ganancia» más cómoda (ADR-398)**: al anotar una carrera o un gasto el formulario se cierra con un aviso, borrar pide confirmación, **Repetir** rellena un gasto anterior, las listas muestran 5 con «Ver los N», hay esqueleto al cargar y un estado vacío con botón, y un enlace a Mis cobros.
 - **Movimientos en «Mis cobros» (ADR-395)**: la app de transportistas lista cada viaje o carrera cobrada, cancelación, comisión y pago recibido o de comisiones, del más reciente al más viejo y de a 20; los pagos semanales muestran «En camino» hasta que se transfieren. API nueva: `GET /me/earnings/history`.
 - **«Mis cobros» más claro en la app de transportistas (ADR-392)**: un bloque por moneda con lo que te deben o debes, la fecha del próximo pago y lo que falta para el mínimo, una barra del límite de deuda, cada empresa con su estado, tu cuenta de cobro resumida (con «Cambiar»), recibos plegados y las reglas en un desplegable.
