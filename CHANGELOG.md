@@ -37,7 +37,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
-- **App de transportistas: inicio más corto (ADR-410)**: primero los avisos de documentos y el próximo viaje, con los demás viajes plegados; «Trabajas con» en una sola tarjeta; «Mi actividad» plegable; la foto de perfil pasa a «Más».
+- **App de transportistas: inicio más corto (ADR-411)**: primero los avisos de documentos y el próximo viaje, con los demás viajes plegados; «Trabajas con» en una sola tarjeta; «Mi actividad» plegable; la foto de perfil pasa a «Más».
 - **Mapas con proveedor propio (ADR-406)**: variables `NEXT_PUBLIC_MAP_TILE_URL` y `NEXT_PUBLIC_MAP_TILE_CREDIT` para pasar de OpenStreetMap público a un proveedor de teselas sin tocar código.
 - **Web lista para producción (ADR-404)**: `robots.txt`, `sitemap.xml` con los tres idiomas, vista previa al compartir enlaces (título, descripción e imagen), página 404 con marca en cada idioma, y la [auditoría del portal web](docs/analisis/auditoria-portal-web-2027-01.md) con lo que falta para abrir. Variable nueva `PUBLIC_WEB_URL` (Compose la pone sola).
 - **«Ventas en efectivo» más rápida (ADR-402)**: **Repetir: A → B** rellena el tramo de tu última venta de hoy, una línea con una sola ruta ya la trae elegida, los pasajeros se cuentan con − y + (hasta 60) y **Anular** pide confirmar.

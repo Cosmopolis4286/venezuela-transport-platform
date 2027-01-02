@@ -34,6 +34,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ConnectionWarning } from '@/components/connection-warning';
 import { DriverCard } from '@/components/driver-card';
+import { FollowShare } from '@/components/follow-share';
 import { BookingHero } from '@/components/booking-hero';
 import { BookingTimeline } from '@/components/booking-timeline';
 import { LiveCar } from '@/components/live-car';
@@ -303,6 +304,9 @@ export default function BookingScreen() {
       {status === 'confirmed' && !operatorCancelled ? <OnwardRide stop={data.to} /> : null}
       {status === 'confirmed' && !operatorCancelled && !data.trip.destinationArrivedAt ? (
         <ShareTickets booking={data} />
+      ) : null}
+      {status === 'confirmed' && !operatorCancelled && !data.trip.destinationArrivedAt ? (
+        <FollowShare booking={data} />
       ) : null}
       <SectionLabel>{t.booking.more}</SectionLabel>
       <ProblemReport booking={data} />

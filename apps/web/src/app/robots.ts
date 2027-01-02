@@ -20,6 +20,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         '/*/reserva/',
         '/*/reservar',
         '/*/taxi/',
+        '/*/seguir/',
       ],
     },
     ...(origin ? { sitemap: `${origin.origin}/sitemap.xml`, host: origin.origin } : {}),

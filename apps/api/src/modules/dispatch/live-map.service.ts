@@ -1,8 +1,10 @@
+import { randomBytes } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   LIVE_POSITION_MAX_AGE_SECONDS,
   ROUTE_DEVIATION_METERS,
   PUBLIC_MAP_LAG_SECONDS,
+  type BookingFollowLink,
   type BookingLive,
   type BookingLiveEta,
   type BookingLiveStatus,
@@ -11,12 +13,14 @@ import {
   type LiveSharing,
   type LiveVehicle,
   type ParcelLive,
+  type PublicFollow,
   type RouteLive,
 } from '@vtp/shared-types';
 import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import {
+  bookingFollowLinks,
   bookings,
   tripDeviations,
   tripPositions,
@@ -25,6 +29,8 @@ import {
 } from '../bookings/bookings.schema.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { routeGeometries, routes, routeStops, stops } from '../network/network.schema.js';
+import { users } from '../identity/identity.schema.js';
+import { vehicles } from '../fleet/fleet.schema.js';
 import { TtlCache } from '../../common/ttl-cache.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { estimateGpsEta } from './gps-eta.js';
@@ -305,6 +311,11 @@ export class LiveMapService {
 
   /** Where the car of the passenger's paid booking is (any visibility but `off`). */
   async bookingLive(userId: string, bookingId: string): Promise<BookingLive> {
+    return this.liveOfBooking(bookingId, userId);
+  }
+
+  /** The same view for the private follow link, where there is no signed-in user (`userId` null). */
+  private async liveOfBooking(bookingId: string, userId: string | null): Promise<BookingLive> {
     const [row] = await this.database.db
       .select({
         liveMap: routes.liveMap,
@@ -331,7 +342,7 @@ export class LiveMapService {
       .where(
         and(
           eq(bookings.id, bookingId),
-          eq(bookings.userId, userId),
+          userId === null ? undefined : eq(bookings.userId, userId),
           eq(bookings.status, 'confirmed'),
         ),
       );
@@ -364,6 +375,111 @@ export class LiveMapService {
       eta = await this.estimateBookingEta(row.routeId, row.toStopId, position, row.departedAt);
     }
     return { visibility, status, position, eta };
+  }
+
+  // --- The link a relative follows the trip with --------------------------------------------
+
+  /** The passenger switches the link on (or gets the same one again if it was already on). */
+  async createFollowLink(userId: string, bookingId: string): Promise<BookingFollowLink> {
+    const [booking] = await this.database.db
+      .select({ id: bookings.id, arrivedAt: trips.arrivedAt })
+      .from(bookings)
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .where(
+        and(
+          eq(bookings.id, bookingId),
+          eq(bookings.userId, userId),
+          eq(bookings.status, 'confirmed'),
+        ),
+      );
+    if (!booking) throw notFound('Booking not found');
+    if (booking.arrivedAt) {
+      throw ApiException.conflict('The trip already arrived', 'TRIP_WRONG_STEP');
+    }
+    const fresh = randomBytes(18).toString('base64url');
+    // One row per booking: switching it on again after switching it off gives a NEW secret, so an
+    // old copy of the link never comes back to life.
+    const [existing] = await this.database.db
+      .select()
+      .from(bookingFollowLinks)
+      .where(eq(bookingFollowLinks.bookingId, bookingId));
+    if (existing && !existing.revokedAt) return { token: existing.token };
+    await this.database.db
+      .insert(bookingFollowLinks)
+      .values({ bookingId, token: fresh })
+      .onConflictDoUpdate({
+        target: bookingFollowLinks.bookingId,
+        set: { token: fresh, revokedAt: null, createdAt: new Date() },
+      });
+    return { token: fresh };
+  }
+
+  /** The passenger switches it off: the link stops working at once. Idempotent. */
+  async revokeFollowLink(userId: string, bookingId: string): Promise<void> {
+    const [owned] = await this.database.db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(and(eq(bookings.id, bookingId), eq(bookings.userId, userId)));
+    if (!owned) throw notFound('Booking not found');
+    await this.database.db
+      .update(bookingFollowLinks)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(eq(bookingFollowLinks.bookingId, bookingId), isNull(bookingFollowLinks.revokedAt)),
+      );
+  }
+
+  /**
+   * Public: what the relative sees. Only while the paid booking stands, the link is on and the trip
+   * has not arrived; anything else is a plain 404 (no hint of why).
+   */
+  async followView(token: string): Promise<PublicFollow> {
+    if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) throw notFound('Link not found');
+    const [row] = await this.database.db
+      .select({
+        bookingId: bookings.id,
+        line: organizations.tradeName,
+        legalName: organizations.legalName,
+        routeName: routes.name,
+        fromStop: sql<string>`(select name from stops where id = ${bookings.fromStopId})`,
+        toStop: sql<string>`(select name from stops where id = ${bookings.toStopId})`,
+        departsAt: trips.departsAt,
+        arrivedAt: trips.arrivedAt,
+        plate: vehicles.plate,
+        label: vehicles.label,
+        driverFirstName: users.firstName,
+      })
+      .from(bookingFollowLinks)
+      .innerJoin(bookings, eq(bookings.id, bookingFollowLinks.bookingId))
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .innerJoin(organizations, eq(organizations.id, trips.organizationId))
+      .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
+      .leftJoin(users, eq(users.id, trips.driverUserId))
+      .where(
+        and(
+          eq(bookingFollowLinks.token, token),
+          isNull(bookingFollowLinks.revokedAt),
+          eq(bookings.status, 'confirmed'),
+          eq(trips.status, 'scheduled'),
+          isNull(trips.arrivedAt),
+        ),
+      );
+    if (!row) throw notFound('Link not found');
+    const live = await this.liveOfBooking(row.bookingId, null);
+    // The line's own map setting rules: a line without a map shows no position, only the times.
+    if (live.status === 'arrived') throw notFound('Link not found');
+    return {
+      line: row.line ?? row.legalName,
+      from: row.fromStop,
+      to: row.toStop,
+      departsAt: row.departsAt.toISOString(),
+      status: live.status,
+      position: live.position,
+      eta: live.eta,
+      vehicle: row.plate ? { plate: row.plate, label: row.label } : null,
+      driverFirstName: row.driverFirstName,
+    };
   }
 
   /** Estimate only when the route geometry and the latest GPS progress are trustworthy. */

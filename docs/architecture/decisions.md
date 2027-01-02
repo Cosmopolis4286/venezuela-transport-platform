@@ -5122,7 +5122,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Si algún día hay tráfico que lo pida, el camino es separar la parte personal (menú, sesión) en un hueco dinámico y cachear el resto por idioma y ruta con una CDN; hoy no hace falta. La medición fue local y sin carga: no sustituye una prueba con tráfico real.
 
-## ADR-410 — App de transportistas: inicio más corto, lo urgente y el próximo viaje primero
+## ADR-410 — Seguir mi viaje en vivo: enlace privado para un familiar
+
+**Contexto.** La app ya mostraba al pasajero el mapa del carro (ADR-062), pero no había forma de que un familiar viera el viaje sin tener cuenta; `buscar-reserva` pide código y cédula y no muestra el mapa. La revisión de la app de pasajeros lo puso entre lo más útil para las familias.
+
+**Decisión.** El pasajero (con reserva pagada y viaje sin llegar) enciende un enlace con `POST /me/bookings/:id/follow-link` (el mismo mientras esté encendido) y lo apaga con `DELETE`; apagarlo y volver a encenderlo da un token nuevo (`booking_follow_links`, un token de 144 bits por reserva). `GET /follow/:token` es público y devuelve `PublicFollow`: ruta, línea, hora de salida, estado, posición y llegada estimada con las mismas reglas del mapa del pasajero (si la línea no tiene mapa, solo estado y horas), placa y nombre de pila del conductor (elegido por el dueño del producto); nada del pasajero. Responde 404 sin pistas si el token no existe, está apagado, la reserva ya no está pagada, el viaje se canceló o llegó. La página web `/<lang>/seguir/<token>` se refresca cada 15 s, es `noindex` y está en `robots`; la app agrega el botón y el mensaje para compartir en los tres idiomas.
+
+**Consecuencias.** Cualquiera con el enlace ve la posición del carro (la del viaje, no la del pasajero) mientras el viaje está en curso: el pasajero decide a quién lo envía. No hay caducidad por tiempo propia: la da la llegada del viaje o el apagado. La migración `0200_enlace_para_seguir_el_viaje` corre al desplegar. Requiere reconstruir la app con EAS; no se probó en un teléfono real.
+
+## ADR-411 — App de transportistas: inicio más corto, lo urgente y el próximo viaje primero
 
 **Contexto.** En la revisión de la app (pantallas leídas, no vistas en un teléfono) el inicio apilaba unas nueve tarjetas: la foto de perfil iba antes que el próximo viaje, las organizaciones repetían las herramientas de «Trabajo», y el aviso de documentos vencidos —que detiene los viajes— quedaba al final.
 
