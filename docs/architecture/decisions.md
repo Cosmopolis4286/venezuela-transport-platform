@@ -5112,7 +5112,17 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin probar en un teléfono real: los textos de permisos solo se ven en una compilación nativa, no en Expo Go. Traducciones en/pt-BR sin revisión de hablantes nativos.
 
-## ADR-409 — Seguir mi viaje en vivo: enlace privado para un familiar
+## ADR-409 — Caché de la web pública: medir antes de cachear
+
+**Contexto.** Hallazgo I6 de la [auditoría del portal web](../analisis/auditoria-portal-web-2027-01.md): las páginas públicas salen con `Cache-Control: private, no-cache, no-store`.
+
+**Medición** (compilación de producción, local). Las páginas públicas ya son _Partial Prerender_: el armazón es HTML estático y solo los huecos dentro de `<Suspense>` se calculan por petición (`x-nextjs-prerender: 1`, `x-nextjs-postponed: 1`); primer byte en 15–20 ms, respuesta completa en 30–60 ms (la portada, 0,35 s la primera vez). El `no-store` es propio de ese modelo: los huecos leen la sesión (el menú muestra «Iniciar sesión» o la cuenta), así que una CDN no puede guardar el HTML sin mezclar personas. Tampoco conviene: el ahorro sería de milisegundos y el riesgo, servir a alguien la página de otro. `/_next/static` ya es `immutable` y Caddy comprime con zstd y gzip.
+
+**Decisión.** No se cachea el HTML. Sí se corrige lo que costaba de verdad: Next.js sirve `public/` con `max-age=0`, así que cada visita revalidaba los 1,2 MB de fotos propias (ADR-405). Ahora `/fotos/*` lleva `public, max-age=86400, stale-while-revalidate=604800` (un día; una semana más mostrando la anterior mientras se baja la nueva). Una foto cambiada se sube con otro nombre o espera ese día.
+
+**Consecuencias.** Si algún día hay tráfico que lo pida, el camino es separar la parte personal (menú, sesión) en un hueco dinámico y cachear el resto por idioma y ruta con una CDN; hoy no hace falta. La medición fue local y sin carga: no sustituye una prueba con tráfico real.
+
+## ADR-410 — Seguir mi viaje en vivo: enlace privado para un familiar
 
 **Contexto.** La app ya mostraba al pasajero el mapa del carro (ADR-062), pero no había forma de que un familiar viera el viaje sin tener cuenta; `buscar-reserva` pide código y cédula y no muestra el mapa. La revisión de la app de pasajeros lo puso entre lo más útil para las familias.
 
