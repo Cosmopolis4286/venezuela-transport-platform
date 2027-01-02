@@ -20,6 +20,7 @@ import { getActiveZones } from '@/lib/server/network';
 import { getCatalogHome, getTourism } from '@/lib/server/site';
 import { cityPhoto } from '@/lib/city-photos';
 import { siteLines, sitePairs, siteText } from '@/lib/site-content';
+import { sitePhoto } from '@/lib/site-photos';
 
 interface SectionProps {
   module: SiteModule;
@@ -27,11 +28,7 @@ interface SectionProps {
   t: Messages;
 }
 
-const PEXELS = '?auto=compress&cs=tinysrgb&h=650&w=940';
-const photo = (id: number) =>
-  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg${PEXELS}`;
-
-export const TAXI_PHOTO = photo(3230239);
+export const TAXI_PHOTO = sitePhoto('taxi');
 
 function Heading({
   id,

@@ -29,12 +29,11 @@ import { Card } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import { getSite } from '@/lib/server/site';
 import { siteLines, sitePairs, siteText } from '@/lib/site-content';
+import { sitePhoto } from '@/lib/site-photos';
 
-/** VenRuta's photos (Pexels); the admin can replace each one (ADR-120). Only https addresses are drawn. */
-const HERO_IMAGE =
-  'https://images.pexels.com/photos/19199162/pexels-photo-19199162.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
-const HELP_IMAGE =
-  'https://images.pexels.com/photos/14948085/pexels-photo-14948085.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+/** Our photos (`public/fotos`); the admin can replace each one with an https address (ADR-120). */
+const HERO_IMAGE = sitePhoto('merida');
+const HELP_IMAGE = sitePhoto('ayuda');
 
 function httpsUrl(value: string): string | null {
   return value.startsWith('https://') && !/[\s"'()<>]/.test(value) ? value : null;

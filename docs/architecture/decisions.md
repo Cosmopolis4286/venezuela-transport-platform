@@ -5079,3 +5079,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 - Contacto del pie y de la ayuda de la portada: solo lo que escribió la administración.
 
 **Consecuencias.** La bandera `experimental.globalNotFound` puede cambiar en una versión de Next.js; si se rompe, la 404 vuelve a la de Next.js sin perder funciones. Las páginas siguen con `Cache-Control: no-store` (I6 de la auditoría). Quedan, con dueño y pasos, los bloqueantes de la auditoría (textos legales, dominio, correo, captcha, copias) y las fotos de Pexels y las teselas de OpenStreetMap, que conviene alojar antes de tener tráfico.
+
+## ADR-405 — Las fotos de la web se alojan en el propio sitio
+
+**Contexto.** La portada, «Destinos» y la banda de taxi cargaban 10 fotos desde `images.pexels.com` (hallazgo I1 de la [auditoría del portal web](../analisis/auditoria-portal-web-2027-01.md)): cada visita entregaba su IP a un tercero, la página dependía de un servidor ajeno y la política de privacidad no lo decía.
+
+**Decisión.** Las 10 fotos (8 ciudades, taxi y ayuda; la de Mérida sirve también de fondo de la portada) se descargaron una vez a `apps/web/public/fotos/*.jpg` (940×650, ~1,2 MB en total, sin datos de ubicación) y `lib/site-photos.ts` las nombra y apunta a la fuente (id de Pexels; licencia Pexels: uso comercial sin atribución). `city-photos.ts`, la portada y la banda de taxi usan esas rutas. La administración sigue pudiendo reemplazar cada foto con una dirección https propia. Una prueba comprueba que cada foto existe y es un JPEG razonable, que no sobra ninguna y que ningún archivo vuelve a enlazar a Pexels.
+
+**Consecuencias.** El repositorio crece 1,2 MB. Una foto nueva se agrega a `public/fotos` y a `SITE_PHOTOS` (la prueba lo exige). Las teselas de OpenStreetMap siguen siendo de un tercero (I2).

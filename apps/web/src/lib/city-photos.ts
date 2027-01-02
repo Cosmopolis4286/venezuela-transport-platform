@@ -1,18 +1,16 @@
 import { httpsImageUrl } from '@vtp/shared-types';
+import { sitePhoto } from './site-photos';
 
-const photo = (id: number) =>
-  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&h=650&w=940`;
-
-/** VenRuta's photos of its main cities; the admin sets one per city in /admin/destinations (ADR-124). */
+/** Our photos of the main cities (`public/fotos`); the admin sets one per city in /admin/destinations (ADR-124). */
 const CITY_PHOTOS: Record<string, string> = {
-  caracas: photo(38556235),
-  valencia: photo(14951613),
-  maracay: photo(14948046),
-  barquisimeto: photo(17154092),
-  maracaibo: photo(996954),
-  mérida: photo(19199162),
-  'puerto la cruz': photo(9457200),
-  'san cristóbal': photo(19128209),
+  caracas: sitePhoto('caracas'),
+  valencia: sitePhoto('valencia'),
+  maracay: sitePhoto('maracay'),
+  barquisimeto: sitePhoto('barquisimeto'),
+  maracaibo: sitePhoto('maracaibo'),
+  mérida: sitePhoto('merida'),
+  'puerto la cruz': sitePhoto('puerto-la-cruz'),
+  'san cristóbal': sitePhoto('san-cristobal'),
 };
 const ANY_CITY_PHOTO = CITY_PHOTOS.caracas!;
 
