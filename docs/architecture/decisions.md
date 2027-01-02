@@ -5028,7 +5028,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un aviso existente sigue igual. La migración es compatible hacia atrás; una app vieja que no conoce los tipos nuevos los muestra con el nombre guardado. No se añaden horas de motor: un bote avisa por días. El tipo de vehículo no se sincroniza entre teléfonos (no importa: se deduce de los avisos). Sin probar en teléfono.
 
-## ADR-400 — «Ventas en efectivo»: repetir el tramo, contador grande y anular con confirmación
+## ADR-400 — App de transportistas: tanda 14 de traducciones (escáner, cierre de caja, adelantos, nivel)
+
+**Contexto.** Quedaban en español el escáner de QR (credenciales, pegatinas de vehículos, inspecciones) y las tarjetas del inicio del conductor: nivel, actividad, cierre de caja, adelanto y la línea de ruta de los pedidos.
+
+**Decisión.** Bloques `scanner` y `driverCards` en el diccionario (es, en, pt-BR). Los veredictos del lector (`staffVerdict`, `vehicleVerdict`) y `summaryLine` reciben el idioma; el tono sigue en el código y solo cambia el texto (con pruebas). Las etiquetas de documentos del vehículo, inspecciones, estados de adelanto y diferencias de cierre salen del diccionario y no de `@vtp/shared-types`. Fechas y números usan `INTL_LOCALES`.
+
+**Consecuencias.** Con esto todas las pantallas de la app de transportistas tienen diccionario; falta revisar que no queden textos sueltos para quitar `autoLocale="es"`. Traducciones en/pt-BR sin revisión de hablantes nativos.
+
+## ADR-401 — «Ventas en efectivo»: repetir el tramo, contador grande y anular con confirmación
 
 **Contexto.** Un conductor de ruta urbana anota decenas de ventas al día, y cada una pedía elegir ruta, dónde sube, dónde baja y cuántos pasajeros desde cero. El contador era una fila de seis botones (1 a 6) aunque el tope es 60, y «Anular», que quita dinero de la caja del día, se hacía con un solo toque.
 
