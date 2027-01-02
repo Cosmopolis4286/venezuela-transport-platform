@@ -27,6 +27,7 @@ import { SavedTicketsView } from '@/components/saved-tickets-view';
 import { passengerTabs } from '@/lib/bar-tabs';
 import { BookingDraftProvider, useBookingDraft } from '@/lib/booking-draft';
 import { clearLastStretch } from '@/lib/last-stretch-store';
+import { clearFavoriteRoutes } from '@/lib/favorite-routes-store';
 import { clearRecentRoutes } from '@/lib/recent-routes-store';
 import { clearSavedTravelers } from '@/lib/saved-travelers-store';
 import { clearSavedTickets, useKeepTicketsSaved, useSavedTickets } from '@/lib/saved-tickets-store';
@@ -74,6 +75,7 @@ function RootNavigator() {
     if (signedOutOnPurpose || otherAccount) {
       clearSavedTickets();
       clearRecentRoutes();
+      clearFavoriteRoutes();
       clearLastStretch();
       clearSavedTravelers();
       // The names and documents typed for a booking in progress stay in memory otherwise.
