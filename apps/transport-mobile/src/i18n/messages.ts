@@ -115,6 +115,10 @@ const es = {
     rejected: 'Rechazada',
   } as Record<ApplicationStatus, string>,
   independentDriver: (moto: boolean) => `Conductor independiente · ${moto ? 'Moto' : 'Carro'}`,
+  tripBar: {
+    title: 'Viaje en curso',
+    open: 'Abrir',
+  },
   trip: {
     withVehicle: (name: string) => `Vehículo ${name}`,
     noVehicle: 'Sin vehículo asignado',
@@ -1438,6 +1442,10 @@ const en: Messages = {
     rejected: 'Rejected',
   },
   independentDriver: (moto) => `Independent driver · ${moto ? 'Motorbike' : 'Car'}`,
+  tripBar: {
+    title: 'Trip in progress',
+    open: 'Open',
+  },
   trip: {
     withVehicle: (name) => `Vehicle ${name}`,
     noVehicle: 'No vehicle assigned',
@@ -2729,6 +2737,10 @@ const ptBR: Messages = {
     rejected: 'Rejeitada',
   },
   independentDriver: (moto) => `Motorista independente · ${moto ? 'Moto' : 'Carro'}`,
+  tripBar: {
+    title: 'Viagem em andamento',
+    open: 'Abrir',
+  },
   trip: {
     withVehicle: (name) => `Veículo ${name}`,
     noVehicle: 'Sem veículo atribuído',
