@@ -1,4 +1,5 @@
 import {
+  Body,
   Button,
   DeleteAccount,
   Heading,
@@ -7,12 +8,14 @@ import {
   ListGroup,
   ListItem,
   NotificationPreferences,
+  ProfilePhotoCard,
   Screen,
   SectionLabel,
   SupportButton,
   TelegramConnect,
   TwoStep,
   useAuth,
+  useCurrentUser,
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
@@ -27,9 +30,22 @@ import { unsentWork } from '@/lib/local-data';
 export default function More() {
   const { signOut } = useAuth();
   const { t } = useT();
+  const user = useCurrentUser();
   return (
     <Screen>
       <Heading>{t.tabs.more}</Heading>
+      <ProfilePhotoCard
+        name={[user.firstName, user.lastName].filter(Boolean).join(' ') || (user.email ?? '')}
+        subtitle={user.email}
+      >
+        <Body muted>{t.photo.profileNote}</Body>
+        <Button
+          variant="outline"
+          icon="shield-checkmark-outline"
+          title={t.screens.photo}
+          onPress={() => router.push('/photo')}
+        />
+      </ProfilePhotoCard>
       <SectionLabel>{t.more.money}</SectionLabel>
       <ListGroup>
         <ListItem

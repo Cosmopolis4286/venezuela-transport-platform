@@ -25,7 +25,6 @@ import {
   useAuth,
   useCurrentUser,
   userMessage,
-  ProfilePhotoCard,
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -34,8 +33,10 @@ import { useT } from '@/i18n/use-t';
 import { AdvanceCard } from '@/components/advance-card';
 import { DriverLevelCard } from '@/components/driver-level-card';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
+import { CollapsibleSection } from '@/components/collapsible-section';
 import { DriverSummaryCard } from '@/components/driver-summary-card';
 import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
+import { OTHER_TRIPS_OPEN_UP_TO, needsProfilePhoto, nextAndOthers } from '@/lib/home-layout';
 import { dismissFailed, useOutbox } from '@/lib/outbox-store';
 import { useKeepRoutesSaved } from '@/lib/keep-routes';
 import { useOfflineSync } from '@/lib/offline-store';
@@ -107,27 +108,42 @@ export default function Home() {
   const noApplication = application.error?.code === 'NOT_FOUND';
   const refreshing =
     organizations.loading || invitations.loading || application.loading || driving.loading;
-  const orderedDriving = (driving.data ?? [])
-    .slice()
-    .sort((a, b) => Date.parse(a.departsAt) - Date.parse(b.departsAt));
+  const { next: nextTrip, others: otherTrips } = nextAndOthers(driving.data);
+  const activeMemberships = (organizations.data ?? []).filter(
+    (m) => m.organization.status === 'active',
+  );
+
+  const tripCard = (trip: DriverTrip, isNext: boolean) => (
+    <Card key={trip.id}>
+      {isNext ? <Badge label={t.home.nextTrip} tone="success" /> : null}
+      <Row>
+        <InitialTile name={trip.route.name} />
+        <Body>{tripDay(trip, locale)}</Body>
+      </Row>
+      <TripTimeline
+        departs={localTime(trip.departsAt)}
+        arrives={localTime(trip.arrivesAt)}
+        from={trip.from.name}
+        to={trip.to.name}
+        extraDays={daysBetween(trip.departsAt, trip.arrivesAt)}
+      />
+      <Body muted>{tripLoad(trip, locale)}</Body>
+      {tripFill(trip, locale) ? <Banner tone="info">{tripFill(trip, locale)}</Banner> : null}
+      <Button
+        variant={isNext ? 'primary' : 'secondary'}
+        size={isNext ? 'large' : 'default'}
+        icon="people"
+        title={t.home.seePassengers}
+        onPress={() => router.push({ pathname: '/trip/[tripId]', params: { tripId: trip.id } })}
+      />
+    </Card>
+  );
 
   return (
     <Screen
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reloadAll()} />}
     >
       <Hero title={t.home.greeting(user.firstName ?? null)} />
-      <ProfilePhotoCard
-        name={[user.firstName, user.lastName].filter(Boolean).join(' ') || (user.email ?? '')}
-        subtitle={user.email}
-      >
-        <Body muted>{t.photo.profileNote}</Body>
-        <Button
-          variant="outline"
-          icon="shield-checkmark-outline"
-          title={t.screens.photo}
-          onPress={() => router.push('/photo')}
-        />
-      </ProfilePhotoCard>
       <TermsPrompt />
       {offline ? <Banner tone="warning">{t.home.offline}</Banner> : null}
       {outbox.pending.length ? (
@@ -159,6 +175,19 @@ export default function Home() {
           <KeepTicketsOffline key={m.organization.id} organizationId={m.organization.id} />
         ))}
       <Notice message={message} />
+      {/* Expired documents stop the trips: this is not left to the bottom of the screen. */}
+      {application.data?.expiring.length ? (
+        <Card>
+          <Banner tone={application.data.expiring.some((e) => e.expired) ? 'error' : 'warning'}>
+            {application.data.expiring.some((e) => e.expired) ? t.home.expired : t.home.expiring}
+          </Banner>
+          <Button
+            variant="secondary"
+            title={t.home.viewApplication}
+            onPress={() => router.push('/application')}
+          />
+        </Card>
+      ) : null}
 
       {invitations.data?.length ? (
         <>
@@ -198,96 +227,93 @@ export default function Home() {
 
       {drives ? (
         <>
-          <DriverSummaryCard />
           <Subheading>{t.home.myTrips}</Subheading>
           {driving.error && !driving.data ? (
             <LoadError onRetry={driving.reload} loading={driving.loading}>
               {driving.error.userMessage}
             </LoadError>
-          ) : orderedDriving.length ? (
-            orderedDriving.map((trip, index) => (
-              <Card key={trip.id}>
-                {index === 0 ? <Badge label={t.home.nextTrip} tone="success" /> : null}
-                <Row>
-                  <InitialTile name={trip.route.name} />
-                  <Body>{tripDay(trip, locale)}</Body>
-                </Row>
-                <TripTimeline
-                  departs={localTime(trip.departsAt)}
-                  arrives={localTime(trip.arrivesAt)}
-                  from={trip.from.name}
-                  to={trip.to.name}
-                  extraDays={daysBetween(trip.departsAt, trip.arrivesAt)}
-                />
-                <Body muted>{tripLoad(trip, locale)}</Body>
-                {tripFill(trip, locale) ? (
-                  <Banner tone="info">{tripFill(trip, locale)}</Banner>
-                ) : null}
-                <Button
-                  variant={index === 0 ? 'primary' : 'secondary'}
-                  size={index === 0 ? 'large' : 'default'}
-                  icon="people"
-                  title={t.home.seePassengers}
-                  onPress={() =>
-                    router.push({ pathname: '/trip/[tripId]', params: { tripId: trip.id } })
-                  }
-                />
-              </Card>
-            ))
+          ) : nextTrip ? (
+            <>
+              {tripCard(nextTrip, true)}
+              {otherTrips.length ? (
+                <CollapsibleSection
+                  title={t.home.otherTrips(otherTrips.length)}
+                  defaultOpen={otherTrips.length <= OTHER_TRIPS_OPEN_UP_TO}
+                >
+                  {otherTrips.map((trip) => tripCard(trip, false))}
+                </CollapsibleSection>
+              ) : null}
+            </>
           ) : driving.data ? (
             <Body muted>{t.home.noTrips}</Body>
           ) : null}
         </>
       ) : null}
 
-      <Subheading>{t.home.myOrganizations}</Subheading>
+      <Subheading>{t.home.workWith}</Subheading>
       {organizations.error && !organizations.data ? (
         <LoadError onRetry={organizations.reload} loading={organizations.loading}>
           {organizations.error.userMessage}
         </LoadError>
       ) : organizations.data?.length ? (
-        organizations.data.map(({ organization, role }) => (
-          <Card key={organization.id}>
-            {organization.operatedByPlatform ? (
-              // Independent drivers drive "with VTP": the line behind it is never shown (ADR-039).
-              <>
-                <Row>
-                  <InitialTile name="VTP" />
-                  <Body>VTP</Body>
-                </Row>
-                <Body muted>{t.independentDriver(organization.type === 'moto_line')}</Body>
-              </>
-            ) : (
-              <>
-                <Row>
-                  <InitialTile name={organization.tradeName ?? organization.legalName} />
-                  <Body>{organization.tradeName ?? organization.legalName}</Body>
-                </Row>
-                <Body muted>{shared.organizationType[organization.type]}</Body>
-                <Row>
+        <Card>
+          {organizations.data.map(({ organization, role }) => {
+            // Independent drivers drive "with VTP": the line behind it is never shown (ADR-039).
+            const name = organization.operatedByPlatform
+              ? 'VTP'
+              : (organization.tradeName ?? organization.legalName);
+            return (
+              <Row key={organization.id}>
+                <InitialTile name={name} />
+                <Body>{name}</Body>
+                {organization.status === 'active' ? (
                   <Badge label={t.roles[role]} />
+                ) : (
                   <Badge
                     label={t.organizationStatus[organization.status]}
                     tone={statusTone(organization.status)}
                   />
-                </Row>
-              </>
-            )}
-            {organization.status === 'active' ? (
-              <Button
-                title={t.home.openTools}
-                variant="secondary"
-                onPress={() => router.push('/work')}
-              />
-            ) : null}
-          </Card>
-        ))
+                )}
+              </Row>
+            );
+          })}
+          {activeMemberships.length ? (
+            <Button
+              title={t.home.openTools}
+              variant="secondary"
+              onPress={() => router.push('/work')}
+            />
+          ) : null}
+        </Card>
       ) : organizations.data ? (
         <Body muted>{t.home.noOrganizations}</Body>
       ) : null}
 
-      <DriverLevelCard />
-      <AdvanceCard />
+      {needsProfilePhoto(user) ? (
+        <Card>
+          <Body>{t.home.photoPrompt}</Body>
+          <Button
+            variant="outline"
+            icon="camera-outline"
+            title={t.home.photoPromptButton}
+            onPress={() => router.push('/more')}
+          />
+        </Card>
+      ) : null}
+
+      {/* Activity, level and advance: useful, but not what the driver opens the app for. */}
+      {drives ? (
+        <CollapsibleSection title={t.home.myActivity}>
+          <DriverSummaryCard />
+          <DriverLevelCard />
+          <AdvanceCard />
+        </CollapsibleSection>
+      ) : (
+        <>
+          <DriverLevelCard />
+          <AdvanceCard />
+        </>
+      )}
 
       <Subheading>{t.home.driveWithVtp}</Subheading>
       {application.data ? (
@@ -299,11 +325,6 @@ export default function Home() {
               tone={statusTone(application.data.status)}
             />
           </Row>
-          {application.data.expiring.length ? (
-            <Banner tone={application.data.expiring.some((e) => e.expired) ? 'error' : 'warning'}>
-              {application.data.expiring.some((e) => e.expired) ? t.home.expired : t.home.expiring}
-            </Banner>
-          ) : null}
           <Button
             variant="secondary"
             title={t.home.viewApplication}
