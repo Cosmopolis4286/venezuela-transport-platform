@@ -73,9 +73,12 @@ export default function ScannerScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const last = useRef<{ data: string; at: number } | null>(null);
+  // State updates are asynchronous; prevent two different QR codes starting parallel checks.
+  const scanInFlight = useRef(false);
 
   const showing =
     outcome !== null || error !== null || tickets.result !== null || tickets.error !== null;
+  const canScan = !busy && !tickets.busy && !showing;
 
   const verify = async (kind: 'staff' | 'vehicle', data: string) => {
     setBusy(true);
@@ -100,9 +103,10 @@ export default function ScannerScreen() {
 
   const onScanned = ({ data }: BarcodeScanningResult) => {
     const now = Date.now();
-    if (busy || tickets.busy || showing) return;
+    if (scanInFlight.current || busy || tickets.busy || showing) return;
     if (last.current?.data === data && now - last.current.at < REPEAT_MS) return;
     last.current = { data, at: now };
+    scanInFlight.current = true;
     const kind = qrKind(data);
     if (kind === 'other') {
       setError('Ese código no es de VTP.');
@@ -122,6 +126,7 @@ export default function ScannerScreen() {
   };
 
   const next = () => {
+    scanInFlight.current = false;
     setOutcome(null);
     setError(null);
     tickets.reset();
@@ -171,6 +176,10 @@ export default function ScannerScreen() {
             </Card>
           ) : !permission ? null : permission.granted ? (
             <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel="Visor de códigos QR"
+              accessibilityHint="Enfoca el QR de un boleto o credencial VTP."
               style={{
                 height: 320,
                 borderRadius: 12,
@@ -182,7 +191,7 @@ export default function ScannerScreen() {
                 style={{ flex: 1 }}
                 facing="back"
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={onScanned}
+                onBarcodeScanned={canScan ? onScanned : undefined}
               />
             </View>
           ) : (
