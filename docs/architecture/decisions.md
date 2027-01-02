@@ -5050,7 +5050,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin cambios en el API ni en las reglas: los mismos pasos, permisos y cobros. Un toque más para las dos acciones poco frecuentes, a cambio de no equivocarse. Textos nuevos en español, inglés y portugués. Sin probar en teléfono.
 
-## ADR-402 — App de transportistas: traducida por completo, «Automático» vuelve a seguir al teléfono
+## ADR-402 — «Ventas en efectivo»: repetir el tramo, contador grande y anular con confirmación
+
+**Contexto.** Un conductor de ruta urbana anota decenas de ventas al día, y cada una pedía elegir ruta, dónde sube, dónde baja y cuántos pasajeros desde cero. El contador era una fila de seis botones (1 a 6) aunque el tope es 60, y «Anular», que quita dinero de la caja del día, se hacía con un solo toque.
+
+**Decisión.** **Repetir: A → B** aparece mientras no se elige destino y rellena ruta, subida y bajada con el tramo de la última venta de hoy que no esté anulada (`lastSegment`, sin guardar nada en el teléfono: sale de la lista del día). Una línea con una sola ruta publicada la trae elegida. El contador es el `CountStepper` (− y +, de 1 a 60), antes `SeatStepper` de «Voy saliendo» y ahora compartido. Anular pide confirmar. Sin cambios de API.
+
+**Consecuencias.** Repetir no registra: el conductor aún toca «Registrar» (así ve el monto antes de cobrar). Sin señal y sin la lista de hoy cargada no hay tramo que repetir. Pantalla no probada en un teléfono.
+
+## ADR-403 — App de transportistas: traducida por completo, «Automático» vuelve a seguir al teléfono
 
 **Contexto.** Con las tandas 1 a 14 (ADR-348 y siguientes) todas las pantallas de la app de transportistas tienen diccionario en es, en y pt-BR. Una revisión de textos fijos encontró solo tres sueltos: la etiqueta del código QR de la credencial, el visor del escáner (etiqueta y pista de accesibilidad) y el subtítulo del inicio de sesión.
 
