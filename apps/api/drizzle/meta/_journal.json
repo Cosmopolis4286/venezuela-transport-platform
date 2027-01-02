@@ -1401,6 +1401,13 @@
       "when": 1798901224242,
       "tag": "0199_avisos_por_tipo_de_vehiculo",
       "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1798913453839,
+      "tag": "0200_enlace_para_seguir_el_viaje",
+      "breakpoints": true
     }
   ]
 }
