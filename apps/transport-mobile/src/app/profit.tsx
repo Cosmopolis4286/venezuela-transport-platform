@@ -4,6 +4,7 @@ import {
   Body,
   Button,
   Card,
+  EmptyState,
   Field,
   HBarList,
   Row,
@@ -11,6 +12,7 @@ import {
   PageTitle,
   Screen,
   Segmented,
+  SkeletonCard,
   Subheading,
   useApi,
   useAuth,
@@ -32,8 +34,9 @@ import {
   type OwnRideMode,
   type ProfitSummary,
 } from '@vtp/shared-types';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { Alert, RefreshControl, View } from 'react-native';
 import { ProfitHero } from '@/components/profit-hero';
 import { useT } from '@/i18n/use-t';
 import { dayStats, incomeSources } from '@/lib/profit-insights';
@@ -88,6 +91,10 @@ export default function Profit() {
   const [share, setShare] = useState<'no' | 'yes'>('no');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Confirmation of the last thing recorded; the form closes so the result is in sight.
+  const [done, setDone] = useState<string | null>(null);
+  const [showAllExpenses, setShowAllExpenses] = useState(false);
+  const [showAllRides, setShowAllRides] = useState(false);
 
   const add = async () => {
     setBusy(true);
@@ -109,6 +116,8 @@ export default function Profit() {
       setNote('');
       setTripId('none');
       setShare('no');
+      setForm(null);
+      setDone(t.profit.savedExpense);
       await reload();
     } catch (e) {
       setError(userMessage(e));
@@ -148,7 +157,9 @@ export default function Profit() {
     };
     try {
       await withTimeout(api.request('/me/own-rides', { body }));
-      setOwnMessage(t.profit.ownSaved);
+      setOwnMessage(null);
+      setDone(t.profit.ownSaved);
+      setForm(null);
       setOwnAmount('');
       setOwnNote('');
       setOwnPassengers('1');
@@ -171,6 +182,24 @@ export default function Profit() {
     } finally {
       setOwnBusy(false);
     }
+  };
+
+  const confirmDelete = (action: () => Promise<void>) =>
+    Alert.alert(t.profit.deleteTitle, t.profit.deleteBody, [
+      { text: t.profit.deleteCancel, style: 'cancel' },
+      { text: t.profit.delete, style: 'destructive', onPress: () => void action() },
+    ]);
+
+  /** Fill the expense form with a past one: fuel and the like repeat every day. */
+  const repeatExpense = (e: ProfitSummary['expenses'][number]) => {
+    setKind(e.kind);
+    setCurrency(e.currency);
+    setAmount(e.amount);
+    setNote(e.note ?? '');
+    setTripId('none');
+    setShare('no');
+    setDone(null);
+    setForm('expense');
   };
 
   const removeOwn = async (id: string) => {
@@ -221,7 +250,16 @@ export default function Profit() {
           {userMessage(profit.error)}
         </LoadError>
       ) : null}
-      {data && data.byCurrency.length === 0 ? <Body muted>{t.profit.empty}</Body> : null}
+      {profit.loading && !data ? <SkeletonCard /> : null}
+      {data && data.byCurrency.length === 0 ? (
+        <EmptyState
+          icon="stats-chart-outline"
+          title={t.profit.emptyTitle}
+          hint={t.profit.emptyHint}
+          actionTitle={t.profit.registerRide}
+          onAction={() => setForm('ride')}
+        />
+      ) : null}
       {(data?.byCurrency ?? []).map((f) => (
         <ProfitHero
           key={f.currency}
@@ -251,6 +289,7 @@ export default function Profit() {
           />
         </View>
       </Row>
+      {done && form === null ? <Banner tone="success">{done}</Banner> : null}
       {form === 'ride' ? (
         <Card>
           <Subheading>{t.profit.addOwn}</Subheading>
@@ -482,7 +521,7 @@ export default function Profit() {
       {(data?.ownRides ?? []).length ? (
         <Card>
           <Subheading>{t.profit.myOwnRides}</Subheading>
-          {data!.ownRides.map((r) => (
+          {(showAllRides ? data!.ownRides : data!.ownRides.slice(0, 5)).map((r) => (
             <Card key={r.id}>
               <Body>
                 {t.ownMode[r.mode]} · {money(r.amount, r.currency)} · {t.ownMethod[r.paymentMethod]}
@@ -491,16 +530,27 @@ export default function Profit() {
                 {r.occurredOn} · {t.profit.passengerCount(r.passengers)}
                 {r.note ? ` · ${r.note}` : ''}
               </Body>
-              <Button variant="link" title={t.profit.delete} onPress={() => void removeOwn(r.id)} />
+              <Button
+                variant="link"
+                title={t.profit.delete}
+                onPress={() => confirmDelete(() => removeOwn(r.id))}
+              />
             </Card>
           ))}
+          {data!.ownRides.length > 5 ? (
+            <Button
+              variant="link"
+              title={showAllRides ? t.profit.showLess : t.profit.showAll(data!.ownRides.length)}
+              onPress={() => setShowAllRides(!showAllRides)}
+            />
+          ) : null}
         </Card>
       ) : null}
 
       {(data?.expenses ?? []).length ? (
         <Card>
           <Subheading>{t.profit.myExpenses}</Subheading>
-          {data!.expenses.map((e) => (
+          {(showAllExpenses ? data!.expenses : data!.expenses.slice(0, 5)).map((e) => (
             <Card key={e.id}>
               <Body>
                 {t.expenseKind[e.kind]} · {money(e.amount, e.currency)}
@@ -524,11 +574,30 @@ export default function Profit() {
                   onPress={() => void setSharing(e.id, !e.sharedWithOrganization)}
                 />
               ) : null}
-              <Button variant="link" title={t.profit.delete} onPress={() => void remove(e.id)} />
+              <Row>
+                <Button variant="link" title={t.profit.repeat} onPress={() => repeatExpense(e)} />
+                <Button
+                  variant="link"
+                  title={t.profit.delete}
+                  onPress={() => confirmDelete(() => remove(e.id))}
+                />
+              </Row>
             </Card>
           ))}
+          {data!.expenses.length > 5 ? (
+            <Button
+              variant="link"
+              title={showAllExpenses ? t.profit.showLess : t.profit.showAll(data!.expenses.length)}
+              onPress={() => setShowAllExpenses(!showAllExpenses)}
+            />
+          ) : null}
         </Card>
       ) : null}
+      <Button
+        variant="secondary"
+        title={t.profit.seeEarnings}
+        onPress={() => router.push('/earnings')}
+      />
     </Screen>
   );
 }

@@ -5006,3 +5006,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Bloques `application` y `finances` en el diccionario de la app (es, en, pt-BR); las etiquetas de tipo de documento, estado de revisión y tipo de documento de identidad salen del diccionario y no de `@vtp/shared-types` (que sigue en español para el portal). Las fechas y los montos usan el idioma de la app y las Condiciones para Conductores Independientes se abren en ese idioma. `balanceText` recibe el idioma (con prueba). Los motivos de rechazo y las notas de revisión los escribe el equipo y se muestran tal cual.
 
 **Consecuencias.** Quedan en español el escáner (`scanner`) y unos componentes pequeños (`advance-card`, `driver-level-card`, `driver-summary-card`, `trip-timeline`, `trip-closing-card`), por eso `autoLocale="es"` se mantiene. Traducciones en/pt-BR sin revisión de hablantes nativos.
+
+## ADR-398 — «Mi ganancia»: confirmar, repetir y no perderse en las listas
+
+**Contexto.** Tras ADR-387 la pantalla ya comparaba periodos y mostraba márgenes y fuentes, pero anotar un gasto no daba ninguna confirmación (el formulario seguía abierto), borrar un movimiento era un toque sin confirmar, los gastos repetidos (gasolina) se tecleaban cada vez, las listas crecían sin límite y, sin datos, solo había una línea de texto.
+
+**Decisión.** Guardar una carrera o un gasto cierra el formulario y muestra un aviso de éxito; borrar pide confirmación (`Alert`); cada gasto tiene **Repetir**, que rellena el formulario; las listas muestran 5 y «Ver los N»; esqueleto mientras carga y estado vacío con icono y botón para anotar la primera carrera; enlace a Mis cobros. Sin cambios de API.
+
+**Consecuencias.** Repetir no guarda solo: el conductor revisa y confirma. Pantalla no probada en un teléfono.
